@@ -1,4 +1,4 @@
-import {lane} from './landscape.mjs'
+import {lane,road} from './paths.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
@@ -31,6 +31,34 @@ function note(hz,len=.24,delay=0,volume=.06,glide=false){
  if(glide)o.frequency.linearRampToValueAtTime(hz*1.45,at+len*.67)
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.024);g.gain.exponentialRampToValueAtTime(.0001,at+len)
  o.connect(g).connect(audio.destination);o.start(at);o.stop(at+len)
+}
+let wind,roll,filter
+/// <summary>Crossfade tire noise and breeze with road type, cadence and speed.</summary>
+function rolling(){
+ if(!audio)return
+ if(!wind){
+  let data=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate)
+  let channel=data.getChannelData(0)
+  for(let i=0;i<channel.length;i++)channel[i]=Math.random()*2-1
+  let noise=audio.createBufferSource(),air=audio.createBiquadFilter()
+  noise.buffer=data;noise.loop=true
+  wind=audio.createGain();roll=audio.createGain()
+  wind.gain.value=roll.gain.value=0
+  filter=audio.createBiquadFilter();filter.type='bandpass';air.frequency.value=660
+  noise.connect(air).connect(wind).connect(audio.destination)
+  noise.connect(filter).connect(roll).connect(audio.destination);noise.start()
+ }
+ let v=menu||suspended||!s.sound||!p.bike?0:(p.speed||0)/10
+ let now=audio.currentTime,onRoad=road(p.x,p.z)<2.32
+ let cobbles=onRoad&&p.z>28&&p.z<52&&Math.abs(p.x)<9
+ wind.gain.setTargetAtTime(v*v*.117,now,.16)
+ filter.frequency.setTargetAtTime((cobbles?172:onRoad?340:810)+v*170,now,.035)
+ roll.gain.setTargetAtTime(v*(cobbles?.153+.054*Math.sin(p.steps*7):.078),now,.022)
+}
+/// <summary>Ring the brass handlebar bell.</summary>
+function bell(){
+ if(!s.sound)return
+ for(let delay of [0,.144]){note(1318,.67,delay,.051);note(2645,.48,delay,.014);note(3327,.21,delay,.009)}
 }
 /// <summary>Play a short sequence when sound effects are enabled.</summary>
 function sound(...notes){if(s.sound)notes.forEach((n,i)=>note(n,.38,i*.115))}
@@ -338,10 +366,11 @@ function input(code){
  if(code==='y')openBook()
  if(code==='start')settings()
  if(code==='ride')ride()
+ if(code==='bell'&&p.bike)bell()
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
 $('action').onclick=act;$('mount').onclick=mount;$('help').onclick=hint;$('book').onclick=openBook;$('pause').onclick=()=>settings();$('compass').onclick=ride
-const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise'}
+const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise',KeyF:'bell'}
 const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS:3,KeyW:-3}
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -353,7 +382,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.code]=false
 /// <summary>Brake immediately without closing menus or losing a passenger.</summary>
 function brake(){
- axis=[0,0,0,0];keys={};stop(p);auto=false;save()
+ axis=[0,0,0,0];keys={};stop(p);auto=false;rolling();save()
 }
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
  if(typeof code==='number'&&!menu)return
@@ -398,9 +427,10 @@ function move(dt){
    return
   }
   let dx=path[0].x-p.x,dz=path[0].z-p.z,len=Math.hypot(dx,dz)
+  let ahead=path[1]||path[0]
   p.speed=Math.min(9,(p.speed||0)+dt*6,Math.max(2,(distance(p,goal())-3)*2))
   let d=Math.min(len,dt*p.speed),last=p.face
-  p.face=turnTo(last,Math.atan2(dx,dz),1-Math.exp(-dt*8))
+  p.face=turnTo(last,Math.atan2(dx+ahead.x-p.x,dz+ahead.z-p.z),1-Math.exp(-dt*8))
   p.lean+=(Math.max(-.32,Math.min(.32,(last-p.face)/dt*.16))-p.lean)*(1-Math.exp(-dt*5))
   p.moving=p.pedaling=true
   if(!advance(p,dx/len*d,dz/len*d))navigate()
@@ -458,6 +488,7 @@ function frame(t){
   R.tick(s,dt);move(dt);hud(t)
   if(!auto&&t>repath&&p.moving){navigate();repath=t+1250}
  }
+ rolling()
  if(audio&&s.music&&t>nextNote){
   let tune=[523,659,784,988,880,784,659,0,587,698,880,784,659,587,523,0]
   let n=tune[beat++%16];if(n)note(n,.72,0,.024)

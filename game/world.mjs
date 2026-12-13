@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
+import {road} from './paths.mjs'
 import {animals} from './rules.mjs'
 export const home={x:0,z:46},shop={x:14,z:17}
 export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x,z}))]
@@ -18,17 +19,49 @@ export function advance(p,dx,dz){
 /// <summary>Find a walkable route in two-meter cells for the fairy compass.</summary>
 export function route(from,to){
  const key=(x,z)=>(x+100)*201+z+100
- let queue=[{x:Math.round(from.x/2)*2,z:Math.round(from.z/2)*2}],seen=new Set()
- for(let i=0;i<queue.length;i++){
-  let p=queue[i]
+ let heap=[],best=new Map()
+ const push=node=>{
+  let i=heap.length
+  while(i>0){
+   let parent=(i-1)>>1
+   if(heap[parent].score<=node.score)break
+   heap[i]=heap[parent];i=parent
+  }
+  heap[i]=node
+ }
+ const pop=()=>{
+  let first=heap[0],last=heap.pop()
+  if(heap.length){
+   let i=0
+   while(i*2+1<heap.length){
+    let j=i*2+1
+    if(j+1<heap.length&&heap[j+1].score<heap[j].score)j++
+    if(last.score<=heap[j].score)break
+    heap[i]=heap[j];i=j
+   }
+   heap[i]=last
+  }
+  return first
+ }
+ push({x:Math.round(from.x/2)*2,z:Math.round(from.z/2)*2,score:0,cost:0})
+ while(heap.length){
+  let p=pop()
+  if(p.cost>best.get(key(p.x,p.z)))continue
   if(Math.hypot(p.x-to.x,p.z-to.z)<2.5){
    let path=[to]
-   while(p.prev){path.push(p);p=p.prev}
+   while(p.prev){path.push({x:p.x,z:p.z});p=p.prev}
    return path.reverse()
   }
   for(let dx of [-2,0,2])for(let dz of [-2,0,2]){
+   if(!dx&&!dz)continue
    let x=p.x+dx,z=p.z+dz,k=key(x,z)
-   if(!seen.has(k)&&clear(x,z)&&clear(x-dx/2,z-dz/2)){seen.add(k);queue.push({x,z,prev:p})}
+   if(!clear(x,z)||!clear(x-dx/2,z-dz/2))continue
+   let laneDistance=road(x,z)
+   let surfaceCost=1+Math.min(1.24,.18*laneDistance+.54*Math.max(0,laneDistance-1.42))
+   let cost=p.cost+Math.hypot(dx,dz)*surfaceCost+(p.prev&&(p.dx!==dx||p.dz!==dz)?.44:0)
+   if(cost>=(best.get(k)??Infinity))continue
+   best.set(k,cost)
+   push({x,z,dx,dz,prev:p,cost,score:cost+Math.hypot(x-to.x,z-to.z)})
   }
  }
  return []
@@ -50,7 +83,7 @@ export function batch(scene,source){
   walls.colorSpace=T.SRGBColorSpace
   mat.onBeforeCompile=shader=>{
    shader.uniforms.boards={value:boards};shader.uniforms.panels={value:walls}
-   shader.vertexShader='attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;vec4 center=viewMatrix*instanceMatrix[3];if(kind<.5&&abs(center.x)<1.3&&-center.z<4.8&&point.y<4.9){gl_Position=vec4(0.,0.,-2.,1.);return;}')
+   shader.vertexShader='attribute vec2 post;attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;vec4 center=viewMatrix*vec4(post.x,1.6,post.y,1.);if(post.y>0.&&abs(center.x)<1.75&&-center.z<5.6){gl_Position=vec4(0.,0.,-2.,1.);return;}')
    shader.fragmentShader='uniform sampler2D panels,boards; varying float kind; varying vec3 point;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     if(vViewPosition.z<4.8 && length(vViewPosition.xy)<1.58 && kind>.5)discard;
     vec3 n=abs(normalize(cross(dFdx(point),dFdy(point))));
@@ -62,6 +95,7 @@ export function batch(scene,source){
  }
  for(let list of map.values()){
   let geo=list[0].geometry.clone()
+  geo.setAttribute('post',new T.InstancedBufferAttribute(new Float32Array(list.flatMap(m=>m.userData.post||[0,0])),2))
   geo.setAttribute('tile',new T.InstancedBufferAttribute(Float32Array.from(list,m=>m.userData.tile||0),1))
   let mesh=new T.InstancedMesh(geo,mat,list.length)
   list.forEach((m,i)=>{mesh.setMatrixAt(i,m.matrixWorld);mesh.setColorAt(i,m.material.color)})
@@ -158,8 +192,9 @@ export function valley(scene){
   box(g,wood,x+2,8.48,z+.77,.48,.14,.5)
  }
  house(16,10,'#f57259',true);house(-16,18,'#acd1e4');house(-11,-4,'#ffb285');house(11,-6,'#d3b5ec');house(20,27,'#c9ecdc');house(-21,30,'#ff9671')
- for(let z of [29,36,41,50])for(let side of [-1,1]){
-  let x=z>40?side*6.3:3.6*Math.sin((z-45)*.123)+1.55*Math.sin((z-45)*.29)+side*3.15
+ for(let z of [31,36,41,50])for(let side of [-1,1]){
+  let first=g.children.length
+  let x=z>40?side*6.3:3.6*Math.sin((z-45)*.123)+1.55*Math.sin((z-45)*.29)+side*3.92
   tube(g,ink,x,1.67,z,.071,1.67,.071);tube(g,ink,x,.28,z,.19,.28,.19)
   for(let y of [.56,2.72,3.16])tube(g,gold,x,y,z,.127,.061,.127)
   part(g,'#ffdf94',x,3.51,z,.224,.351,.224)
@@ -171,6 +206,7 @@ export function valley(scene){
    box(g,gold,x+side*.61+s*.35,2.15,z,.018,.76,.048)
    box(g,gold,x+side*.61,2.17,z+s*.055,.13,.13,.018).rotation.z=Math.PI/4
   }
+  for(let m of g.children.slice(first))m.userData.post=[x,z]
  }
  let sails=[]
  for(let [x,z] of [[-30,12],[23,-35],[-75,38]]){

@@ -1,26 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {sites,clear} from './world.mjs'
-const clamp=x=>Math.max(0,Math.min(1,x)),{sin,cos,abs}=Math
-const bridges=[-72,-32,5,34,72]
-/// <summary>Distance to the winding main lane and its tributaries.</summary>
-export function lane(z){return 3.6*sin((z-45)*.123)+1.55*sin((z-45)*.29)}
-export function road(x,z){
- let cross=99
- for(let b of bridges)cross=Math.min(cross,abs(z-b-3.2*sin((x-34)*.12)*clamp((abs(x-34)-6)/10)))
- return Math.min(abs(x-lane(z)),abs(x+47-4*sin(z*.15)),abs(x-54-3*sin(z*.13)),cross,Math.hypot(x,z-46)*.32,Math.hypot(x-14,z-17)*.58)
-}
-/// <summary>Rolling terrain with level town foundations and bridge approaches.</summary>
-export function height(x,z){
- let river=abs(x-34)
- let rise=clamp((Math.max(abs(x)-23,abs(z-30)-44))/15)*clamp((river-6)/14)
- let hill=1.45*sin(x*.112+z*.071)+1.04*cos(z*.127-x*.08)+.44*sin(x*.2+z*.15)
- let ridge=Math.max(0,Math.max(abs(x),abs(z))-93)
- return rise*(hill+1.6)+ridge*.31*(1+.57*sin(x*.22+z*.13))-.65*clamp((4.9-river)/1.3)
-}
-/// <summary>Match wheels to the wooden bridge surface.</summary>
-export function surface(x,z){
- return abs(x-34)<6.4&&bridges.some(b=>abs(z-b)<3.5)?.14:height(x,z)
-}
+import {lane,road,height,clamp} from './paths.mjs'
+const {abs}=Math
 /// <summary>Load one painted atlas while retaining sRGB color.</summary>
 export function texture(url){
  let map=new T.TextureLoader().load(url)
@@ -89,7 +70,7 @@ export function landscape(scene){
    diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.004,-.004)).rgb;
   `)
  }
- scene.add(new T.Mesh(ground,mat))
+ let terrain=new T.Mesh(ground,mat);terrain.receiveShadow=true;scene.add(terrain)
  let trees=texture('grove.png'),clusters=new Map()
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
@@ -125,7 +106,7 @@ export function landscape(scene){
    vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
-   fade=smoothstep(1.1,2.65,dist);
+   fade=smoothstep(1.25,3.2,dist);
    if(abs(mvPosition.x)<size*.5+.58 && dist<5.35)fade=0.;
    if(kind<2. && dist<4. && abs(mvPosition.x)<size*.6)fade=0.;
    if(fade==0.){gl_Position=vec4(0.,0.,-2.,1.);return;}
@@ -147,7 +128,7 @@ export function landscape(scene){
    mesh.setColorAt(i,new T.Color().setScalar(.71+rnd()*.46))
   })
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
-  scene.add(mesh);groups.push([mesh,plants[0].type<2?108:49])
+  scene.add(mesh);groups.push([mesh,plants[0].type<2?96:42])
  }
  let water=new T.Mesh(new T.PlaneGeometry(9.3,220).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},

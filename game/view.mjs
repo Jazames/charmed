@@ -1,10 +1,13 @@
-import {landscape,surface} from './landscape.mjs'
+import {surface} from './paths.mjs'
+import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {part,group,pet,rider,box,tube} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {animals,icon,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,275),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
 const sky=new T.Color('#faeeda'),night=new T.Color('#898bdc')
 scene.background=sky.clone();scene.fog=new T.FogExp2(new T.Color('#c7dbea'),.0084)
@@ -15,6 +18,11 @@ function light(g){
  return sun
 }
 const sun=light(scene);light(studio)
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:50})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
+scene.add(sun.target)
 const mills=valley(scene),environment=landscape(scene)
 let quality=1,elapsed=0,frames=0
 /// <summary>Bound raster cost independently of laptop display scaling.</summary>
@@ -53,7 +61,7 @@ function shadow(g,r){
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
  actors.clear();yard.clear()
- hero=rider(actors,s,p.bike)
+ hero=rider(actors,s,p.bike);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.77)
  passenger=null
  if(s.guest){
@@ -104,8 +112,8 @@ export function pathDots(path){
 export function draw(s,p,menu,target,progress,dt){
  let t=performance.now()/1000
  elapsed+=dt;frames++
- if(elapsed>3){
-  if(frames/elapsed<27&&quality>.67){quality-=.12;resize()}
+ if(elapsed>1.6){
+  if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
   elapsed=frames=0
  }
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
@@ -115,20 +123,21 @@ export function draw(s,p,menu,target,progress,dt){
  if(title){camera.position.set(-10,3,23);camera.lookAt(6,10,56)}
  else{
   let dir=p.yaw,dist=target?4.65:p.bike?5.85:5.35
-  let offset=p.bike?.84:0,x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
+  let offset=p.bike?1.23:0,x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
   let cameraY=Math.max(surface(x,z)+1.12,y+(target?1.84:2.34)+p.pitch)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x,y+(target?1.04:1.67),p.z)
+  camera.lookAt(p.x-(p.bike?.33:0)*Math.cos(dir),y+(target?1.04:1.67),p.z+(p.bike?.33:0)*Math.sin(dir))
  }
  camera.fov=54+Math.min(6,(p.speed||0)*.62);camera.updateProjectionMatrix()
+ sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
  environment(camera,t,dusk);mills(t)
  camera.updateMatrixWorld()
  fairy.visible=!menu&&s.assist&&!target
  let point=trail.children.find(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)>3&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<7)
- if(!point)fairy.visible=false
+ if(!point||target||Math.hypot(point.position.x-p.x,point.position.z-p.z)<3.5)fairy.visible=false
  else{
   fairy.position.lerp(v.set(point.position.x+1,point.position.y+1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
-  fairy.rotation.y=p.yaw
+  fairy.rotation.y=p.yaw;fairy.scale.setScalar(.54)
  }
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
@@ -142,9 +151,9 @@ export function draw(s,p,menu,target,progress,dt){
  if(!menu)label(market,shop.x,3,shop.z)
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(dist>31||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(dist>28||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
-   e.toy=pet(scene,a,s.rare?.includes(a.id));shadow(e.toy,.69)
+   e.toy=pet(scene,a,s.rare?.includes(a.id));e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
   let m=e.toy,r=e===target?progress:0
   m.visible=true
@@ -154,9 +163,10 @@ export function draw(s,p,menu,target,progress,dt){
   let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
   let walking=r>0&&r<1,pace=[5,7,16,20].includes(a.id)?5:11
   let hop=[4,8,29,38].includes(a.id)?.47:.16
-  m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*pace))*hop*(walking?1:0),a.z+(p.z-a.z)*k)
+  m.position.set(a.x+(p.x-a.x)*k,.026+Math.abs(Math.sin(t*pace))*hop*(walking?1:0),a.z+(p.z-a.z)*k)
   m.position.y+=surface(m.position.x,m.position.z)
   m.rotation.z=walking?Math.sin(t*pace)*.095:0
+  if(m.userData.tail)m.userData.tail.rotation.z=.12*Math.sin(t*3.5)+(walking?.18:0)
   m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105+(target===e&&r<.18?.22:0)
   if(!menu&&dist<23&&(!target||target===e)){
    label(b,m.position.x,m.position.y+scale*2.45+.26,m.position.z)

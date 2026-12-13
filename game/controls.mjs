@@ -2,7 +2,7 @@
 function dead(n){
  return Number.isFinite(n)&&Math.abs(n)>.25?Math.max(-1,Math.min(1,n)):0
 }
-const mapping=[[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[5,'cruise'],[9,'start']]
+const mapping=[[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[5,'cruise'],[10,'bell'],[9,'start']]
 /// <summary>Maintain controller identity and separate release gates for each input.</summary>
 export function controller(read,dispatch,status){
  let active=null,previous=[],blocked=new Set(),hold=[],repeat=0,seen=false

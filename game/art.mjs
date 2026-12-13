@@ -33,8 +33,10 @@ export function pet(parent,a,rare=false){
   if(horn)part(head,white,s*.53,.53,.07,.12,id===32?.4:.23,.12,'cone',-s*.55)
   if(has(/Panda|Raccoon|Owl/)||frog)part(head,frog?c:id===13?white:ink,s*.26,frog?.39:.08,.37,.25,.24,.17)
   let y=frog?.42:.06
+  part(head,'#603735',s*.25,y,.484,.119,.146,.072)
   part(head,ink,s*.25,y,.51,.095,.128,.069)
   part(head,'white',s*.25-.023,y+.046,.57,.038)
+  part(head,'white',s*.25+.035,y-.04,.573,.015)
   part(head,pink,s*.39,-.09,.427,.094,.047,.055)
   part(g,bird?(id===12?'#3dc0a4':c):c,s*.46,.56,0,.17,.31,bird?.47:.19,'ball',s*.29)
   for(let z of (bird?[0]:[-.39,.35]))part(g,bird?gold:c,s*.29,.2,z,.18,.2,.24)
@@ -53,10 +55,34 @@ export function pet(parent,a,rare=false){
  if(id===22)for(let j of [-1,1])part(g,c,j*.31,.21,-.69,.22,.1,.42)
  if(id===27||id===12)for(let j of [-1,1])part(g,id===27?gold:'#3584dc',j*.55,.48,-.21,.116,.21,.42)
  if(id===39)part(head,gold,0,.62,.26,.14,.37,.14,'cone')
- if(has(/Squirrel|Chipmunk|Fox|Fennec|Raccoon|Kitten|Puppy/)){
+ if(id===0||id===3){
+  let tail=group(g,.22,.24,-.48);g.userData.tail=tail
+  for(let i=0;i<11;i++){
+   let u=i/10,a=u*2.92,r=.105+.232*Math.sin(u*2.81)
+   let x=.23*Math.sin(u*2.08),y=1.42*u,z=-.47*Math.sin(a)
+   part(tail,c,x,y,z,r,r*1.12,r)
+   part(tail,id===0?'#f7ae6b':'#ffe5b0',x+r*.64,y,z-.095,r*.39,r*.81,r*.79)
+  }
+  for(let side of [-1,1]){
+   part(head,'#f7d2a1',side*.155,-.18,.456,.196,.143,.121)
+   part(head,c,side*.446,.6,-.041,.123,.181,.082,'cone',-side*.31)
+   part(g,c,side*.319,.624,.414,.112,.211,.118,'ball',side*.65)
+   part(g,'#ffdaa8',side*.195,.494,.475,.083,.077,.076)
+  }
+  part(g,'#914d25',0,.526,.543,.155,.174,.136)
+  part(g,'#5b331a',0,.627,.537,.182,.091,.141)
+ }else if(has(/Fox|Fennec|Raccoon|Kitten|Puppy/)){
   part(g,c,.48,.79,-.63,.34,.69,.32,'ball',-.47)
   part(g,id<4?c:white,.68,1.27,-.62,.36)
  }
+ if(bird)for(let side of [-1,1]){
+  for(let i=0;i<4;i++){
+   let plume=id===12||id===27?['#f9c142','#1b9f8f','#2688cd','#20447b'][i]:id===1?['#7a81a1','#525d7c','#838faf','#474e69'][i]:c
+   part(g,plume,side*.541,.7-i*.085,-.081-i*.067,.116,.132,.414).rotation.x=.3
+  }
+ }
+ if(id===5)for(let i=0;i<8;i++)part(head,'#543029',.48*Math.cos(i*.79),.39*Math.sin(i*.79),.198,.18,.202,.168)
+ if(id===36||id===39)for(let i=0;i<7;i++)part(g,id===39?['#ffa5cc','#b6a1e9','#6fc6df'][i%3]:'#60382e',.064*Math.sin(i),1.93-i*.182,-.181,.168,.247,.179)
  if(bird)part(g,id===12?'#4086db':c,0,.64,-.75,.18,.12,.51)
  if(rare)for(let i=-1;i<=1;i++)part(head,gold,i*.18,.63,.1,.12,.17,.12,'cone')
  return g
