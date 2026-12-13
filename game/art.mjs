@@ -1,10 +1,12 @@
+import {skirt,tailor,hasSkirt} from './fashion.mjs'
 import * as T from './vendor/three.module.js'
 import {colors,animals,word} from './rules.mjs'
-const geo={ball:new T.SphereGeometry(1,12,9),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
+const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
 const mats=new Map()
 export const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
 /// <summary>Use shared meshes and materials across all toys.</summary>
 export function part(g,c,x,y,z,w,h=w,d=w,shape='ball',tilt=0){
+ if(c?.isColor)c='#'+c.getHexString()
  if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.82}))
  let m=new T.Mesh(geo[shape],mats.get(c))
  m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=tilt;g.add(m);return m
@@ -107,23 +109,7 @@ function span(m,a,b){
 }
 /// <summary>Place a round frame tube.</summary>
 function rod(g,c,r,a,b){return span(tube(g,c,0,0,0,r,1,r),new T.Vector3(...a),new T.Vector3(...b))}
-/// <summary>Tailor a fluted skirt with a gold hem, shortened above the crank while pedaling.</summary>
-function skirt(g,c,f,bike){
- let width=f===5?.57:f===8?.46:.36,length=f===5?.86:f===8?.29:.49
- if(bike){width=Math.min(width,.38);length=.32}
- for(let trim of [false,true]){
-  let geo=new T.PlaneGeometry(1,1,48,8),v=geo.attributes.position
-  for(let i=0;i<v.count;i++){
-   let a=tau*(v.getX(i)+.5),u=.5-v.getY(i)
-   if(trim)u=.91+u*.046
-   let r=.146+(width-.146)*Math.pow(u,.82)+.024*u*Math.cos(12*a)+(trim?.004:0)
-   v.setXYZ(i,r*Math.sin(a),.98-length*u+.014*u*Math.sin(6*a)+(bike?.15*u*Math.cos(a):0),r*Math.cos(a)*.87+(bike?.13*u:0))
-  }
-  geo.computeVertexNormals()
-  let mesh=new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,color:trim?'#ffde8c':c,roughness:.54}))
-  g.add(mesh)
- }
-}
+
 let embroidery
 /// <summary>Weave a star medallion and double gold piping into the cape.</summary>
 function silk(){
@@ -209,7 +195,7 @@ function bicycle(root){
 export function rider(parent,s,bike){
  let root=group(parent),g=group(root,0,bike?.16:0,bike?-.16:0),c=colors[s.color],f=s.style
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
- let dress=[0,4,5,8,9].includes(f),denim='#31517a',legs=[]
+ let dress=hasSkirt(f),denim='#31517a',legs=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
  let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
  tube(body,skin,0,.54,0,.088,.124,.086)
@@ -221,7 +207,7 @@ export function rider(parent,s,bike){
  tube(body,gold,0,.005,0,.163,.025,.132)
  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
  if(dress)skirt(g,c,f,bike)
- part(head,skin,0,0,0,.272,.305,.255)
+ part(head,skin,0,0,0,.272,.305,.255,'portrait')
  part(head,hair,0,.065,-.047,.299,.323,.27)
  let gleam=new T.Color(hair).lerp(new T.Color('#ffbc68'),.09)
  for(let j=-5;j<=5;j++){
@@ -250,9 +236,34 @@ export function rider(parent,s,bike){
   part(arm,c,0,-.04,0,.098,.118,.105)
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
   rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.064,.065,.064)
-  let pants=[1,7].includes(f)?denim:c
+  let pants=[1,7,18].includes(f)?denim:c
+  if([25,26,29].includes(f)){
+   let sleeve=part(arm,c,sign*.067,-.245,.03,.131,.247,.15,'box',sign*.15)
+   sleeve.rotation.x=bike?-.74:0
+   for(let j=0;j<3;j++)for(let k=0;k<5;k++){
+    let a=k*tau/5
+    part(sleeve,j%2?gold:white,.42*Math.sin(j*2)+.156*Math.cos(a),.44-j*.461+.082*Math.sin(a),1.013,.115,.062,.022)
+   }
+   part(arm,gold,sign*.067,-.433,bike?.228:.03,.135,.018,.157,'box',sign*.15)
+  }else if([0,5,10,11,13,16,17,24].includes(f)){
+   for(let j=0;j<8;j++)part(arm,j%2?c:new T.Color(c).lerp(new T.Color(white),.14),.067*Math.cos(j*tau/8),-.056,.068*Math.sin(j*tau/8),.045,.099,.045)
+   tube(arm,gold,sign*.05,-.142,.012,.08,.014,.077)
+  }
+  if(f===19||f===2)part(arm,c,sign*.051,-.124,.013,.083,.165,.085,'ball',sign*.36)
   let thigh=tube(root,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
   let calf=tube(root,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
+  if(!dress){
+   let trim=[1,7,18].includes(f)?'#cfab76':white
+   let wide=f===2||f===19
+   if(wide){thigh.scale.x=.108;calf.scale.x=.093}
+   box(thigh,trim,0,.51,1.015,.59,.025,.045)
+   box(thigh,wide?'#355068':'#243e60',sign*.56,.21,.75,.44,.36,.135)
+   part(thigh,gold,sign*.62,.37,.93,.102,.055,.08)
+   box(calf,trim,sign*.92,0,0,.074,.96,.118)
+   tube(calf,trim,0,-.821,0,1.044,.097,1.054)
+   if(f===18)part(calf,denim,0,-.417,0,1.514,.606,1.44,'skirt')
+   if(f===3)tube(thigh,white,0,-.76,0,1.055,.123,1.086)
+  }
   let shoe=group(root)
   part(shoe,c,0,0,.044,.078,.061,.139)
   part(shoe,gold,0,-.043,.045,.077,.021,.14)
@@ -261,19 +272,12 @@ export function rider(parent,s,bike){
  }
  part(head,skin,0,-.079,.241,.025,.023,.025)
  for(let j=-3;j<=3;j++)part(head,'#ad4b50',j*.015,-.14+j*j*.002,.223,.011,.009,.009)
- let crown=group(head,0,.293,-.016)
- tube(crown,gold,0,0,0,.21,.025,.205)
- for(let i=0;i<10;i++){
-  let a=i*tau/10,x=.18*Math.sin(a),z=.18*Math.cos(a),h=i%2?.073:.102
-  part(crown,gold,x,h*.75,z,.059,h,.05,'cone')
-  part(crown,white,x,h*1.69,z,.021)
-  part(crown,i%2?'#1f96bd':'#db2877',1.13*x,.013,z*1.13,.027,.038,.026)
- }
+ tailor(body,head,g,c,f,bike,{part,tube,box,rod})
  let bikeParts=bike?bicycle(root):null
- let flutter=mantle(g,c,bike,s.guest)
+ let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,bike,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
  function animate(t,p){
-  flutter(t,p)
+  flutter?.(t,p)
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
    for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps

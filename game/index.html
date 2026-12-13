@@ -59,6 +59,13 @@ h2{font: bold 1.88em Georgia;color:#652847}
 #brand:before{content:'✦  ♛  ✦';display:block;font:normal .37em Georgia;letter-spacing:.08em;margin-bottom:-.2em}
 #menu:has(#brand){background:linear-gradient(110deg,#3411381f,transparent 43%,#34113828)}
 @media(max-height:560px){#panel{padding:1em}body{font-size:13px}#map{width:74px}}
+.look{height:clamp(52px,10.1vh,101px);display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px 1px #57103832)}
+.grid button:has(.look){padding:.2em .18em .4em;line-height:1.05}
+.grid .turn{grid-column:span 2}
+#panel:has(.turn) .grid{gap:.46em}
+#panel:has(.turn) button:not(:has(.look)) b{display:inline;font-size:1.18em;margin-right:.4em}
+#panel:has(.turn) button:not(:has(.look)){min-height:2.68em}
+@media(max-height:660px){#panel:has(.turn){padding:1.16em}#panel:has(.turn) h2{font-size:1.53em}}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="hud" hidden>

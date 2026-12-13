@@ -2,10 +2,12 @@ import {lane,road,offRoad,bridges} from './paths.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,draw,preview,pathDots} from './view.mjs'
+import {entries,rebuild,draw,preview,pathDots,spin} from './view.mjs'
 import {home,shop,route,advance} from './world.mjs'
 const {animals,foods,colors,styles,goods,shades,icon,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+/// <summary>Show an illustrated style swatch even when the operating system lacks emoji.</summary>
+const garmentPicture=i=>'<img class="look" alt="" src="./wardrobe/'+i+'.webp">'
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
@@ -87,12 +89,12 @@ function select(i,read=true){
  if(read)speak(buttons[focus].voice)
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
-function show(id,title,desc,list,cancel=null,q=null,idx=0){
+function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=(['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>'
  document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
- preview(s,q,id==='arrival');select(idx,false);speak(desc+' '+buttons[idx].voice)
+ preview(outfit,q,id==='arrival');select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
 /// <summary>Activate one menu card.</summary>
 function choose(i){sound(660);buttons[i]?.fn()}
@@ -121,9 +123,9 @@ function create(idx=0){
  const cycle=(prop,n,i)=>()=>{s[prop]=(s[prop]+1)%n;create(i)}
  show('create','Your little rider','Choose your look. Take a sandwich when you are ready.',[
  card('👧','Skin',cycle('skin',4,0)),card('🎨','Hair color',cycle('hair',5,1)),card('🎀','Hair style',cycle('cut',4,2)),
- card(dot(s.color),shades[s.color],cycle('color',12,3)),card(R.styleIcons[s.style],styles[s.style],cycle('style',10,4)),
+ card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style),styles[s.style],()=>{choice=s.color;fitting(s.style,true)}),
  card('🥪','Pack & ride',()=>{
-  s.start=s.color;s.closet=[s.color*10+s.style];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
+  s.start=s.color;s.closet=[R.garment(s.color,s.style)];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
   go();sound(523,659,784);hint()
  },'main'),closeCard(slots)],slots,null,idx)
 }
@@ -146,7 +148,7 @@ function hint(){
  if(a===shop)return toast('🛍️','Follow the gold trail to the shop.')
  let c=favorite(s,a)
  if(s.color!==c||!s.bag[a.food]){
-  let cloth=s.color!==c,req=cloth&&s.closet.some(k=>Math.floor(k/10)===c)?[]:needs(cloth?'cloth':'food',cloth?c:a.food)
+  let cloth=s.color!==c,req=cloth&&s.closet.some(k=>R.garmentColor(k)===c)?[]:needs(cloth?'cloth':'food',cloth?c:a.food)
   let need=missing(req).find(i=>!s.pets.some(q=>q.id===i))
   if(need!=null)return toast(icon(animals[need].label)+' → '+icon(goods[need]),'First find the '+word(animals[need].label)+' in your book.')
   return toast('🏰 '+dot(c)+' '+icon(foods[a.food]),'At home, wear '+shades[c]+' and pack '+word(foods[a.food])+'.')
@@ -268,22 +270,28 @@ function sewing(){
  }),closeCard(castle)],castle,null,animals[s.goal]?favorite(s,animals[s.goal]):s.color)
 }
 /// <summary>Try on a garment before spending any materials.</summary>
-function fitting(i){
+function fitting(i,starting=false){
  style=i
- let owned=s.closet.includes(choice*10+i),list=needs('cloth',choice)
- show('fit',dot(choice)+' '+shades[choice],'Try a style. Choose the check mark to wear it.',[
- ...styles.map((name,k)=>card(R.styleIcons[k],name,()=>fitting(k),k===i?'main':'')),
- card('✅',owned?'Wear':'Sew '+ingredients(list),()=>{
+ let owned=s.closet.includes(R.garment(choice,i)),list=needs('cloth',choice)
+ let start=Math.floor(i/6)*6
+ let group=['Royal favorites','Adventure & gowns','Through the decades','Legends & streetwear','Festivals & flowers'][start/6]
+ show('fit',dot(choice)+' '+group+' · '+(1+start/6)+'/5','Try a style, then choose the check mark.',[
+ ...styles.slice(start,start+6).map((name,j)=>card(garmentPicture(start+j),name,()=>fitting(start+j,starting),j===i-start?'main':'')),
+ card('◀','Previous',()=>fitting((start+styles.length-6)%styles.length,starting)),
+ card('✅',starting||owned?'Wear':'Sew '+ingredients(list),()=>{
+  if(starting){s.style=i;create(4);return}
   if(!R.make(s,'cloth',choice,style))return unavailable(list)
   save();sound(523,784);castle()
- },'',owned?'Wear':'Sew and wear'),closeCard(sewing)],sewing,null,i)
- preview({...s,color:choice,style:i})
+ },'',starting||owned?'Wear':'Sew and wear'),
+ card('▶','Next',()=>fitting((start+6)%styles.length,starting)),
+ closeCard(starting?()=>create(4):sewing),card('↻','Turn',()=>spin(),'turn')
+ ],starting?()=>create(4):sewing,null,i-start,{...s,color:choice,style:i})
 }
 /// <summary>Equip a previously sewn outfit.</summary>
 function closet(n=0){
- let list=s.closet.slice(n,n+9).map(k=>card(dot(Math.floor(k/10))+' '+R.styleIcons[k%10],styles[k%10],()=>{
-  R.make(s,'cloth',Math.floor(k/10),k%10);save();castle()
- },'',shades[Math.floor(k/10)]+' '+styles[k%10]))
+ let list=s.closet.slice(n,n+9).map(k=>card(dot(R.garmentColor(k))+' '+garmentPicture(R.garmentStyle(k)),styles[R.garmentStyle(k)],()=>{
+  R.make(s,'cloth',R.garmentColor(k),R.garmentStyle(k));save();castle()
+ },'',shades[R.garmentColor(k)]+' '+styles[R.garmentStyle(k)]))
  if(n)list.push(card('◀','Previous',()=>closet(n-9)))
  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
  show('closet','👗 Closet','Choose clothes to wear.',[...list,closeCard(castle)],castle)
@@ -337,9 +345,9 @@ $('importer').onchange=async e=>{
   if(i==null)return toast('🌷 All flowers are in use.')
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
   let petOk=q=>valid(q.id,40)&&names.includes(q.name)
-  if(!valid(d.color,12)||!valid(d.style,10)||!valid(d.start,12)||!valid(d.skin,4)||!valid(d.cut,4)||!valid(d.hair,5)||
+  if(!valid(d.color,12)||!valid(d.style,styles.length)||!valid(d.start,12)||!valid(d.skin,4)||!valid(d.cut,4)||!valid(d.hair,5)||
    !d.pets.every(petOk)||d.guest&&!(petOk(d.guest)||valid(d.guest.id,40)&&!d.guest.name)||
-   !d.closet.length||!d.closet.every(n=>valid(n,120))||d.stock.length!==40||d.bag.length!==21||
+   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||d.stock.length!==40||d.bag.length!==21||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
    ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,42)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
   d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()

@@ -48,6 +48,9 @@ const entries=sites.map((a,i)=>{
  return {a,b,i}
 })
 let market=document.createElement('div');market.className='bubble';market.textContent='🛍️';bubbleRoot.append(market)
+let spinStart=-10
+/// <summary>Turn the fitting model through one complete rotation.</summary>
+export function spin(){spinStart=performance.now()/1000}
 let hero,passenger,showPet,start=0,pose=0
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
@@ -82,7 +85,7 @@ export function rebuild(s,p){
 }
 /// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
 export function preview(s,q=null,arrival=false){
- release(model);showPet=null;start=performance.now()/1000
+ release(model);spinStart=-10;showPet=null;start=performance.now()/1000
  pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
  tube(model,'#f5bd66',0,-.196,0,1.36,.024,1.08)
@@ -111,7 +114,7 @@ export function preview(s,q=null,arrival=false){
    part(model,'#633749',0,1.08,-.08,.53,.53,.039)
    part(model,'#e8ac53',0,2.08,-.05,.139,.139,.046,'ring')
   }
- }else rider(model,s,false).root.scale.setScalar(1.24)
+ }else rider(model,s,false).root.scale.setScalar(1.32)
 }
 /// <summary>Project a bubble above a visible friend.</summary>
 function label(b,x,y,z){
@@ -198,7 +201,8 @@ export function draw(s,p,menu,target,progress,dt){
  renderer.clear();renderer.render(scene,camera)
  if(menu){
   model.position.set(-1.58*camera.aspect,-1.93,0)
-  model.rotation.y=Math.sin(t*.83)*.25
+  let u=Math.min(1,(t-spinStart)/3.2)
+  model.rotation.y=Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
   portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
   if(showPet){
    let walk=pose?Math.min(1,(t-start)/2):1
