@@ -73,6 +73,13 @@ function swatch(pattern,base){
  let edge=['lotus','key','paisley','stars','braid','sakura'].includes(pattern)?navy:cream
  rect(edge,0,218,512,27);rect(gold,0,216,512,3);rect(gold,0,243,512,5)
  for(let i=0;i<512;i+=16){line(gold,2,i,231,i+8,222,i+16,231,i+8,240,i,231);oval(base,i+8,231,3,3)}
+ for(let x=0;x<512;x+=7){
+  line('#80422e9c',1.3,x,212,x+4,212)
+  line('#fff6d9df',1.3,x,211,x+4,211)
+ }
+ let satin=ctx.createLinearGradient(0,0,0,256)
+ satin.addColorStop(0,'#43102451');satin.addColorStop(.48,'#fffbea19');satin.addColorStop(.93,'#810d310f');satin.addColorStop(1,'#39142d55')
+ rect(satin,0,0,512,256)
  let map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  swatches.set(key,map)
  if(swatches.size>12){let oldest=swatches.keys().next().value;swatches.get(oldest).dispose();swatches.delete(oldest)}

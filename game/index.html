@@ -66,6 +66,18 @@ h2{font: bold 1.88em Georgia;color:#652847}
 #panel:has(.turn) button:not(:has(.look)) b{display:inline;font-size:1.18em;margin-right:.4em}
 #panel:has(.turn) button:not(:has(.look)){min-height:2.68em}
 @media(max-height:660px){#panel:has(.turn){padding:1.16em}#panel:has(.turn) h2{font-size:1.53em}}
+.picture,.friend{display:inline-block;vertical-align:middle;width:1.5em;height:1.5em;background-size:500% 500%;filter:drop-shadow(0px 1px 1px #4a1b352e)}
+.friend{width:2.1em;height:2.1em}
+button b:has(.friend){white-space:nowrap;font-size:clamp(18px,1.86vw,29px)}
+button b:has(.friend) .picture{width:1.28em;height:1.28em}
+button b:has(.friend) i{width:.93em;height:.93em}
+#stats .picture,h2 .picture,.grid small .picture{width:1.27em;height:1.27em}
+#compass .friend{margin:-.26em 0}
+#notice .picture{margin:0 .16em}
+.pantry{background-image:url('./pantry.webp')}
+.harvest{background-image:url('./harvest.webp')}
+.treasures{background-image:url('./treasures.webp')}
+@media(max-width:930px){button b:has(.friend){font-size:1.83vw}}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="hud" hidden>

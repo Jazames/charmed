@@ -1,17 +1,19 @@
 import {lane,road,offRoad,bridges} from './paths.mjs'
+import {soundscape} from './sound.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
+import {icon,illustrated} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots,spin} from './view.mjs'
 import {home,shop,route,advance} from './world.mjs'
-const {animals,foods,colors,styles,goods,shades,icon,word,needs,favorite,known,ready}=R
+const {animals,foods,colors,styles,goods,shades,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 /// <summary>Show an illustrated style swatch even when the operating system lacks emoji.</summary>
 const garmentPicture=i=>'<img class="look" alt="" src="./wardrobe/'+i+'.webp">'
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
-let audio,noticeTimer,lastSpeech='',nextNote=0,beat=0,axis=[0,0,0,0]
+let audio,mix,noticeTimer,lastSpeech='',axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
 function save(){
@@ -21,60 +23,32 @@ window.addEventListener('pagehide',save)
 setInterval(save,5000)
 /// <summary>Activate synthesis on the first input permitted by the browser.</summary>
 function wake(){
- if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(!audio&&window.AudioContext){
+  try{audio=new AudioContext();mix=soundscape(audio)}
+  catch{return}
+ }
  if(audio?.state==='suspended')audio.resume().catch(()=>{})
 }
 for(let event of ['pointerdown','keydown'])window.addEventListener(event,wake)
-/// <summary>Schedule a quiet plucked note, optionally gliding up as a whistle.</summary>
-function note(hz,len=.24,delay=0,volume=.06,glide=false){
- if(!audio)return
- let at=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
- o.frequency.setValueAtTime(hz,at)
- if(glide)o.frequency.linearRampToValueAtTime(hz*1.45,at+len*.67)
- g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.024);g.gain.exponentialRampToValueAtTime(.0001,at+len)
- o.connect(g).connect(audio.destination);o.start(at);o.stop(at+len)
+/// <summary>Play a short melody through the effects bus.</summary>
+function sound(...notes){if(s.sound)mix?.chime(...notes)}
+/// <summary>Keep all effects independent of the music setting.</summary>
+function effect(name){if(s.sound)mix?.action(name)}
+/// <summary>Pan each animal by its position relative to the camera.</summary>
+function nearby(cue,id,distance,x,z){
+ if(s.sound&&!window.speechSynthesis?.speaking)mix?.animal(cue,id,distance,(x*Math.cos(p.yaw)-z*Math.sin(p.yaw))/10)
 }
-let wind,roll,filter
-/// <summary>Crossfade tire noise and breeze with road type, cadence and speed.</summary>
-function rolling(){
- if(!audio)return
- if(!wind){
-  let data=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate)
-  let channel=data.getChannelData(0)
-  for(let i=0;i<channel.length;i++)channel[i]=Math.random()*2-1
-  let noise=audio.createBufferSource(),air=audio.createBiquadFilter()
-  noise.buffer=data;noise.loop=true
-  wind=audio.createGain();roll=audio.createGain()
-  wind.gain.value=roll.gain.value=0
-  filter=audio.createBiquadFilter();filter.type='bandpass';air.frequency.value=660
-  noise.connect(air).connect(wind).connect(audio.destination)
-  noise.connect(filter).connect(roll).connect(audio.destination);noise.start()
- }
- let v=menu||suspended||!s.sound||!p.bike?0:(p.speed||0)/10
- let now=audio.currentTime,onRoad=road(p.x,p.z)<2.32
- let cobbles=onRoad&&p.z>112&&p.z<208&&Math.abs(p.x)<36
- wind.gain.setTargetAtTime(v*v*.117,now,.16)
- filter.frequency.setTargetAtTime((cobbles?172:onRoad?340:810)+v*170,now,.035)
- roll.gain.setTargetAtTime(v*(cobbles?.153+.054*Math.sin(p.steps*7):.078),now,.022)
-}
-/// <summary>Ring the brass handlebar bell.</summary>
-function bell(){
- if(!s.sound)return
- for(let delay of [0,.144]){note(1318,.67,delay,.051);note(2645,.48,delay,.014);note(3327,.21,delay,.009)}
-}
-/// <summary>Play a short sequence when sound effects are enabled.</summary>
-function sound(...notes){if(s.sound)notes.forEach((n,i)=>note(n,.38,i*.115))}
 /// <summary>Read the current hint or focused card using the system English voice.</summary>
 function speak(text){
  lastSpeech=text
  if(!s.voice||!window.speechSynthesis||!text)return
  speechSynthesis.cancel()
- let msg=new SpeechSynthesisUtterance(text.replace(/[^a-zA-Z0-9 ,.!?'-]/g,' '))
+ let msg=new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g,' ').replace(/[^a-zA-Z0-9 ,.!?'-]/g,' '))
  msg.lang='en-US';msg.rate=.91;speechSynthesis.speak(msg)
 }
 /// <summary>Display and narrate a temporary hint.</summary>
 function toast(text,voice=text){
- $('notice').hidden=false;$('notice').innerHTML=text;clearTimeout(noticeTimer)
+ $('notice').hidden=false;$('notice').innerHTML=illustrated(text);clearTimeout(noticeTimer)
  noticeTimer=setTimeout(()=>$('notice').hidden=true,3300);speak(voice)
 }
 /// <summary>Represent a pictured menu action with its narration and handler.</summary>
@@ -91,13 +65,13 @@ function select(i,read=true){
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
- $('menu').innerHTML=(['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
- '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>'
+ $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
+ '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>')
  document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
  preview(outfit,q,id==='arrival');select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
 /// <summary>Activate one menu card.</summary>
-function choose(i){sound(660);buttons[i]?.fn()}
+function choose(i){if(menu==='book')effect('page');else sound(660);buttons[i]?.fn()}
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
  menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
@@ -196,7 +170,7 @@ function context(){
 function act(){if(!menu)context()[1]()}
 /// <summary>Switch between walking and riding.</summary>
 function mount(){
- auto=false;target=null;progress=0;stop(p);p.bike=!p.bike;rebuild(s,p);sound(784,988)
+ auto=false;target=null;progress=0;stop(p);p.bike=!p.bike;rebuild(s,p);effect('bike')
  if(!p.bike&&nearest()){let a=nearest().a;p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77;speak('Press A to whistle.')}
 }
 /// <summary>Face the chosen animal and begin its approach.</summary>
@@ -204,17 +178,17 @@ function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
  p.yaw=p.face-Math.PI+1.15;target.time=-.17
- if(s.sound){note(880,.4,0,.07,true);note(1020,.32,.36,.05,true)}
+ effect('whistle')
 }
 /// <summary>Offer a snack or explain missing requirements.</summary>
 function feed(){
  let a=target.a,c=favorite(s,a);s.goal=a.id
  if(!R.offer(s,a)){
-  show('oops',a.label,'I like '+shades[c]+' and '+word(foods[a.food])+'.',[
+  show('oops',icon(a.label)+' '+word(a.label),'I like '+shades[c]+' and '+word(foods[a.food])+'.',[
    card(dot(c)+' '+icon(foods[a.food]),'🏰 Go home',()=>{go();returnHome()},'main'),card('📖','Book',()=>book(a.tier)),closeCard(go)],go,a)
   return
  }
- sound(523,659,784,1047);save();naming()
+ effect('friend');save();naming()
 }
 const names=['Pip','Maple','Daisy','Bean','Lulu','Peach','Poppy','Coco','Mochi','Sunny','Fig','Pickle']
 /// <summary>Present four spoken pet names.</summary>
@@ -234,7 +208,7 @@ function castle(){
   let q=s.guest,unlocks=R.deliver(s)
   save();sound(523,659,784,1047)
   show('arrival','🏰 '+q.name+' · '+R.job(q.id),q.name+' lives in the '+R.job(q.id)+' and gives you '+word(goods[q.id])+'!',[
-   card('✨ +1 '+icon(goods[q.id]),word(goods[q.id]),()=>unlocks.length?show('unlock','✨ New discoveries',unlocks.join(', '),[card('🏰','Castle',()=>castle(),'wide main')],()=>castle()):castle(),'wide main')],null,q)
+   card('✨ +1 '+icon(goods[q.id]),word(goods[q.id]),()=>unlocks.length?show('unlock','✨ New discoveries',unlocks.map(item=>foods.includes(item)?icon(item)+' '+word(item):dot(shades.indexOf(item))+' '+item).join(' • '),[card('🏰','Castle',()=>castle(),'wide main')],()=>castle()):castle(),'wide main')],null,q)
   return
  }
  let count=new Set(s.pets.map(q=>q.id)).size
@@ -268,7 +242,7 @@ function kitchen(n=0,idx=0){
   let i=n+j,req=needs('food',i)
   return card(icon(f)+' ×'+s.bag[i],word(f)+'<small>'+ingredients(req)+'</small>',()=>{
    if(!R.make(s,'food',i))return unavailable(req)
-   save();kitchen(n,j);sound(784,1047);toast(icon(f)+' +1',word(f)+' packed!')
+   save();kitchen(n,j);effect('kitchen');toast(icon(f)+' +1',word(f)+' packed!')
   },ready(s,req)?'':'lock',word(f)+' '+req.map(k=>word(goods[k])).join(' '))
  })
  if(n)list.push(card('◀','Previous',()=>kitchen(n-6)))
@@ -294,7 +268,7 @@ function fitting(i,starting=false){
  card('✅',starting||owned?'Wear':'Sew '+ingredients(list),()=>{
   if(starting){s.style=i;create(4);return}
   if(!R.make(s,'cloth',choice,style))return unavailable(list)
-  save();sound(523,784);castle()
+  save();if(owned)sound(523,784);else effect('sew');castle()
  },'',starting||owned?'Wear':'Sew and wear'),
  card('▶','Next',()=>fitting((start+6)%styles.length,starting)),
  closeCard(starting?()=>create(4):sewing),card('↻','Turn',()=>spin(),'turn')
@@ -324,7 +298,7 @@ function trade(buy,n=0){
   let cost=bag===s.stock?2:4
   return card(icon(f)+' ×'+bag[i],word(f)+'<small>💰 '+(buy?cost:cost/2)+'</small>',()=>{
    if(buy?s.coins<cost:!bag[i])return toast('💰','You need more to trade.')
-   s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();sound(988,1318);trade(buy,n)
+   s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();effect('coin');trade(buy,n)
   },'',word(f))
  })
  if(n)list.push(card('◀','Previous',()=>trade(buy,n-6)))
@@ -388,7 +362,7 @@ function input(code){
  if(code==='y')openBook()
  if(code==='start')settings()
  if(code==='ride')ride()
- if(code==='bell'&&p.bike)bell()
+ if(code==='bell'&&p.bike)effect('bell')
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
 $('action').onclick=act;$('mount').onclick=mount;$('help').onclick=hint;$('book').onclick=openBook;$('pause').onclick=()=>settings();$('compass').onclick=ride
@@ -417,18 +391,20 @@ let suspended=false
 window.addEventListener('gamepaddisconnected',event=>pad.reset(event.gamepad.index))
 /// <summary>Clear latched keys and stick positions when the browser loses focus.</summary>
 function suspend(){
- suspended=true;pad.reset(null,true);brake()
+ suspended=true;mix?.pause(true);window.speechSynthesis?.cancel();pad.reset(null,true);brake()
 }
 window.addEventListener('blur',suspend)
-window.addEventListener('focus',()=>{suspended=false})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else suspended=false})
+/// <summary>Resume the mix once the page can accept player input again.</summary>
+function resume(){suspended=false;mix?.pause(false)}
+window.addEventListener('focus',resume)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume()})
 const canvas=document.querySelector('canvas')
 let graphicsLost=false
 canvas.addEventListener('webglcontextlost',event=>{
- event.preventDefault();graphicsLost=true;brake();toast('⏳ Restoring graphics')
+ event.preventDefault();graphicsLost=true;mix?.pause(true);brake();toast('⏳ Restoring graphics')
 })
 canvas.addEventListener('webglcontextrestored',()=>{
- graphicsLost=false;pad.reset(null,true);toast('✅ Graphics restored')
+ graphicsLost=false;mix?.pause(suspended);pad.reset(null,true);toast('✅ Graphics restored')
 })
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
 /// <summary>Blend guided navigation, physical riding and camera-relative walking.</summary>
@@ -501,9 +477,9 @@ function hud(t){
  $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
  $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
  $('speed').innerHTML=p.bike?((p.cruise?'✧ ':'')+Math.round((p.speed||0)*3.6)+' <small>KM/H</small>'):''
- $('stats').innerHTML='💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0])
- $('action').textContent='A　'+context()[0];$('mount').textContent='B '+(p.bike?'👟':'🚲')
- $('compass').innerHTML=(auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m'
+ $('stats').innerHTML=illustrated('💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0]))
+ $('action').innerHTML=illustrated('A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
+ $('compass').innerHTML=illustrated((auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')
 }
 /// <summary>Advance local play and music with bounded frame deltas.</summary>
 function frame(t){
@@ -514,14 +490,9 @@ function frame(t){
   R.tick(s,dt);move(dt);hud(t)
   if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
  }
- rolling()
- if(audio&&s.music&&t>nextNote){
-  let tune=[523,659,784,988,880,784,659,0,587,698,880,784,659,587,523,0]
-  let n=tune[beat++%16];if(n)note(n,.72,0,.024)
-  if(beat%4===1)note(n/2,1.7,0,.027)
-  nextNote=t+525
- }
- draw(s,p,menu,target,progress,dt)
+ mix?.update(s,p,menu,!!window.speechSynthesis?.speaking)
+ draw(s,p,menu,target,progress,dt,nearby)
  requestAnimationFrame(frame)
 }
+$('book').innerHTML=illustrated('Y 📖')
 slots();requestAnimationFrame(frame)

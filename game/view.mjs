@@ -3,7 +3,8 @@ import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {part,group,pet,rider,box,tube,release} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
-import {animals,icon,foods,favorite,colors} from './rules.mjs'
+import {icon,illustrated} from './pictures.mjs'
+import {animals,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
 renderer.shadowMap.enabled=true
@@ -47,11 +48,11 @@ const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
 })
-let market=document.createElement('div');market.className='bubble';market.textContent='🛍️';bubbleRoot.append(market)
+let market=document.createElement('div');market.className='bubble';market.innerHTML=illustrated('🛍️');bubbleRoot.append(market)
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let hero,passenger,showRider,showPet,start=0,pose=0
+let reaching=0,hero,passenger,showRider,showPet,start=0,pose=0
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -93,7 +94,7 @@ export function preview(s,q=null,arrival=false){
  tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
  if(q){
-  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(arrival?1.13:1.4)
+  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(Math.min(arrival?1.09:1.48,3.31/showPet.userData.height))
   if(arrival){
    let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
    box(model,'#fff1d8',0,.91,-.64,1.02,.91,.52)
@@ -169,7 +170,8 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
  hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
  hero.root.rotation.z=p.bike?p.lean||0:0
- hero.animate(t,p)
+ reaching+=((target?progress:0)-reaching)*(1-Math.exp(-dt*8))
+ hero.animate(t,p,reaching)
  if(passenger){
   passenger.position.y=(p.bike?.966:.09)+Math.sin(t*4)*.015
   passenger.userData.pose(t,.26,0,true)

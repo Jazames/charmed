@@ -1,13 +1,17 @@
 import {skirt,tailor,hasSkirt} from './fashion.mjs'
 import * as T from './vendor/three.module.js'
-import {colors,animals,word} from './rules.mjs'
+import {colors} from './rules.mjs'
 const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
 const mats=new Map()
 export const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
 /// <summary>Use shared meshes and materials across all toys.</summary>
 export function part(g,c,x,y,z,w,h=w,d=w,shape='ball',tilt=0){
  if(c?.isColor)c='#'+c.getHexString()
- if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.82}))
+ if(!mats.has(c)){
+  const gilded=[gold,'#efbb52','#e2a84c','#f2bd64'].includes(c)
+  const polished=[ink,'#126463','#2a9daf','#49322a','#cb183e'].includes(c)
+  mats.set(c,new T.MeshStandardMaterial({color:c,roughness:gilded?.32:polished?.24:.68,metalness:gilded?.33:.016}))
+ }
  let m=new T.Mesh(geo[shape],mats.get(c))
  m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=tilt;g.add(m);return m
 }
@@ -78,6 +82,27 @@ function mantle(g,c,bike,guest){
   v.needsUpdate=true;geo.computeVertexNormals()
  }
 }
+let willow
+/// <summary>Paint alternating strands over the ribs of the oval bicycle basket.</summary>
+function wicker(){
+ if(willow)return willow
+ const canvas=document.createElement('canvas')
+ canvas.width=512;canvas.height=128
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#643418';ctx.fillRect(0,0,512,128)
+ for(let i=0;i<32;i++){
+  ctx.fillStyle='#b56834';ctx.fillRect(i*16+4,0,8,128)
+ }
+ for(let j=0;j<8;j++)for(let i=-1;i<17;i++){
+  let x=32*i+j%2*16,y=j*16
+  let grad=ctx.createLinearGradient(x,y,x,y+15)
+  for(let [k,c] of [[0,'#ab552b'],[.23,'#ffc777'],[.56,'#dc9346'],[1,'#794223']])grad.addColorStop(k,c)
+  ctx.fillStyle=grad
+  ctx.beginPath();ctx.roundRect(x-4,y,30,15,6);ctx.fill()
+ }
+ willow=new T.CanvasTexture(canvas);willow.colorSpace=T.SRGBColorSpace
+ return willow
+}
 /// <summary>Fit the royal city bicycle with fenders, spokes, saddle, brass bell and wicker carrier.</summary>
 function bicycle(root){
  const teal='#126463',brass='#e2a84c',leather='#804126',rim='#eee2bd'
@@ -112,9 +137,21 @@ function bicycle(root){
  part(root,brass,.215,1.32,.44,.06,.065,.06)
  part(root,brass,0,1.035,.65,.092,.092,.11)
  part(root,white,0,1.035,.72,.078,.078,.054)
- box(root,leather,0,.886,-.75,.272,.023,.234)
- for(let j=0;j<9;j++)box(root,j%2?'#ad7141':'#c89155',0,.934+.029*j,-.762,.25+j*.005,.015,.22+j*.004)
- for(let j of [-1,1])box(root,leather,.178*j,1.04,-1.018,.023,.14,.012)
+ const basket=new T.Mesh(new T.CylinderGeometry(.342,.268,.293,32,1,true),new T.MeshStandardMaterial({map:wicker(),side:T.DoubleSide}))
+ basket.scale.z=.823;basket.position.set(0,1.036,-.782);root.add(basket)
+ tube(root,leather,0,.889,-.782,.269,.024,.222)
+ for(let [y,r] of [[.905,.269],[1.181,.339]]){
+  let rim=part(root,'#e3a45e',0,y,-.782,r,r*.821,.184,'ring')
+  rim.rotation.x=Math.PI/2
+ }
+ for(let j of [-1,1]){
+  let strap=box(root,leather,.145*j,1.036,-1.006,.025,.146,.017)
+  strap.rotation.set(-.195,-.424*j,0)
+  part(root,brass,.15*j,1.079,-1.03,.018)
+  rod(root,brass,.013,[.07*j,.396,-.68],[.198*j,.864,-.817])
+ }
+ for(let j of [-1,1])rod(root,'#583f37',.01,[-.098,.425+.094*j,.005],[-.098,.39+.048*j,-.68])
+ for(let [z,y,r] of [[.005,.425,.098],[-.68,.39,.051]])part(root,brass,-.098,y,z,r,r,r,'ring').rotation.y=Math.PI/2
  part(root,'#cb183e',0,.863,-1.008,.054,.046,.03)
  return {front,wheels}
 }
@@ -122,7 +159,7 @@ function bicycle(root){
 export function rider(parent,s,bike){
  let root=group(parent),g=group(root,0,bike?.16:0,bike?-.16:0),c=colors[s.color],f=s.style
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
- let dress=hasSkirt(f),denim='#31517a',legs=[]
+ let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
  let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
  tube(body,skin,0,.54,0,.088,.124,.086)
@@ -150,19 +187,22 @@ export function rider(parent,s,bike){
   }
   part(head,skin,.255*sign,-.045,0,.048,.062,.042)
   part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
-  let eye=group(head,.11*sign,-.018,.222);eye.rotation.y=.36*sign
+  let socket=group(head,.11*sign,-.018,.222);socket.rotation.y=.36*sign
+  let eye=group(socket);eyes.push(eye)
   part(eye,white,0,0,0,.065,.068,.024)
   part(eye,'#49322a',0,0,.016,.049,.061,.021)
   part(eye,ink,0,.009,.028,.036,.048,.016)
   part(eye,white,-.014,.032,.043,.014)
-  part(eye,hair,0,.098,-.016,.062,.011,.012,'ball',-sign*.16)
+  part(socket,hair,0,.098,-.016,.062,.011,.012,'ball',-sign*.16)
   part(eye,ink,sign*.051,.046,.013,.032,.008,.011,'ball',sign*.36)
-  part(eye,'#eb907c',sign*.041,-.081,-.012,.054,.02,.014)
-  let arm=group(body,sign*.196,.419,0)
+  part(socket,'#eb907c',sign*.041,-.081,-.012,.054,.02,.014)
+  let arm=group(body,sign*.196,.419,0);arms.push(arm)
   let elbow=[sign*.106,-.245,bike?.026:0],hand=[sign*.126,bike?-.25:-.443,bike?.376:.105]
   part(arm,c,0,-.04,0,.098,.118,.105)
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
-  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.064,.065,.064)
+  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.058,.069,.058)
+  part(arm,white,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
+  part(arm,gold,...elbow,.063,.023,.063)
   let pants=[1,7,18].includes(f)?denim:c
   if([25,26,29].includes(f)){
    let sleeve=part(arm,c,sign*.067,-.245,.03,.131,.247,.15,'box',sign*.15)
@@ -203,8 +243,20 @@ export function rider(parent,s,bike){
  let bikeParts=bike?bicycle(root):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,bike,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
- function animate(t,p){
+ function animate(t,p,attention=0){
   flutter?.(t,p)
+  let blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10)
+  for(let eye of eyes)eye.scale.y=1-.937*blink
+  let stride=!bike&&p.moving?Math.sin(p.steps):0
+  head.rotation.y=(p.steer||0)*-.23+.078*Math.sin(t*1.17)*(1-attention)
+  head.rotation.x=(bike?-.26:0)+.026*Math.sin(t*1.93)+attention*.301
+  head.rotation.z=(p.lean||0)*-.44+.027*Math.sin(t*.98)
+  body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)
+  if(!bike){
+   arms[0].rotation.x=stride*.44-attention*1.04
+   arms[1].rotation.x=-stride*.44-attention*1.04
+   for(let j=0;j<2;j++)arms[j].rotation.y=(j?-.49:.49)*attention
+  }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
    for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps
