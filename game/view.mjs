@@ -7,7 +7,7 @@ const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),anti
 renderer.autoClear=false
 const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,275),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
 const sky=new T.Color('#faeeda'),night=new T.Color('#898bdc')
-scene.background=sky.clone();scene.fog=new T.Fog(scene.background,30,139)
+scene.background=sky.clone();scene.fog=new T.FogExp2(new T.Color('#c7dbea'),.0084)
 /// <summary>Use soft hemisphere fill and a single warm directional key.</summary>
 function light(g){
  let sun=new T.DirectionalLight('#fff0cf',2)
@@ -102,10 +102,10 @@ export function draw(s,p,menu,target,progress,dt){
   elapsed=frames=0
  }
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
- scene.background.copy(sky).lerp(night,dusk);sun.intensity=2-dusk*1.23
+ scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
  let y=surface(p.x,p.z)
- if(title){camera.position.set(-6,3,30);camera.lookAt(8,7,56)}
+ if(title){camera.position.set(-10,3,23);camera.lookAt(6,10,56)}
  else{
   let dir=p.yaw,dist=target?4.85:p.bike?5.95:5.5
   let x=p.x+Math.sin(dir)*dist,z=p.z+Math.cos(dir)*dist

@@ -45,17 +45,18 @@ export function batch(scene,source){
  })
  let mat=new T.MeshLambertMaterial()
  if(typeof document!=='undefined'){
+  let boards=new T.TextureLoader().load('paving.png');boards.colorSpace=T.SRGBColorSpace
   let walls=new T.TextureLoader().load('land.png')
   walls.colorSpace=T.SRGBColorSpace
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.panels={value:walls}
+   shader.uniforms.boards={value:boards};shader.uniforms.panels={value:walls}
    shader.vertexShader='attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;')
-   shader.fragmentShader='uniform sampler2D panels; varying float kind; varying vec3 point;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   shader.fragmentShader='uniform sampler2D panels,boards; varying float kind; varying vec3 point;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     if(vViewPosition.z<4.8 && length(vViewPosition.xy)<1.58)discard;
     vec3 n=abs(normalize(cross(dFdx(point),dFdy(point))));
     vec2 coord=n.y>.82?point.xz:vec2(n.x>n.z?point.z:point.x,point.y);
     vec2 tileUv=.008+.482*abs(fract(coord*.12)*2.-1.);
-    if(kind>.5)diffuseColor.rgb*=texture2D(panels,tileUv+vec2(kind>1.5?.5:0.,0.)).rgb*(kind>1.5?1.6:1.18);
+    if(kind>2.5)diffuseColor.rgb=texture2D(boards,tileUv+vec2(.5,0.)).rgb;else if(kind>.5)diffuseColor.rgb*=texture2D(panels,tileUv+vec2(kind>1.5?.5:0.,0.)).rgb*(kind>1.5?1.6:1.18);
    `)
   }
  }
@@ -73,7 +74,7 @@ export function valley(scene){
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}
  for(let z of bridges){
-  for(let i=-12;i<=12;i++)box(g,i%3?'#b58359':'#a77850',34+i*.52,.05,z,.254,.09,3.5)
+  for(let i=-12;i<=12;i++)box(g,i%3?'#b58359':'#a77850',34+i*.52,.05,z,.254,.09,3.5).userData.tile=3
   for(let s of [-1,1]){
    box(g,wood,34,.84,z+s*3.5,6,.072,.07)
    box(g,wood,34,.39,z+s*3.5,6,.054,.05)
@@ -157,6 +158,20 @@ export function valley(scene){
   box(g,wood,x+2,8.48,z+.77,.48,.14,.5)
  }
  house(16,10,'#f57259',true);house(-16,18,'#acd1e4');house(-11,-4,'#ffb285');house(11,-6,'#d3b5ec');house(20,27,'#c9ecdc');house(-21,30,'#ff9671')
+ for(let z of [29,36,41,50])for(let side of [-1,1]){
+  let x=z>40?side*6.3:3.6*Math.sin((z-45)*.123)+1.55*Math.sin((z-45)*.29)+side*3.15
+  tube(g,ink,x,1.67,z,.071,1.67,.071);tube(g,ink,x,.28,z,.19,.28,.19)
+  for(let y of [.56,2.72,3.16])tube(g,gold,x,y,z,.127,.061,.127)
+  part(g,'#ffdf94',x,3.51,z,.224,.351,.224)
+  part(g,ink,x,3.93,z,.32,.217,.32,'cone')
+  part(g,gold,x,4.18,z,.078)
+  box(g,gold,x+side*.45,2.94,z,.6,.035,.04)
+  box(g,'#bc3259',x+side*.61,2.15,z,.39,.76,.037)
+  for(let s of [-1,1]){
+   box(g,gold,x+side*.61+s*.35,2.15,z,.018,.76,.048)
+   box(g,gold,x+side*.61,2.17,z+s*.055,.13,.13,.018).rotation.z=Math.PI/4
+  }
+ }
  let sails=[]
  for(let [x,z] of [[-30,12],[23,-35],[-75,38]]){
   let base=part(g,ivory,x,4.2,z,3.24,6.6,3.24,'skirt');base.userData.tile=1

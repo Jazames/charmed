@@ -44,7 +44,7 @@ export function landscape(scene){
   attrs.push(road(x,z),clamp((-z-50)/12)*clamp((36-abs(x))/9),clamp((x-44)/11)*clamp((z+37)/12))
  }
  ground.setAttribute('field',new T.Float32BufferAttribute(attrs,3));ground.computeVertexNormals()
- let atlas=texture('land.png'),ao=document.createElement('canvas')
+ let paving=texture('paving.png'),atlas=texture('land.png'),ao=document.createElement('canvas')
  ao.width=ao.height=1024
  let pen=ao.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,1024,1024)
  /// <summary>Bake soft contact and directional shadows once.</summary>
@@ -57,9 +57,9 @@ export function landscape(scene){
  let aoMap=new T.CanvasTexture(ao)
  let mat=new T.MeshLambertMaterial()
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.paint={value:atlas};shader.uniforms.shadeMap={value:aoMap}
+  shader.uniforms.paving={value:paving};shader.uniforms.paint={value:atlas};shader.uniforms.shadeMap={value:aoMap}
   shader.vertexShader='attribute vec3 field; varying vec3 f; varying vec3 pos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nf=field;pos=position;')
-  shader.fragmentShader='uniform sampler2D paint,shadeMap; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader='uniform sampler2D paint,shadeMap,paving; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    vec2 uv=pos.xz*.124;
    vec2 tileUV=.008+.482*abs(fract(uv)*2.-1.);
    vec3 green=texture2D(paint,tileUV+vec2(0.,.5)).rgb;
@@ -70,7 +70,22 @@ export function landscape(scene){
    grass=mix(grass,sand*vec3(1.2,1.4,1.26),f.z*.89);
    float ruts=1.-.14*exp(-pow(abs(d-.97)*3.,2.));
    float verge=smoothstep(1.56,2.32,d);
-   vec3 base=mix(sand*vec3(1.,1.04,1.15)*ruts,grass,verge);
+   vec3 path=sand*vec3(1.,1.04,1.15)*ruts;
+   float town=max(abs(pos.x)-21.,abs(pos.z-10.)-18.);
+   float royal=max(abs(pos.x)-9.,abs(pos.z-42.)-14.);
+   vec2 court=pos.xz-vec2(0.,46.);
+   float paved=1.-smoothstep(0.,.68,min(royal,town));
+   vec2 slab=.008+.482*fract(pos.xz*.22);
+   vec3 stones=texture2D(paving,slab+vec2(0.,.5)).rgb;
+   vec3 brick=texture2D(paving,slab+.5).rgb;
+   vec3 tiles=mix(stones,brick*1.22,1.-smoothstep(.0,.15,town));
+   float edge=mix(f.x,abs(pos.x-3.6*sin((pos.z-45.)*.123)-1.55*sin((pos.z-45.)*.29)),step(28.5,pos.z)*step(pos.z,42.)*step(abs(pos.x),7.));
+   float pavingEdge=1.-smoothstep(2.15,2.32,edge);
+   path=mix(path,tiles,paved);
+   if(edge>1.91&&paved>.5) path=stones*.78;
+   vec3 base=mix(path,grass,mix(verge,1.-pavingEdge,paved));
+   if(length(court)<5.8)base=stones;
+   if(length(court)<4.65)base=texture2D(paving,.25+court*.051).rgb;
    diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.004,-.004)).rgb;
   `)
  }
@@ -92,13 +107,13 @@ export function landscape(scene){
  for(let [x,z] of [[-10,38],[8,32],[-10,25],[13,33],[-15,8],[6,-3],[12,47],[-13,49],[21,19],[-4,55]])plant(x,z,6+rnd()*3,z>24?1:0)
  for(let i=0;i<6200;i++){
   let x=rnd()*193-96,z=rnd()*193-96,d=road(x,z)
-  if(d<2||abs(x-34)<5||z<-57&&abs(x)<30||x>45&&z>-32||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
+  if(Math.hypot(x,z-46)<6||d<2.55||abs(x-34)<5||z<-57&&abs(x)<30||x>45&&z>-32||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
   let field=x<-25&&z>0&&z<45
   plant(x,z,(field?.75:.24)+rnd()*(field?.84:.48),field&&rnd()<.8?2:3)
  }
  for(let j=0;j<1200;j++){
-  let z=rnd()*35+12,dist=2.25+rnd()**2*7,x=lane(z)+(rnd()<.5?-1:1)*dist
-  if(road(x,z)<2||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2.4))continue
+  let z=rnd()*35+12,dist=2.6+rnd()**2*7,x=lane(z)+(rnd()<.5?-1:1)*dist
+  if(Math.hypot(x,z-46)<6||road(x,z)<2.55||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2.4))continue
   let tall=dist>3.3&&rnd()>.26&&z>26
   plant(x,z,tall?.95+rnd()*.83:.22+rnd()*.43,tall?2:3)
  }
