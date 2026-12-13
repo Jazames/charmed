@@ -123,8 +123,47 @@ function promenade(scene,g){
   tube(g,c,x,y,z,r,h,r)
  }
  part(g,brass,x,2.81,z,.26)
+ // Faceted coping and gilded panels wrap the pool. Water catches the sunlight
+ // in eight thin, continuous jets, with traveling droplets and expanding rings.
+ for(let j=0;j<32;j++){
+  const a=j*Math.PI/16,s=Math.sin(a),c=Math.cos(a)
+  box(g,j%2?ivory:'#efd7b6',x+s*3.05,.54,z+c*3.05,.299,.092,.154).rotation.y=a
+  if(!(j%2)){
+   const medallion=box(g,brass,x+s*3.038,.328,z+c*3.038,.093,.093,.041)
+   medallion.rotation.set(0,a,.785)
+   part(g,'#42abb8',x+s*3.09,.328,z+c*3.09,.061)
+  }
+ }
+ const arc=new T.QuadraticBezierCurve3(new T.Vector3(.1,2.946,0),new T.Vector3(1.345,4.851,0),new T.Vector3(2.59,.616,0))
+ const water=new T.MeshPhongMaterial({color:'#68deee',emissive:'#154b67',shininess:87,specular:'#fffef1',transparent:true,opacity:.76})
+ const jets=new T.InstancedMesh(new T.TubeGeometry(arc,21,.031,5),water,8)
+ const rings=new T.InstancedMesh(new T.TorusGeometry(1,.041,4,24),new T.MeshBasicMaterial({color:'#d1ffff'}),8)
+ for(let pool of [jets,rings]){
+  pool.position.set(x,0,z)
+  pool.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),4)
+  scene.add(pool)
+ }
+ for(let j=0;j<8;j++)jets.setMatrixAt(j,new T.Matrix4().makeRotationY(j*Math.PI/4))
  const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:'#b4f9ff'}),96)
  const temp=new T.Object3D()
+ const blooms=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshLambertMaterial(),80*11)
+ blooms.position.set(x,0,z);scene.add(blooms)
+ let count=0
+ /// <summary>Assemble a low-cost, cupped garden rose with a golden center and two leaves.</summary>
+ function rose(i,j,px,pz){
+  const top=.611+.135*Math.sin(i*11+j*4),angle=i*7+j*.82
+  for(let k=0;k<11;k++){
+   const leaf=k>8,bud=k===8,outer=k<5
+   const b=angle+(outer?k*1.257:k*2.094)
+   const r=leaf?.174:bud?0:outer?.134:.071
+   temp.position.set(px-x+r*Math.sin(b),top+(leaf?-.102:outer?.012:.084),pz-z+r*Math.cos(b))
+   temp.rotation.set(leaf?-.53:outer?-.49:-.77,b,0,'YXZ')
+   temp.scale.set(leaf?.09:bud?.066:outer?.109:.087,leaf?.031:bud?.079:.056,leaf?.16:bud?.065:outer?.119:.089)
+   temp.updateMatrix()
+   const c=leaf?'#6fa044':bud?'#ffbd43':i%3?(outer?'#dc4679':'#ff95ac'):(outer?'#ff9937':'#ffe695')
+   blooms.setColorAt(count,new T.Color(c));blooms.setMatrixAt(count++,temp.matrix)
+  }
+ }
  drops.position.set(x,0,z);drops.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),4);scene.add(drops)
  for(let i=0;i<8;i++){
   let a=i*Math.PI/4+.24,u=Math.sin(a),v=Math.cos(a)
@@ -146,14 +185,25 @@ function promenade(scene,g){
   for(let j=0;j<10;j++){
    let b=a+j*.054,r=6.6+.48*Math.sin(j*2.6),px=x+r*Math.sin(b),pz=z+r*Math.cos(b)
    part(g,'#387344',px,.27,pz,.469,.399,.478)
-   part(g,i%3?'#ed6592':'#ffbc47',px,.664,pz,.22,.24,.191)
+   rose(i,j,px,pz)
   }
  }
- return t=>{
+ return (t,camera)=>{
+  const near=!camera||Math.hypot(camera.position.x-x,camera.position.z-z)<52
+  blooms.visible=near;drops.visible=near;rings.visible=near
+  if(!near)return
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,r=.059+.299*((t*1.42+i*.439)%1)
+   temp.position.set(Math.sin(a)*2.59,.675,Math.cos(a)*2.59)
+   temp.scale.setScalar(r);temp.rotation.set(Math.PI/2,0,0)
+   temp.updateMatrix();rings.setMatrixAt(i,temp.matrix)
+  }
+  rings.instanceMatrix.needsUpdate=true
   for(let i=0;i<96;i++){
    let p=(t*.74+(i%12)/12)%1,a=Math.floor(i/12)*Math.PI/4,r=.1+p*2.49
    temp.position.set(Math.sin(a)*r,2.946+3.81*p-6.14*p*p,Math.cos(a)*r)
-   temp.scale.set(.062,.114,.062);temp.updateMatrix();drops.setMatrixAt(i,temp.matrix)
+   temp.rotation.set(-Math.atan2(2.49,3.81-12.28*p),a,0,'YXZ')
+   temp.scale.set(.044,.079,.044);temp.updateMatrix();drops.setMatrixAt(i,temp.matrix)
   }
   drops.instanceMatrix.needsUpdate=true
  }
@@ -288,5 +338,5 @@ export function valley(scene){
   blocks.push([x,z,3.45])
  }
  batch(scene,g)
- return t=>{splash(t);flags.tick(t);for(let rotor of sails)rotor.rotation.z=t*.31}
+ return (t,camera)=>{splash(t,camera);flags.tick(t);for(let rotor of sails)rotor.rotation.z=t*.31}
 }

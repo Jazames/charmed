@@ -166,10 +166,51 @@ function tree(type,detailed){
  return geo
 }
 
+/// <summary>Let individual folded petals tumble downwind from the nearest flowering branches.</summary>
+function blossoms(scene,places){
+ const trees=places.filter(p=>p.type===1),nearby=[]
+ const petal=new T.BufferGeometry()
+ petal.setAttribute('position',new T.Float32BufferAttribute([
+  0,-.8,0, -.48,.05,.23, -.36,.63,.16, 0,.54,.13, .36,.63,.16, .48,.05,.23, 0,.06,0
+ ],3))
+ petal.setIndex([0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6]);petal.computeVertexNormals()
+ const bloom=new T.InstancedMesh(petal,new T.MeshLambertMaterial({side:T.DoubleSide,emissive:'#61192f'}),240)
+ const temp=new T.Object3D(),rnd=randomStream(893)
+ for(let i=0;i<240;i++)bloom.setColorAt(i,new T.Color(['#ffe5ed','#ffb3bd','#fff4d6','#f989ae'][i%4]))
+ const seeds=Array.from({length:12},()=>[rnd()*tau,rnd(),.072+rnd()*.036])
+ bloom.frustumCulled=false;bloom.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(bloom)
+ let lastX=Infinity,lastZ=Infinity
+ return (camera,t,lite)=>{
+  const {x,z}=camera.position
+  if((x-lastX)**2+(z-lastZ)**2>9){
+   lastX=x;lastZ=z;nearby.length=0
+   for(let p of trees)if((x-p.x)**2+(z-p.z)**2<34**2)nearby.push(p)
+   nearby.sort((a,b)=>(x-a.x)**2+(z-a.z)**2-(x-b.x)**2-(z-b.z)**2)
+  }
+  bloom.count=0
+  for(const p of nearby){
+   if(bloom.count>=240)break
+   const drift=p.x*.37+p.z*.51
+   for(let j=0;j<(lite?4:12);j++){
+    const [phase,delay,size]=seeds[j],a=phase+drift
+    const life=(1000+delay+drift+t*(.104+.028*cos(a)))%1
+    const k=sin(t*2.1+a),wind=life*(2.2+.8*sin(a))+k*.37
+    temp.position.set(p.x+.3*p.h*sin(a)+wind,p.y+p.h*.65*(1-life)+.05+.09*k,p.z+.31*p.h*cos(a)+.77*cos(t+a))
+    const d=temp.position.distanceTo(camera.position)
+    if(d<1.8||d>26)continue
+    temp.rotation.set(2*k+a,t*2.1+phase,2*cos(t+a))
+    temp.scale.setScalar(size*Math.min(1,life*12,(1-life)*9,(26-d)*.2,(d-1.8)*.65))
+    temp.updateMatrix();bloom.setMatrixAt(bloom.count++,temp.matrix)
+   }
+  }
+  bloom.visible=bloom.count>0
+  if(bloom.visible)bloom.instanceMatrix.needsUpdate=true
+ }
+}
 /// <summary>Share eight meshes across the valley and refresh their instance lists only as the camera travels.</summary>
 export function forest(scene,places,breeze){
  const rnd=randomStream(438),material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:paint()})
- const range={value:112}
+ const range={value:112},scatter=blossoms(scene,places)
  material.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze;shader.uniforms.range=range
   shader.vertexShader='uniform float breeze,range; varying float cover;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -213,6 +254,7 @@ export function forest(scene,places,breeze){
  const lastRotation=new T.Quaternion()
  let lastX=Infinity,lastZ=Infinity,lastLens=0
  return (camera,lite)=>{
+  scatter(camera,breeze.value,lite)
   const {x,z}=camera.position,r=lite?83:110
   const lens=camera.projectionMatrix.elements[0]
   if(range.value===r&&lastLens===lens&&(x-lastX)**2+(z-lastZ)**2<.64&&lastRotation.angleTo(camera.quaternion)<.042)return
