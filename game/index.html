@@ -12,7 +12,6 @@ button,.pill,.bubble,#notice{background:#fffaf0;color:#493450;border:none;border
 button{cursor:pointer;pointer-events:auto;transition:transform .14s;min-height:3.2em;line-height:1.15}
 button:focus-visible,.focus{transform:translateY(-3px);outline:4px solid #ffc335;box-shadow:0 6px #d88924}
 button.main{color:white;background:#b6346b;box-shadow:0 5px #842957}
-button.lock{background:#ece5ee;color:#6a5874}
 button b{display:block;font-size:1.65em}
 button small{display:block;font-size:.78em;margin-top:4px}
 i{display:inline-block;vertical-align:middle;width:1.14em;height:1.14em;border-radius:50%;border:2px solid #ffffff;box-shadow:0 0 0 1px #47315240}
@@ -62,6 +61,18 @@ h2{font: bold 1.88em Georgia;color:#652847}
 .look{aspect-ratio:160/204;background-size:400% 300%;background-repeat:no-repeat;height:clamp(52px,10.1vh,101px);display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px 1px #57103832)}
 .grid button:has(.look){padding:.2em .18em .4em;line-height:1.05}
 #panel:has(.turn) .grid button:last-child{grid-column:1/-1}
+.grid button.back b{font-family:Georgia;line-height:1;color:#936047}
+.grid button.back{color:#704b38;background:#fff5e4}
+.grid button.back.focus{background:#fff0c3}
+.grid button.focus{position:relative}
+.grid button.focus:after{content:'↵';position:absolute;top:-.57em;left:-.47em;display:grid;place-items:center;width:1.68em;height:1.68em;border-radius:50%;font:700 1em 'Segoe UI',sans-serif;color:white;background:#953051;border:2px solid #fff7dc;box-shadow:0 1px 3px #62305240}
+body[data-input=pad] .grid button.focus:after{content:'A';background:#117665}
+#menu:is([data-screen=kitchen],[data-screen=sew]) .grid button:not(.back) b{font-size:2.12em}
+#menu:is([data-screen=kitchen],[data-screen=sew],[data-screen=closet],[data-screen=trade]) .grid:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+#menu[data-screen=name] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#menu[data-screen=arrival] .grid button b{font-size:1.3em;padding-bottom:.48em}
+#menu[data-screen=arrival] .grid button{padding:1em}
+#stats{gap:.3em}#stats .friend{margin:-.15em 0}
 #panel:has(.turn) .grid{gap:.46em}
 #panel:has(.turn) button:not(:has(.look)) b{display:inline;font-size:1.18em;margin-right:.4em}
 #panel:has(.turn) button:not(:has(.look)){min-height:2.68em}
@@ -95,7 +106,6 @@ button b:has(.friend) i{width:.93em;height:.93em}
 #menu[data-screen="slots"] .wide b{display:inline;font-size:1.14em;margin-right:.48em}
 #menu[data-screen="slots"] .wide.focus{background:#fff2d2}
 #menu[data-screen="book"] .grid button:has(.friend){padding:.79em .14em}
-#menu[data-screen="book"] .grid button small{color:#854862}
 #menu[data-screen="book"] .grid{gap:.6em}
 #menu:has(#brand) #panel:before{content:'✦';display:block;color:#d79545;font-size:1.55em;position:absolute;right:1.08em;top:.91em}
 #brand span{color:#4e203c;text-shadow:0 1px 3px #fffae8,0 0 .5em white}

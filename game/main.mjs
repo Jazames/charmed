@@ -17,7 +17,7 @@ function garmentPicture(style,color){
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
-let transfer=null
+let transfer=null,usingPad=false,leaving=false
 let audio,mix,noticeTimer,lastSpeech='',axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -58,7 +58,7 @@ function toast(text,voice=text){
 }
 /// <summary>Represent a pictured menu action with its narration and handler.</summary>
 function card(pic,name,fn,cls='',voice=name){return {pic,name,fn,cls,voice}}
-const closeCard=fn=>card('↩️','Back',fn)
+const closeCard=fn=>card('↩','Back',fn,'back')
 /// <summary>Move the menu highlight and read the selected card.</summary>
 function select(i,read=true){
  let nodes=document.querySelectorAll('.grid button')
@@ -71,9 +71,26 @@ function select(i,read=true){
  if(friend)preview(s,{id:friend.id,rare:s.rare?.includes(friend.id)})
  if(read)speak(buttons[focus].voice)
 }
+/// <summary>Follow the visible grid, including short rows and full-width buttons.</summary>
+function moveFocus(delta){
+ const nodes=[...document.querySelectorAll('.grid button')]
+ if(nodes.length<2)return
+ const here=nodes[focus],rows=[...new Set(nodes.map(node=>node.offsetTop))]
+ const row=rows.indexOf(here.offsetTop),step=Math.sign(delta)
+ const vertical=Math.abs(delta)>1&&rows.length>1
+ const y=rows[vertical?(row+step+rows.length)%rows.length:row]
+ const line=nodes.filter(node=>node.offsetTop===y)
+ if(vertical){
+  const gap=node=>Math.abs(node.offsetLeft+node.offsetWidth/2-here.offsetLeft-here.offsetWidth/2)
+  select(nodes.indexOf(line.reduce((best,node)=>gap(node)<gap(best)?node:best)))
+ }else if(line.length>1){
+  select(nodes.indexOf(line[(line.indexOf(here)+step+line.length)%line.length]))
+ }
+}
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0){
  const entering=menu!==id
+ pad.releaseMotion()
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>')
@@ -91,12 +108,13 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0){
 function choose(i){if(menu==='book')effect('page');else sound(660);buttons[i]?.fn()}
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
+ pad.releaseMotion();hudAt=0
  transfer=null;menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
  rebuild(s,p);navigate();save()
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
- save();returning=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
+ save();returning=leaving=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
  let list=['🌷',icon(goods[7]),icon(goods[3])].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
   let d=data?JSON.parse(data):null
@@ -124,8 +142,12 @@ function create(idx=0){
  card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style,s.color),styles[s.style],()=>fitting(s.style,s.color,true)),
  card('🥪','Pack & ride',()=>{
   s.start=s.color;s.closet=[R.garment(s.color,s.style)];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
-  go();sound(523,659,784);hint()
+  depart();sound(523,659,784)
  },'main'),closeCard(slots)],slots,null,idx)
+}
+/// <summary>After choosing to leave, let the same action button start the ride past the gate.</summary>
+function depart(){
+ p=initial();leaving=true;go();hint()
 }
 let returning=false
 const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:animals[s.goal]
@@ -156,6 +178,7 @@ function track(id){
  const a=animals[id]
  s.goal=id;returning=!!a&&!R.ready(s,a)
  if(returning&&atCastle())return castle()
+ if(atCastle())return depart()
  go();hint()
 }
 /// <summary>Show the new snack or pattern just once, when its teacher moves in.</summary>
@@ -163,13 +186,20 @@ function reward(item){return foods.includes(item)?icon(item)+' '+word(item):dot(
 /// <summary>Give a single instruction that matches the current leg of the journey.</summary>
 function hint(){
  const a=goal()
- if(a===home)return toast('🏰','Follow the stars home.')
+ if(target){
+  const friend=R.firstFriend(s,target.a)
+  if(friend!==target.a)return toast(icon(friend.label),'Meet the '+word(friend.label)+' first.')
+  if(progress<1)return toast('🎵','Wait for your friend.')
+  if(R.ready(s,friend))return toast(icon(foods[friend.food]),'Press '+primaryKey()+' to share.')
+  return toast('🏰','Press '+primaryKey()+' to ride home.')
+ }
+ if(a===home)return toast('🏰','Press '+primaryKey()+' to ride home.')
  if(a===shop)return toast('🛍️','Follow the stars to the shop.')
  if(!R.ready(s,a)){
   const hungry=!s.bag[a.food]
   return toast('🏰 '+(hungry?'🍳 '+icon(foods[a.food]):'🧵 '+dot(favorite(s,a))),hungry?'Pack '+word(foods[a.food])+' at home.':'Wear '+shades[favorite(s,a)]+' at home.')
  }
- toast(icon(a.label)+' '+dot(favorite(s,a))+' '+icon(foods[a.food]),'Follow the stars to the '+word(a.label)+'.')
+ toast(icon(a.label)+' '+dot(favorite(s,a))+' '+icon(foods[a.food]),s.assist?'Follow the stars to the '+word(a.label)+'.':'Find the '+word(a.label)+'.')
 }
 /// <summary>Keep a habitat in the book once at least one of its friends is attainable.</summary>
 function book(tier=animals[s.goal]?.tier??0,exit=go){
@@ -205,8 +235,9 @@ function nearest(){
 }
 /// <summary>Resolve the primary action from the current surroundings.</summary>
 function context(){
- if(atCastle())return ['🏰 Castle',castle]
- if(s.guest||returning)return ['🏰 Home',ride]
+ if(auto)return ['⏸ Stop',ride]
+ if(atCastle()&&(!leaving||!p.bike))return ['🏰 Castle',castle]
+ if(s.guest)return ['🏰 Home',ride]
  const vendor=shops.find(v=>distance(p,v)<5.2)
  if(vendor&&(!nearest()||s.goal===-2))return [vendor.icon+' '+vendor.name,()=>market(vendor)]
  if(target){
@@ -215,7 +246,7 @@ function context(){
   return [icon(foods[target.a.food])+' Offer',feed]
  }
  if(nearest())return p.bike?['👟 Hop off',mount]:['🎵 Whistle',whistle]
- return ['🚲 Guide',ride]
+ return returning?['🏰 Home',ride]:['🚲 Guide',ride]
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
@@ -239,6 +270,7 @@ function meetingAngle(a,angle){
 /// <summary>Roll the bicycle alongside the rider. Keep parked coordinates on foot and save only the destination pose.</summary>
 function mount(next=null){
  if(transfer)return
+ pad.releaseMotion();keys={}
  auto=false;target=null;progress=0;stop(p)
  const a=p.bike&&!s.guest?nearest()?.a:null
  const beside=alongside(a)
@@ -260,12 +292,13 @@ function stepAcross(dt){
  if(step.time===1){
   transfer=null;save()
   if(step.next)input(step.next)
-  else if(!p.bike&&nearest())speak('Press A to whistle.')
+  else if(!p.bike&&!s.guest&&nearest())speak('Press '+primaryKey()+' to whistle.')
  }
 }
 /// <summary>Face the chosen animal and begin its approach.</summary>
 function whistle(){
  target=nearest();if(!target)return
+ $('notice').hidden=true
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
  p.yaw=meetingAngle(target.a,1.15);target.time=-.17;target.replied=false
  if(s.voice)window.speechSynthesis?.cancel()
@@ -313,13 +346,13 @@ function naming(){
 }
 /// <summary>Welcome a named guest once, then highlight the next useful action.</summary>
 function castle(){
- returning=false
+ returning=leaving=false
  if(s.guest?.name){
   const q=s.guest,[lesson]=R.deliver(s)
   save();sound(523,659,784,1047)
   const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
-  show('arrival','💕 '+q.name,q.name+' lives in the '+R.job(q.id)+' and gives you '+word(goods[q.id])+'!'+discovery,[
-   card('+1 '+icon(goods[q.id])+(lesson?'　✨ '+reward(lesson):''),'🏰 Castle',castle,'wide main','Continue')
+  show('arrival','💕 '+q.name,q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
+   card('+1 '+icon(goods[q.id])+(lesson?'　✨ '+reward(lesson):''),'🏰 Castle',castle,'wide main','One '+word(goods[q.id])+'. Continue.')
   ],castle,q)
   return
  }
@@ -327,14 +360,14 @@ function castle(){
  const needSnack=next&&!s.bag[snack],needColor=dye!==s.color
  const tip=needSnack?'Pack '+word(foods[snack])+'.':needColor?'Wear '+shades[dye]+'.':next?'Ready for the '+word(next.label)+'!':'Choose a room.'
  const list=[
-  card('🚲'+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',()=>{p=initial();go();hint()}),
+  card('🚲'+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',depart),
   card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>kitchen(snack)),
   card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>sewing(dye)),
   card('📖','Book',()=>book(undefined,castle)),
   card('👗','Closet',()=>closet()),
   card('🌷','Decorate',()=>decor())
  ]
- if(s.pets.length)list.push(card('🐾','Friends',()=>friends()))
+ if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>friends()))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',sell))
  const complete=new Set(s.pets.map(q=>q.id)).size===animals.length
  show('castle',complete?'👑 Friendship champion!':'🏰 Home sweet home',tip,list,go,null,needSnack?1:needColor?2:0)
@@ -450,7 +483,7 @@ function settings(idx=0){
   a.download='Charmed-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }),card('🌷','Riders',slots),card('🏰','Home',()=>{go();returnHome()}),closeCard(go))
  list.push(card(s.lightMode?'🌿':'🌄',s.lightMode?'Light graphics':'Full graphics',()=>{s.lightMode=!s.lightMode;save();settings(9)}))
- show('settings','⚙️ Settings','Move with arrows. A or Space chooses. B or Escape goes back.',list,go,null,idx)
+ show('settings','⚙️ Settings','Choose what to change.',list,go,null,idx)
 }
 $('importer').onchange=async e=>{
  let f=e.target.files[0];e.target.value=''
@@ -484,13 +517,13 @@ function openBook(){book(animals[s.goal]?.tier||0)}
 function input(code){
  if(target?.gift)return
  if(transfer){
-  if(code==='ride'||code==='a'&&!transfer.rising)transfer.next=code
+  if(code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
  }
  if(menu){
   if(code==='a')choose(focus)
   else if(code==='b')back?.()
-  else if(typeof code==='number')select(focus+code)
+  else if(typeof code==='number')moveFocus(code)
   return
  }
  if(code==='a')act()
@@ -510,7 +543,10 @@ const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  let k=e.code
- if(bindings[k]||dirs[k])e.preventDefault()
+ if(bindings[k]||dirs[k]){
+  e.preventDefault()
+  if(!e.repeat)usePad(false)
+ }
  keys[k]=true
  if(!e.repeat)input(menu&&k==='Escape'?'b':bindings[k]||dirs[k])
 }
@@ -520,10 +556,18 @@ function brake(){
  if(transfer)transfer.next=null
  axis=[0,0,0,0];keys={};stop(p);auto=false;save()
 }
+/// <summary>Keep key prompts and spoken directions consistent when changing devices.</summary>
+function usePad(enabled){
+ usingPad=enabled
+ document.body.dataset.input=enabled?'pad':'keys'
+}
+const primaryKey=()=>usingPad?'A':'Space'
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
+ usePad(true)
  if(typeof code==='number'&&!menu)return
  wake();input(code)
 },connected=>{
+ usePad(connected)
  if(!connected)brake()
  toast(connected?'🎮 ✅':'🎮 🔌 ⌨️',connected?'Controller ready.':'Controller unplugged. Plug it in and tap a button. You can also use the keyboard.')
 })
@@ -561,7 +605,7 @@ function move(dt){
    auto=false;stop(p)
    if(goal()===home)return
    if(goal()===shop){market();return}
-   p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;speak('Press A to hop off.')
+   p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;speak('Press '+primaryKey()+' to hop off.')
    return
   }
   let dx=path[0].x-p.x,dz=path[0].z-p.z,len=Math.hypot(dx,dz)
@@ -611,18 +655,29 @@ let trailSize=-1
 /// <summary>Refresh trail markers only when a waypoint has been reached.</summary>
 function tickTrail(size){if(size===trailSize)return false;trailSize=size;return true}
 let hudAt=0,last=performance.now(),repath=0
+/// <summary>Keep only the current trip and the next action on screen.</summary>
 function hud(t){
  if(t<hudAt)return
  hudAt=t+95
- let a=target?.a||goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
- $('valleyMap').setAttribute('transform','scale(.43) rotate('+p.yaw*180/Math.PI+') translate('+(-p.x)+' '+(-p.z)+')')
- $('pointer').setAttribute('transform','rotate('+((Math.PI-p.face+p.yaw)*180/Math.PI)+')')
- $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
- $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
- $('speed').innerHTML=p.bike?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed||0)*3.6)+' <small>KM/H</small>'):''
- $('stats').innerHTML=illustrated('💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0]))
- $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):'A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
- $('compass').innerHTML=illustrated((auto?'⏸️':'🧭')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')
+ const a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
+ $('guide').hidden=!!target
+ if(!target){
+  $('valleyMap').setAttribute('transform','scale(.43) rotate('+p.yaw*180/Math.PI+') translate('+(-p.x)+' '+(-p.z)+')')
+  $('pointer').setAttribute('transform','rotate('+((Math.PI-p.face+p.yaw)*180/Math.PI)+')')
+  $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
+  $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
+  const destination=a===home?'🏰':a===shop?'🛍️':icon(a.label)
+  $('compass').innerHTML=illustrated((usingPad?'LB':'G')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+destination+' '+d+' m')
+ }
+ $('speed').innerHTML=p.bike&&p.moving&&!auto?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed)*3.6)+' <small>KM/H</small>'):''
+ const snack=(target?.a||a).food
+ const packed=s.bag[snack]?icon(foods[snack])+' ×'+s.bag[snack]:''
+ $('stats').innerHTML=illustrated(s.guest?'💕 '+s.guest.name:a===shop?'💰 '+s.coins:dot(s.color)+' '+packed)
+ const [label,action]=context()
+ const waiting=target&&progress<1
+ $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):(waiting?'':primaryKey()+'　')+label)
+ $('mount').hidden=!!transfer||action===mount
+ $('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
 }
 /// <summary>Advance local play and music with bounded frame deltas.</summary>
 function frame(t){
@@ -633,6 +688,7 @@ function frame(t){
  else if(transfer){stepAcross(dt);if(!menu)hud(t)}
  else if(!menu){
   R.tick(s,dt);move(dt)
+  if(leaving&&!atCastle())leaving=false
   // Manual and guided travel use the same arrival check. Never reopen the
   // castle on an ordinary ride out, or interrupt an unnamed friend's handoff.
   if(!menu&&atCastle()&&(s.guest?.name||returning))castle()
@@ -646,4 +702,4 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 $('book').innerHTML=illustrated('Y 📖')
-slots();requestAnimationFrame(frame)
+usePad(false);slots();requestAnimationFrame(frame)

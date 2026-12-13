@@ -12,6 +12,14 @@ export function controller(read,dispatch,status){
   active=null;previous=[];blocked.clear();hold=[];repeat=0
   if(!quiet)status(false)
  }
+ /// <summary>Keep a held pedal or steering input from selecting a card or riding away after a menu change.</summary>
+ function releaseMotion(){
+  if(!active)return
+  for(let i of [12,13,14,15])if(active.buttons[i])blocked.add(i)
+  active.axes.forEach((value,i)=>{if(value)hold[i]=true})
+  active.axes.fill(0)
+  repeat=0
+ }
  /// <summary>Reacquire a standard pad even if its slot or name changes.</summary>
  function poll(t){
   let pads
@@ -40,6 +48,7 @@ export function controller(read,dispatch,status){
    if(seen)status(true)
    seen=true
   }
+  active=current
   let b=current.buttons,axis=current.axes
   for(let i of blocked){
    if(!b[i])blocked.delete(i)
@@ -63,5 +72,5 @@ export function controller(read,dispatch,status){
   }else repeat=0
   return axis
  }
- return {poll,reset}
+ return {poll,reset,releaseMotion}
 }
