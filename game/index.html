@@ -71,6 +71,10 @@ body[data-input=pad] .grid button.focus:after{content:'A';background:#117665}
 #menu:is([data-screen=kitchen],[data-screen=sew]) .grid button:not(.back) b{font-size:2.12em}
 #menu:is([data-screen=kitchen],[data-screen=sew],[data-screen=closet],[data-screen=trade]) .grid:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
 #menu[data-screen=name] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nameEmoji,.initial{display:inline-grid;place-items:center;vertical-align:middle;width:1.4em;height:1.4em;line-height:1}
+.nameEmoji{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+.initial{border-radius:50%;color:white;font-weight:700;font-family:'Segoe UI',sans-serif;box-shadow:inset 0 0 0 .08em #ffffff42,0 .06em .1em #58324728}
+#menu[data-screen=name] button b{font-size:2em;margin-bottom:.2em}
 #menu[data-screen=arrival] .grid button b{font-size:1.3em;padding-bottom:.48em}
 #menu[data-screen=arrival] .grid button{padding:1em}
 #stats{gap:.3em}#stats .friend{margin:-.15em 0}

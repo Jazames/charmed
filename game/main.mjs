@@ -2,7 +2,7 @@ import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
-import {icon,illustrated} from './pictures.mjs'
+import {icon,illustrated,petNames,nameBadge,petLabel} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots,spin} from './view.mjs'
 import {home,clear,route,advance} from './world.mjs'
@@ -217,7 +217,7 @@ function hint(){
 function book(tier=animals[s.goal]?.tier??0,exit=go){
  if(s.guest){
   const q=s.guest
-  return show('book','💕 '+q.name,'Take your friend home.',[
+  return show('book',petLabel(q.name),'Take your friend home.',[
    card('🏰','Ride home',()=>{go();returnHome()},'main'),closeCard(exit)
   ],exit,q)
  }
@@ -346,14 +346,13 @@ function share(dt){
   target.gift=0;target=null;progress=0;naming()
  }
 }
-const names=['Pip','Maple','Daisy','Bean','Lulu','Peach','Poppy','Coco','Mochi','Sunny','Fig','Pickle']
 /// <summary>Present four spoken pet names.</summary>
 function naming(){
  let a=animals[s.guest.id]
  show('name','💕 '+word(a.label),'A new friend! Pick a name.',Array.from({length:4},(_,i)=>{
-  let name=names[(a.id*3+i+s.pets.length)%names.length]
-  return card(['🌼','🍎','🌙','⭐'][i],name,()=>{
-   s.guest.name=name;go();if(!p.bike)mount();toast('💕 '+name+' 🚲 🏰','Take '+name+' home to the castle.')
+  const name=petNames[(a.id*3+i+s.pets.length)%petNames.length]
+  return card(nameBadge(name),name,()=>{
+   s.guest.name=name;go();if(!p.bike)mount();toast(petLabel(name)+' 🚲 🏰','Take '+name+' home to the castle.')
   })
  }),null,s.guest)
 }
@@ -364,7 +363,7 @@ function castle(){
   const q=s.guest,[lesson]=R.deliver(s)
   save();sound(523,659,784,1047)
   const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
-  show('arrival','💕 '+q.name,q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
+  show('arrival',petLabel(q.name),q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
    card('+1 '+icon(goods[q.id])+(lesson?'　✨ '+reward(lesson):''),'🏰 Castle',castle,'wide main','One '+word(goods[q.id])+'. Continue.')
   ],castle,q)
   return
@@ -389,7 +388,7 @@ function castle(){
 function friends(n=0){
  const list=s.pets.slice(n,n+6).map(q=>{
   const voice=q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id])
-  const item=card(icon(animals[q.id].label)+(q.rare?'✨':''),q.name+' '+icon(goods[q.id]),()=>{
+  const item=card(icon(animals[q.id].label)+(q.rare?'✨':'')+' → '+icon(goods[q.id]),petLabel(q.name),()=>{
    preview(s,q,true);speak(voice)
   },'',voice)
   item.friend=q
@@ -520,7 +519,7 @@ $('importer').onchange=async e=>{
   let d=JSON.parse(await f.text()),i=[0,1,2].find(i=>!localStorage.getItem(key(i)))
   if(i==null)return toast('🌷 All flowers are in use.')
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
-  let petOk=q=>valid(q.id,40)&&names.includes(q.name)
+  let petOk=q=>valid(q.id,40)&&petNames.includes(q.name)
   if(!valid(d.color,12)||!valid(d.style,styles.length)||!valid(d.start,12)||!valid(d.skin,4)||!valid(d.cut,4)||!valid(d.hair,5)||
    !d.pets.every(petOk)||d.guest&&!(petOk(d.guest)||valid(d.guest.id,40)&&!d.guest.name)||
    !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||d.stock.length!==40||![21,foods.length].includes(d.bag.length)||
@@ -700,7 +699,7 @@ function hud(t){
  $('speed').innerHTML=p.bike&&p.moving&&!auto?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed)*3.6)+' <small>KM/H</small>'):''
  const snack=(target?.a||a).food
  const packed=s.bag[snack]?icon(foods[snack])+' ×'+s.bag[snack]:''
- $('stats').innerHTML=illustrated(s.guest?'💕 '+s.guest.name:a===shop?'💰 '+s.coins:dot(s.color)+' '+packed)
+ $('stats').innerHTML=illustrated(s.guest?.name?petLabel(s.guest.name):a===shop?'💰 '+s.coins:dot(s.color)+' '+packed)
  const [label,action]=context()
  const waiting=target&&progress<1
  $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):(waiting?'':primaryKey()+'　')+label)

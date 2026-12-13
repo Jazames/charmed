@@ -1,5 +1,22 @@
 import {animals,foods,fillings,goods,icon as fallback} from './rules.mjs'
 
+// The order sets the four choices offered after each new friendship.
+const nameSymbols={
+ Pip:'#3166a4',Maple:'🍁',Daisy:'🌼',Bean:'#94502f',
+ Lulu:'#8850ad',Peach:'🍑',Poppy:'#bf3543',Coco:'#885033',
+ Mochi:'#b73778',Sunny:'☀️',Fig:'#654291',Pickle:'#307749'
+}
+export const petNames=Object.keys(nameSymbols)
+/// <summary>Keep a pet's picture tied to its name, independent of its position on the menu.</summary>
+export function nameBadge(name){
+ const symbol=nameSymbols[name]
+ return symbol.startsWith('#')
+  ?'<span class="initial" aria-hidden="true" style="background-color:'+symbol+'">'+name[0]+'</span>'
+  :'<span class="nameEmoji" aria-hidden="true">'+symbol+'</span>'
+}
+/// <summary>Pair a name with the same picture on the ride home and in the castle.</summary>
+export function petLabel(name){return nameBadge(name)+' '+name}
+
 /// <summary>Address equal tiles on one transparent illustration sheet.</summary>
 function tile(sheet,index){
  return '<span aria-hidden="true" class="picture '+sheet+'" style="background-position:'+index%5*25+'% '+Math.floor(index/5)*25+'%"></span>'
