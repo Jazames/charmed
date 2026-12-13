@@ -1,3 +1,4 @@
+import {inletHeight} from './pools.mjs'
 const {sin,cos,abs}=Math
 export const clamp=x=>Math.max(0,Math.min(1,x))
 export const bridges=[-288,-128,20,136,288],river=136
@@ -22,7 +23,7 @@ export function height(x,z){
  let rise=clamp((Math.max(abs(x)-92,abs(z-120)-176))/56)*clamp((bank-11)/42)
  let hill=3.1*sin(x*.028+z*.018)+2.9*cos(z*.032-x*.02)+.96*sin(x*.055+z*.038)
  let ridge=Math.max(0,Math.max(abs(x),abs(z))-372)
- return rise*(hill+5.4)+ridge*.24*(1+.57*sin(x*.055+z*.032))-.86*clamp((9.4-bank)/2)
+ return inletHeight(x,z,rise*(hill+5.4)+ridge*.24*(1+.57*sin(x*.055+z*.032))-.86*clamp((9.4-bank)/2))
 }
 /// <summary>Match wheels to the wooden bridge surface.</summary>
 export function surface(x,z){

@@ -1,7 +1,19 @@
 import * as T from './vendor/three.module.js'
+import {bank} from './pools.mjs'
+import {wetlands} from './wetlands.mjs'
 import {sites,clear} from './world.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
+// Low swells bend finer cross-ripples. Suppress distant highlights before they alias.
+const waves=`
+ float ripple(vec2 p,float t){
+  float a=sin(p.y*1.14+p.x*.68-t*1.28);
+  float b=sin(p.x*1.67-p.y*.22+t*.82+.71*a);
+  float c=sin(p.y*4.85+p.x*.4+b*2.76-t*1.47);
+  float d=sin(p.x*7.1-p.y*2.07+t*1.68+c*1.38+b);
+  return (a*.28+b*.31+c*.54+d*.33)*.51;
+ }
+`
 /// <summary>Load one painted atlas while retaining sRGB color.</summary>
 export function texture(url){
  let map=new T.TextureLoader().load(url)
@@ -22,7 +34,7 @@ export function landscape(scene){
  for(let i=0;i<vertices.count;i++){
   let x=vertices.getX(i),z=vertices.getZ(i)
   vertices.setY(i,height(x,z))
-  attrs.push(0,clamp((-z-200)/48)*clamp((144-abs(x))/36),clamp((x-176)/44)*clamp((z+148)/48))
+  attrs.push(bank(x,z),clamp((-z-200)/48)*clamp((144-abs(x))/36),clamp((x-176)/44)*clamp((z+148)/48))
  }
  ground.setAttribute('field',new T.Float32BufferAttribute(attrs,3));ground.computeVertexNormals()
  let paving=texture('paving.png'),atlas=texture('land.png'),ao=document.createElement('canvas')
@@ -36,12 +48,14 @@ export function landscape(scene){
   pen.fillStyle=gr;pen.fillRect(-1,-1,2,2);pen.restore()
  }
  let aoMap=new T.CanvasTexture(ao)
+ const breeze={value:0}
  let mat=new T.MeshLambertMaterial()
  mat.onBeforeCompile=shader=>{
+  shader.uniforms.breeze=breeze
   shader.uniforms.paving={value:paving};shader.uniforms.paint={value:atlas};shader.uniforms.shadeMap={value:aoMap}
   shader.vertexShader='attribute vec3 field; varying vec3 f; varying vec3 pos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nf=field;pos=position;')
-  shader.fragmentShader='uniform sampler2D paint,shadeMap,paving; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-   vec2 uv=pos.xz*.124;
+  shader.fragmentShader=waves+'uniform float breeze;uniform sampler2D paint,shadeMap,paving; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec2 uv=pos.xz*.124+.064*vec2(sin(pos.z*.74+pos.x*.36),cos(pos.x*.51+pos.z*.43));
    vec2 tileUV=.008+.482*abs(fract(uv)*2.-1.);
    vec3 green=texture2D(paint,tileUV+vec2(0.,.5)).rgb;
    vec3 sand=texture2D(paint,tileUV+.5).rgb;
@@ -65,7 +79,7 @@ export function landscape(scene){
    float royal=max(abs(pos.x)-36.,abs(pos.z-163.)-51.);
    vec2 court=pos.xz-vec2(0.,184.);
    float paved=1.-smoothstep(0.,.68,min(royal,town));
-   vec2 slab=.008+.482*fract(pos.xz*.22);
+   vec2 slab=.009+.481*abs(fract(pos.xz*.11)*2.-1.);
    vec3 stones=texture2D(paving,slab+vec2(0.,.5)).rgb;
    vec3 brick=texture2D(paving,slab+.5).rgb;
    vec3 tiles=mix(stones,brick*1.22,1.-smoothstep(.0,.15,town));
@@ -74,19 +88,49 @@ export function landscape(scene){
    path=mix(path,tiles,paved);
    if(edge>2.12&&paved>.5) path=stones*.78;
    vec3 base=mix(path,grass,mix(verge,1.-pavingEdge,paved));
+   if(f.x<5. && dist>2.39){
+    float swell=ripple(pos.xz,breeze);
+    float shore=f.x+.27*swell+.13*sin(z*2.4+x*.8+breeze);
+    vec3 deep=z<0.?vec3(.021,.21,.24):vec3(.018,.33,.48);
+    vec3 aqua=mix(deep,vec3(.25,.66,.54),smoothstep(-6.,-.2,shore));
+    aqua+=swell*.106+smoothstep(.54,.71,swell)*.48;
+    aqua+=vec3(.11,.13,.16)*pow(1.-abs(normalize(cameraPosition-pos).y),4.);
+    aqua+=.25*(1.-smoothstep(.04,.24,abs(shore+.51)));
+    vec3 wet=base*vec3(.61,.73,.84);
+    base=mix(mix(aqua,wet,smoothstep(-.22,.04,shore)),base,smoothstep(.06,3.,shore));
+   }
    if(length(court)<7.4)base=stones;
    if(length(court)<6.35)base=texture2D(paving,.25+court*.0375).rgb;
    diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.001,-.001)).rgb;
   `)
  }
- let terrain=new T.Mesh(ground,mat);terrain.receiveShadow=true;scene.add(terrain)
+ // Keep the dense grid only around the rider. All tiles share the vertex and normal buffers.
+ const terrain=[]
+ const segments=ground.parameters.widthSegments,chunk=40
+ for(let j=0;j<segments;j+=chunk)for(let i=0;i<segments;i+=chunk){
+  const patch=new T.BufferGeometry(),indices=[]
+  for(let [key,attr] of Object.entries(ground.attributes))patch.setAttribute(key,attr)
+  for(let v=j;v<j+chunk;v++)for(let u=i;u<i+chunk;u++){
+   const a=v*(segments+1)+u,b=a+segments+1
+   indices.push(a,b,a+1,b,b+1,a+1)
+  }
+  patch.setIndex(indices)
+  const center=new T.Vector3().fromBufferAttribute(vertices,(j+chunk/2)*(segments+1)+i+chunk/2)
+  patch.boundingSphere=new T.Sphere(center,92)
+  const mesh=new T.Mesh(patch,mat);mesh.receiveShadow=true
+  scene.add(mesh);terrain.push(mesh)
+ }
  let trees=texture('grove.png'),clusters=new Map()
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
-  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type<2)
+  if(type<4){
+   if(x>191&&Math.abs(z)>142&&bank(x,z)<1.6)return
+   if(type<2&&z<-217&&abs(x)<139)type=4
+  }
+  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type%4<2)+'/'+(type>3)
   if(!clusters.has(key))clusters.set(key,[])
-  clusters.get(key).push({x,z,h,type,y:height(x,z)-.035})
-  if(type<2){shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)}
+  clusters.get(key).push({x,z,h,type,y:height(x,z)-(type===4?h*.055:.035)})
+  if(type%4<2){shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)}
   else if(h>.56)shade(x,z,.63*h,.37*h,.42)
  }
  for(let i=0;i<5200;i++){
@@ -113,47 +157,54 @@ export function landscape(scene){
   plant(x,z,tall?.87+rnd()*.84:.22+rnd()*.45,tall?2:3)
  }
  for(let [x,z] of [[57,60],[-59,65],[-46,-17],[41,-25],[77,109],[-79,112],[0,194],[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])shade(x+1,z,8,6,.61)
+ const ripple=wetlands(scene,sites,plant,rnd)
  aoMap.needsUpdate=true
  let foliage=new T.MeshBasicMaterial({map:trees,alphaTest:.43,side:T.DoubleSide})
  foliage.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float kind; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.uniforms.breeze=breeze
+  shader.vertexShader='uniform float breeze;attribute float kind; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
    fade=smoothstep(1.25,3.2,dist);
-   if(abs(mvPosition.x)<size*.5+.58 && dist<5.35)fade=0.;
+   if(abs(mvPosition.x)<size*.5+.58 && dist<(kind<2.?5.35:3.5))fade=0.;
    if(kind<2. && dist<4. && abs(mvPosition.x)<size*.6)fade=0.;
    if(fade==0.){gl_Position=vec4(0.,0.,-2.,1.);return;}
    vec3 origin=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
    vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
-   mvPosition=viewMatrix*vec4(origin+right*position.x*size*instanceMatrix[0][0]+vec3(0.,position.y*size,0.),1.);
+   float gust=sin(breeze*1.62+origin.x*.41+origin.z*.58)+.34*sin(breeze*3.09+origin.z*.73);
+   float bend=gust*position.y*(kind<2.?.011:.039);
+   mvPosition=viewMatrix*vec4(origin+right*(position.x*instanceMatrix[0][0]+bend)*size+vec3(0.,position.y*size,0.),1.);
    gl_Position=projectionMatrix*mvPosition;
    vMapUv=vec2(mod(kind,2.),1.-floor(kind/2.))*.5+.006+uv*.488;
   `)
   shader.fragmentShader='varying float fade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','if(fade<.2)discard;\n#include <alphatest_fragment>')
  }
+ const regional=foliage.clone()
+ regional.map=texture('shorelife.webp')
+ regional.onBeforeCompile=foliage.onBeforeCompile
  let groups=[]
  for(let plants of clusters.values()){
   let geo=new T.PlaneGeometry(1,1).translate(0,.5,0)
-  geo.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(plants.map(v=>v.type)),1))
-  let mesh=new T.InstancedMesh(geo,foliage,plants.length)
+  geo.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(plants.map(v=>v.type%4)),1))
+  let mesh=new T.InstancedMesh(geo,plants[0].type<4?foliage:regional,plants.length)
   plants.forEach(({x,y,z,h,type},i)=>{
    mesh.setMatrixAt(i,new T.Matrix4().makeScale((rnd()<.5?-1:1)*(.91+rnd()*.23),h,1).setPosition(x,y,z))
    mesh.setColorAt(i,new T.Color().setScalar(.71+rnd()*.46))
   })
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
-  scene.add(mesh);groups.push([mesh,plants[0].type<2?96:42])
+  scene.add(mesh);groups.push([mesh,plants[0].type%4<2?96:42])
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},
   vertexShader:'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-  fragmentShader:`uniform float t;uniform vec3 haze;varying vec3 p;
+  fragmentShader:waves+`uniform float t;uniform vec3 haze;varying vec3 p;
   void main(){
     float d=length(cameraPosition-p);
-    float wave=sin(p.x*6.+t+sin(p.z*12.-t))+sin(p.z*23.+t*2.+sin(p.x*8.));
+    float wave=ripple(p.xz,t);
     float edge=smoothstep(5.,9.3,abs(p.x-136.)+wave*.16);
-    vec3 c=mix(vec3(.018,.34,.39),vec3(.27,.71,.58),edge)+.052*wave;
-    c+=smoothstep(1.7,2.,wave)*.52+pow(1.-abs(normalize(cameraPosition-p).y),5.)*vec3(.26,.29,.38);
+    vec3 c=mix(vec3(.018,.34,.39),vec3(.27,.71,.58),edge)+.108*wave;
+    c+=smoothstep(.51,.69,wave)*.48+pow(1.-abs(normalize(cameraPosition-p).y),5.)*vec3(.15,.19,.24);
     gl_FragColor=vec4(mix(c,haze,smoothstep(35.,106.,d)),1.);
     #include <colorspace_fragment>
   }`
@@ -162,6 +213,9 @@ export function landscape(scene){
  return (camera,t,dusk,lite)=>{
   sky.position.copy(camera.position);sky.position.y+=62
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
+  foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35);regional.color.copy(foliage.color)
+  for(let m of terrain)m.visible=camera.position.distanceToSquared(m.geometry.boundingSphere.center)<(lite?66564:110224)
+  breeze.value=t;ripple(camera,t,dusk,lite)
   water.material.uniforms.t.value=t
   for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r*(lite?.58:1)
  }

@@ -23,7 +23,7 @@ export const foods=['🥪 PB and J','🥞 Berry pancakes','🍞 Berry bread','�
 const rows=[
 ['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦 Raven',-9,10,'343052'],['🐿️ Chipmunk',11,5,'df883e'],
 ['🐇 Rabbit',-37,18,'f9eedb'],['🦬 Bison',-55,7,'854528'],['🐑 Sheep',-66,26,'fff6e4'],['🐄 Cow',-44,35,'fffbef'],
-['🐸 Frog',28,15,'73ca41'],['🦆 Duck',40,29,'309870'],['🦦 Otter',28,-22,'a96236'],['🦫 Beaver',40,-45,'8f5235'],
+['🐸 Frog',31,15,'73ca41'],['🦆 Duck',37,29,'309870'],['🦦 Otter',31,-22,'a96236'],['🦫 Beaver',37,-45,'8f5235'],
 ['🦜 Parrot',-40,-34,'ec404b'],['🦉 Owl',-61,-22,'a16d50'],['🦊 Fox',-72,-46,'f97532'],['🦝 Raccoon',-46,-55,'8892a2'],
 ['🐪 Camel',61,0,'e3a960'],['🦊 Fennec',75,16,'f6ca88'],['🦎 Gecko',84,-10,'99d23a'],['🐢 Tortoise',57,-23,'8fb255'],
 ['🐧 Penguin',-11,-78,'28385d'],['🐻 Polar bear',12,-84,'fffffa'],['🦭 Seal',22,-65,'99b2c9'],['🐺 Arctic wolf',-25,-68,'cdd7ee'],
