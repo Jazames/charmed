@@ -38,17 +38,18 @@ async function renderIcons(){
     camera.position.set(-3.72,h*.48+2.22,7)
     camera.lookAt(0,h*.48,0)
     camera.updateMatrixWorld()
-    const box=new T.Box3(),transform=new T.Matrix4()
+    // Include curved necks, tapered ears and tails in the crop at the chosen pose.
+    const box=new T.Box3(),transform=new T.Matrix4(),vertex=new T.Vector3()
     for(let mesh of friend.children){
+     const positions=mesh.geometry.attributes.position
      for(let j=0;j<mesh.count;j++){
       mesh.getMatrixAt(j,transform)
       transform.premultiply(camera.matrixWorldInverse)
-      const m=transform.elements
-      for(let sign of [-1,1])box.expandByPoint(new T.Vector3(m[12]+sign*Math.hypot(m[0],m[4],m[8]),m[13]+sign*Math.hypot(m[1],m[5],m[9]),0))
+      for(let k=0;k<positions.count;k++)box.expandByPoint(vertex.fromBufferAttribute(positions,k).applyMatrix4(transform))
      }
     }
     const {x,y}=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3())
-    const half=Math.max(size.x,size.y)*.543
+    const half=Math.max(size.x,size.y)*.55
     Object.assign(camera,{left:x-half,right:x+half,top:y+half,bottom:y-half})
     camera.updateProjectionMatrix()
     return render()

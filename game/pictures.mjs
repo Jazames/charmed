@@ -8,8 +8,7 @@ function tile(sheet,index){
 const illustrations=new Map()
 foods.forEach((label,i)=>illustrations.set(label,tile('pantry',i)))
 goods.forEach((label,i)=>illustrations.set(label,tile(i<20?'harvest':'treasures',i%20)))
-const portraits=new Set([8,14,17,23,26,28,29])
-animals.forEach(a=>illustrations.set(a.label,'<img class="friend" alt="" src="./friends/'+a.id+(portraits.has(a.id)?'b':'')+'.webp">'))
+animals.forEach(a=>illustrations.set(a.label,'<img class="friend" alt="" src="./friends/'+a.id+'.webp">'))
 const symbols={'📖':tile('pantry',21),'💰':tile('pantry',22),'💕':tile('pantry',23),'🥪':tile('pantry',0)}
 for(let [sheet,keys] of [['harvest',['🚲','🍳','🧵','👗','🌷']],['treasures',['🏰','🛍️','🦋','🐾','🌱']]]){
  keys.forEach((key,i)=>symbols[key]=tile(sheet,20+i))
