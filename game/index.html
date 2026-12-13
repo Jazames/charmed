@@ -100,7 +100,7 @@ button b:has(.friend) i{width:.93em;height:.93em}
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='animal-voices art behavior controls creatures cycle fashion finery landscape main paths pictures pools rules snacks sound view wetlands wildlife world'
+const modules='animal-voices art behavior controls creatures cycle fashion finery landscape main paths pictures pools rules snacks sound trees view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

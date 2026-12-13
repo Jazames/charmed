@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
+import {forest} from './trees.mjs'
 import {sites,clear} from './world.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
@@ -120,18 +121,22 @@ export function landscape(scene){
   const mesh=new T.Mesh(patch,mat);mesh.receiveShadow=true
   scene.add(mesh);terrain.push(mesh)
  }
- let trees=texture('grove.png'),clusters=new Map()
+ let flowerMap=texture('grove.png'),clusters=new Map(),trees=[]
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
   if(type<4){
    if(x>191&&Math.abs(z)>142&&bank(x,z)<1.6)return
    if(type<2&&z<-217&&abs(x)<139)type=4
   }
-  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type%4<2)+'/'+(type>3)
+  if(type%4<2){
+   trees.push({x,z,h,type,y:height(x,z)-.025})
+   shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
+   return
+  }
+  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type>3)
   if(!clusters.has(key))clusters.set(key,[])
-  clusters.get(key).push({x,z,h,type,y:height(x,z)-(type===4?h*.055:.035)})
-  if(type%4<2){shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)}
-  else if(h>.56)shade(x,z,.63*h,.37*h,.42)
+  clusters.get(key).push({x,z,h,type,y:height(x,z)-.035})
+  if(h>.56)shade(x,z,.63*h,.37*h,.42)
  }
  for(let i=0;i<5200;i++){
   let x=rnd()*766-383,z=rnd()*766-383
@@ -158,8 +163,9 @@ export function landscape(scene){
  }
  for(let [x,z] of [[57,60],[-59,65],[-46,-17],[41,-25],[77,109],[-79,112],[0,194],[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])shade(x+1,z,8,6,.61)
  const ripple=wetlands(scene,sites,plant,rnd)
+ const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
- let foliage=new T.MeshBasicMaterial({map:trees,alphaTest:.43,side:T.DoubleSide})
+ let foliage=new T.MeshBasicMaterial({map:flowerMap,alphaTest:.43,side:T.DoubleSide})
  foliage.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze
   shader.vertexShader='uniform float breeze;attribute float kind; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -167,13 +173,12 @@ export function landscape(scene){
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
    fade=smoothstep(1.25,3.2,dist);
-   if(abs(mvPosition.x)<size*.5+.58 && dist<(kind<2.?5.35:3.5))fade=0.;
-   if(kind<2. && dist<4. && abs(mvPosition.x)<size*.6)fade=0.;
+   if(abs(mvPosition.x)<size*.5+.58 && dist<3.5)fade=0.;
    if(fade==0.){gl_Position=vec4(0.,0.,-2.,1.);return;}
    vec3 origin=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
    vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
    float gust=sin(breeze*1.62+origin.x*.41+origin.z*.58)+.34*sin(breeze*3.09+origin.z*.73);
-   float bend=gust*position.y*(kind<2.?.011:.039);
+   float bend=gust*position.y*.039;
    mvPosition=viewMatrix*vec4(origin+right*(position.x*instanceMatrix[0][0]+bend)*size+vec3(0.,position.y*size,0.),1.);
    gl_Position=projectionMatrix*mvPosition;
    vMapUv=vec2(mod(kind,2.),1.-floor(kind/2.))*.5+.006+uv*.488;
@@ -193,7 +198,7 @@ export function landscape(scene){
    mesh.setColorAt(i,new T.Color().setScalar(.71+rnd()*.46))
   })
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
-  scene.add(mesh);groups.push([mesh,plants[0].type%4<2?96:42])
+  scene.add(mesh);groups.push([mesh,42])
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},
@@ -215,7 +220,7 @@ export function landscape(scene){
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
   foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35);regional.color.copy(foliage.color)
   for(let m of terrain)m.visible=camera.position.distanceToSquared(m.geometry.boundingSphere.center)<(lite?66564:110224)
-  breeze.value=t;ripple(camera,t,dusk,lite)
+  breeze.value=t;updateForest(camera,lite);ripple(camera,t,dusk,lite)
   water.material.uniforms.t.value=t
   for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r*(lite?.58:1)
  }
