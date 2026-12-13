@@ -126,7 +126,7 @@ export function pet(parent,a,rare=false){
     shape(head,nose,s*(.017+j*.031),-.199+.009*Math.abs(j-1),.596-.003*j,.022,.008,.006,s*(j-1)*.38)
    }
    if(small||bunny||cat||bear||id===37)for(let j=0;j<3;j++){
-    shape(head,j===2?light:c,s*(.429+.018*j),-.094-.067*j,.222,.073,.16,.096,-s*(1.13-.25*j),-.25,tip)
+    shape(head,j===2?light:c,s*(.449-.024*j),-.103-.068*j,.196,.109,.123,.105,-s*(1.13-.25*j),-.25)
    }
   }
   if(!flat&&!bird&&!hooves)shape(head,light,.364*s,-.109,.36,.09,.038,.047,s*.19)

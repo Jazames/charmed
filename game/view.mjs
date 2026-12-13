@@ -29,12 +29,22 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
 scene.add(sun.target)
 const mills=valley(scene),environment=landscape(scene)
-let quality=1,elapsed=0,frames=0
+// The world pauses in menus. Keep a soft still of it on the GPU and draw the
+// animated model at a higher resolution without redrawing the whole valley.
+const backdrop=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace})
+let quality=1,elapsed=0,frames=0,inStudio=false,backgroundKey=''
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+/// <summary>Recapture the valley after the last texture arrives or the GPU resets.</summary>
+function invalidateView(){backgroundKey=''}
+T.DefaultLoadingManager.onLoad=invalidateView
+renderer.domElement.addEventListener('webglcontextrestored',invalidateView)
 /// <summary>Bound raster cost independently of laptop display scaling.</summary>
 function resize(){
  let aspect=innerWidth/innerHeight
  camera.aspect=aspect;camera.updateProjectionMatrix()
- renderer.setSize(Math.round(innerWidth*quality),Math.round(innerHeight*quality),false)
+ const scale=inStudio?Math.min(1.32,1560/innerWidth,960/innerHeight):quality
+ renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false)
+ invalidateView()
  portrait.left=-3*aspect;portrait.right=3*aspect;portrait.updateProjectionMatrix()
 }
 resize();window.onresize=resize
@@ -63,7 +73,7 @@ function shadow(g,r){
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
- release(actors);release(yard)
+ invalidateView();release(actors);release(yard)
  hero=rider(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  passenger=dish=null;reaching=0
@@ -196,11 +206,32 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer){
   quality=s.lightMode?.64:.92;resize()
   scene.traverse(m=>{if(m.receiveShadow)m.material.needsUpdate=true})
  }
- elapsed+=dt;frames++
+ if(inStudio!==!!menu){
+  inStudio=!!menu;resize();frames=elapsed=0
+ }
+ if(!menu){elapsed+=dt;frames++}
  if(elapsed>1.6){
   if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
   elapsed=frames=0
  }
+ const key=(menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
+ if(!menu||backgroundKey!==key){
+  if(menu){
+   const ratio=Math.min(.66,900/innerWidth,540/innerHeight)
+   backdrop.setSize(Math.round(innerWidth*ratio),Math.round(innerHeight*ratio))
+   renderer.setRenderTarget(backdrop)
+  }
+  drawValley(s,p,menu,target,progress,dt,onCue,transfer,t)
+  if(menu){
+   renderer.setRenderTarget(null)
+   studio.background=backdrop.texture
+   backgroundKey=key
+  }
+ }
+ if(menu)drawPreview(menu,t)
+}
+/// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
+function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
@@ -301,9 +332,13 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer){
   }else b.hidden=true
  }
  renderer.clear();renderer.render(scene,camera)
- if(menu){
+}
+/// <summary>Keep menu animation independent of the paused outdoor simulation.</summary>
+function drawPreview(menu,t){
   const cooking=menu==='kitchen'
-  model.position.set(-1.58*camera.aspect,cooking?-1.51:-1.93,0)
+  const settle=reducedMotion.matches?1:T.MathUtils.smoothstep(t-start,0,.28)
+  model.scale.setScalar(.968+.032*settle)
+  model.position.set(-1.58*camera.aspect,(cooking?-1.51:-1.93)-.09*(1-settle),0)
   let u=Math.min(1,(t-spinStart)/3.2)
   model.rotation.x=cooking?.32:0
   model.rotation.y=cooking?.33+.39*Math.sin(t*.63):Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
@@ -311,11 +346,12 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer){
   if(showPet){
    let walk=pose?Math.min(1,(t-start)/2):1
    showPet.position.set((walk-1)*3,0,pose?.56:0)
-   showPet.userData.pose(t,1-walk,Math.min(1,(1-walk)*9),false)
-   showPet.rotation.y=(1-walk)*1.6
+   // Keep the face in view on the page. The full idle routine plays in the valley.
+   const attention=menu==='book'||menu==='learn'||menu==='name'?.68:1-walk
+   showPet.userData.pose(t,attention,Math.min(1,(1-walk)*9),false)
+   showPet.rotation.y=(1-walk)*1.6+(menu==='book'?-.36:0)
   }
   showRider?.animate(t,{steps:0})
-  renderer.clearDepth();renderer.render(studio,portrait)
- }
+  renderer.clear();renderer.render(studio,portrait)
 }
 export {entries}

@@ -63,19 +63,24 @@ function select(i,read=true){
  nodes[focus]?.classList.remove('focus');focus=(i+nodes.length)%nodes.length
  nodes[focus].classList.add('focus');nodes[focus].scrollIntoView({block:'nearest'})
  if(buttons[focus].recipe!=null)preview(s,null,false,buttons[focus].recipe)
+ const friend=buttons[focus].friend
+ if(friend)preview(s,{id:friend.id,rare:s.rare?.includes(friend.id)})
  if(read)speak(buttons[focus].voice)
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
+ const entering=menu!==id
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>')
  $('panel').classList.toggle('kitchen',id==='kitchen')
+ $('panel').classList.toggle('entering',entering)
+ $('menu').dataset.screen=id
  document.querySelectorAll('.grid button').forEach((b,i)=>{
   b.onclick=()=>choose(i)
-  if(id==='kitchen')b.onpointermove=()=>{if(i!==focus)select(i,false)}
+  b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
- if(list[idx].recipe==null)preview(outfit,q,id==='arrival')
+ if(list[idx].recipe==null&&!list[idx].friend)preview(outfit,q,id==='arrival')
  select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
 /// <summary>Activate one menu card.</summary>
@@ -88,7 +93,7 @@ function go(){
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
  save();returning=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
- let list=['🌷','🌻','🌸'].map((pic,i)=>{
+ let list=['🌷',icon(goods[7]),icon(goods[3])].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
@@ -158,10 +163,12 @@ function book(n=0){
  page=(n+10)%10
  let list=animals.slice(page*4,page*4+4).map(a=>{
   let count=s.pets.filter(q=>q.id===a.id).length
-  return card(icon(a.label)+' '+dot(favorite(s,a))+' '+icon(foods[a.food]),word(a.label)+(count?' ♥ '+count:'')+'<small>✨ '+reward(R.lesson(s,a))+'</small>',()=>track(a.id),'',word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'. Teaches '+(a.lesson<0?R.lesson(s,a):word(R.lesson(s,a))))
+  const item=card(icon(a.label)+' '+dot(favorite(s,a))+' '+icon(foods[a.food]),word(a.label)+(count?' ♥ '+count:'')+'<small>✨ '+reward(R.lesson(s,a))+'</small>',()=>track(a.id),'',word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'. Teaches '+(a.lesson<0?R.lesson(s,a):word(R.lesson(s,a))))
+  item.friend=a
+  return item
  })
  list.push(card('◀','Previous',()=>book(page-1)),card('▶','Next',()=>book(page+1)),card('🏰','Home',()=>{go();returnHome()}),card('🛍️','Shop',()=>track(-2)),closeCard(go))
- show('book','📖 '+R.zones[page]+' · '+(page+1)+'/10','Choose a friend to light the trail.',list,go)
+ show('book','📖 '+R.zones[page]+' · '+(page+1)+'/10','Choose a friend to light the trail.',list,go,null,animals[s.goal]?.tier===page?s.goal%4:0)
 }
 /// <summary>Prefer the selected animal among nearby candidates.</summary>
 function nearest(){
@@ -315,7 +322,7 @@ function sewing(){
   },a?'lock':'',c+(a?'. Learn from the '+word(a.label):''))
  }),closeCard(castle)],castle,null,animals[s.goal]?favorite(s,animals[s.goal]):s.color)
 }
-/// <summary>Try on a garment before spending any materials.</summary>
+/// <summary>Try on a garment before making it.</summary>
 function fitting(i,starting=false){
  style=i
  let owned=s.closet.includes(R.garment(choice,i))
