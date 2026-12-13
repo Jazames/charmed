@@ -38,5 +38,5 @@ for(let [sheet,keys] of [['harvest',['🚲','🍳','🧵','👗','🌷']],['trea
 const pictograms=new RegExp(Object.keys(symbols).join('|'),'gu')
 /// <summary>Match the picture in the book to the same food or material in every room.</summary>
 export function icon(label){return illustrations.get(label)??fallback(label)}
-/// <summary>Decorate the display copy only. Speech and save labels remain plain text.</summary>
+/// <summary>Decorate the display copy only. Accessible names and save labels remain plain text.</summary>
 export function illustrated(text){return text.replace(pictograms,key=>symbols[key])}

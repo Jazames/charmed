@@ -7,6 +7,11 @@ import {park,houses,shops} from './town.mjs'
 export const home={x:0,z:184}
 // Squirrels beyond the starting village share local tastes, while the book leads to the starter.
 export const sites=[...animals,...[[-49,3,1,1],[-32,-23,2,23],[48,69,6,12],[67,-72,7,13],[-72,73,9,27]].map(([x,z,shade,food])=>({...animals[0],shade,food,x:x*4,z:z*4}))]
+// Append forest encounters so saved regional site numbers still point to the same animal.
+for(const [id,x,z] of [
+ [12,-188,-98],[13,-210,-136],[14,-178,-166],[15,-142,-112],
+ [12,-254,-121],[13,-164,-200],[14,-223,-94],[15,-275,-140],[32,-229,-174]
+])sites.push({...animals[id],x,z})
 const blocks=[]
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
 const key=(x,z)=>(x+400)*801+z+400
@@ -26,6 +31,23 @@ export function advance(p,dx,dz){
  if(clear(p.x+dx,p.z))p.x+=dx
  if(clear(p.x,p.z+dz))p.z+=dz
  return oldX!==p.x||oldZ!==p.z
+}
+/// <summary>Pick a clear stretch of ground away from the rider, veering along a bank or around scenery.</summary>
+export function escapeRun(e,p){
+ const x=e.a.x+e.dx,z=e.a.z+e.dz
+ const away=Math.hypot(x-p.x,z-p.z)<.1?p.face:Math.atan2(x-p.x,z-p.z)
+ let best={distance:0,angle:away}
+ for(const turn of [0,.42,-.42,.89,-.89,1.41,-1.41]){
+  const angle=away+turn
+  let distance=0
+  for(let d=.35;d<6;d+=.35){
+   if(!clear(x+d*Math.sin(angle),z+d*Math.cos(angle)))break
+   distance=d
+  }
+  if(distance>best.distance)best={distance,angle}
+  if(distance>=4.9)break
+ }
+ return {...best,x:e.dx,z:e.dz,time:0}
 }
 /// <summary>Find a walkable route in two-meter cells for the compass.</summary>
 export function route(from,to){

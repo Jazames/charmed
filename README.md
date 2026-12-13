@@ -1,6 +1,6 @@
 # Charmed
 
-A single-player 3D bicycle adventure for young children. Three flower slots hold separate local saves. All models, music and effects are generated in the browser. English narration uses the browser's available speech voices. The game uses Three.js r169, included under its MIT license.
+A single-player 3D bicycle adventure for young children. Three flower slots hold separate local saves. All models, music and effects are generated in the browser. Picture hints and short musical cues guide the rider. Music and sounds have separate switches. The game uses Three.js r169, included under its MIT license.
 
 ## Play
 
@@ -22,7 +22,7 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Look around | Right stick | Q / E |
 | Choose, follow the trail, hop off, whistle, offer food | A | Space or Enter |
 | Toggle bike or go back | B | B (Escape also goes back in menus) |
-| Spoken hint | X | X |
+| Picture hint | X | X |
 | Friendship book | Y | Y |
 | Start or stop guided ride | Left bumper | G |
 | Settings | Menu | Escape |
@@ -32,6 +32,10 @@ Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on 
 A named passenger moves into the castle automatically when you reach the courtyard, including on foot. The castle highlights the room, snack or color needed for the next friend. Packing that snack returns you to the castle screen with the next step selected. Pack extra snacks in the kitchen whenever you like. Press B to leave a room. Directions held through a screen change must be released before they count again.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
+
+Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
+
+The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
 
 Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guided ride prefers roads and slows near the destination. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 

@@ -208,7 +208,7 @@ function offerDish(target){
  }
  food.scale.setScalar(1-T.MathUtils.smoothstep(gift,.38,.69))
 }
-let viewYaw=0,viewFace=0,viewPitch=0,closeup=0,framing=false
+let viewYaw=0,viewFace=0,viewPitch=0,closeup=0,framing=false,focusX=0,focusZ=0
 /// <summary>Leave the frame in world space on foot, and bring it to the rider before she steps on.</summary>
 function parkBike(p,transfer,seat,y){
  const frame=hero.frame,spot=transfer?.beside||p.park
@@ -276,14 +276,17 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  viewPitch+=((target?0:p.pitch)-viewPitch)*blend
  viewFace=turnTo(viewFace,p.face,framing?1-Math.exp(-dt*(target?6:19)):1)
  closeup+=(Number(!!target)-closeup)*blend
+ focusX+=((target?(target.a.x+target.dx-p.x)*.46:0)-focusX)*blend
+ focusZ+=((target?(target.a.z+target.dz-p.z)*.46:0)-focusZ)*blend
  framing=!title
  if(title){camera.position.set(-10,3,162);camera.lookAt(6,10,195)}
  else{
-  const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup,offset=1.23*mounted
-  const x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
+  const spread=Math.hypot(focusX,focusZ)
+  const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
+  const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
   const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x-.33*mounted*Math.cos(dir),y+1.67-.63*closeup,p.z+.33*mounted*Math.sin(dir))
+  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup,p.z+focusZ+.33*mounted*Math.sin(dir))
  }
  camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
@@ -297,9 +300,9 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
  hero.root.rotation.x=-mounted*Math.atan(slope/1.36)
  hero.root.rotation.z=p.bike?p.lean||0:0
- const serving=target&&!menu&&(target.gift||s.bag[target.a.food]>0)
+ const serving=target&&!menu&&!target.miss&&(!s.guest||target.gift)
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
- const whistle=target&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
+ const whistle=target&&!target.escape&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
  parkBike(p,transfer,seat,y)
  hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side)
  if(dish)dish.plate.visible=false
@@ -320,7 +323,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  }
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(dist>(s.lightMode?22:28)||title||(s.guest?.id===a.id&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(dist>(s.lightMode?22:28)||title||(s.guest?.site===e.i&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
@@ -329,11 +332,13 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
   let idleAngle=e.i===0?.7:Math.sin(e.i*23)*2.4
   let angle=idleAngle+.18*Math.sin(t*.56+e.i)
   let stride=0
-  if(called){
-   angle=Math.atan2(p.x-a.x,p.z-a.z)
-   let k=progress*Math.max(0,1-1.75/Math.max(.1,dist))
-   e.dx=(p.x-a.x)*k;e.dz=(p.z-a.z)*k
-   stride=Math.min(1,progress*14,(1-progress)*12,Math.max(0,dist-1.75))
+  if(e.escape){
+   const {time,angle:away}=e.escape
+   angle=time<1.48?away:away+Math.PI
+   stride=1.54*T.MathUtils.smoothstep(time,.06,.35)*(1-T.MathUtils.smoothstep(time,1.09,1.34))
+  }else if(called){
+   angle=Math.atan2(p.x-e.from.x,p.z-e.from.z)
+   stride=Math.min(1,progress*14,(1-progress)*12,Math.max(0,Math.hypot(p.x-e.from.x,p.z-e.from.z)-1.75))
   }else{
    let offset=Math.hypot(e.dx,e.dz)
    if(offset>.001){
@@ -344,7 +349,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
   }
   e.attention+=((called||stride?1:0)-e.attention)*(1-Math.exp(-dt*7))
   let diff=angle-e.heading
-  e.heading+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*6))
+  e.heading+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*(e.escape?14:6)))
   m.rotation.y=e.heading;m.scale.setScalar(scale)
   m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
@@ -362,7 +367,8 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
    label(b,m.position.x,m.position.y+scale*m.userData.height+.26,m.position.z)
    const happy=called&&e.gift>=.6
    b.classList.toggle('happy',happy)
-   const showColor=Math.floor(t/2)%2||teacher(s,'food',a.food)
+   const miss=(called||e.escape)&&e.miss
+   const showColor=miss?miss==='color':Math.floor(t/2)%2||teacher(s,'food',a.food)
    let html=happy?illustrated('💕'):showColor?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true

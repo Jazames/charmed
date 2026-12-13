@@ -3,24 +3,34 @@ import {bank} from './pools.mjs'
 import {reply} from './animal-voices.mjs'
 
 const {max,min,abs,sin,random}=Math
-const melody=[
- [262,659,784,0,988,880,784],[220,659,0,523,0,494,0],
- [175,440,523,659,0,784,659],[196,587,0,494,0,0,0],
- [220,523,659,880,988,0,784],[165,659,0,587,523,494,0],
- [175,440,523,698,0,659,587],[196,494,0,587,0,0,0],
- [262,784,988,1047,0,988,880],[247,784,0,659,587,0,494],
- [220,523,659,880,0,784,0],[196,659,0,587,0,0,0],
- [175,523,659,698,0,784,880],[196,784,0,587,0,494,0],
- [262,523,0,392,0,330,0],[196,392,0,0,0,0,0]
+// Bass, two harp voices and a six-beat music box phrase.
+const score=[
+ [48,55,64, 76,0,0,79,0,81],[43,55,62, 83,0,79,74,0,0],
+ [45,52,60, 72,0,76,79,0,76],[40,55,59, 71,0,0,0,0,0],
+ [41,53,60, 69,0,72,76,0,77],[40,55,60, 76,0,72,67,0,0],
+ [38,53,57, 69,0,72,74,0,76],[43,55,59, 74,0,0,0,0,0],
+ [45,52,60, 76,0,79,83,0,84],[40,52,59, 83,0,79,76,0,0],
+ [41,53,60, 81,0,76,72,0,74],[48,55,64, 76,0,0,0,0,0],
+ [38,53,60, 77,0,0,76,0,72],[43,55,62, 74,0,71,67,0,69],
+ [48,55,64, 72,0,0,0,0,0],[48,55,62, 0,0,0,0,0,0]
 ]
+const hz=note=>440*2**((note-69)/12)
 /// <summary>Mix music, short effects and environmental loops with independent volume and pause controls.</summary>
 export function soundscape(ctx){
  const master=ctx.createGain(),music=ctx.createGain(),effects=ctx.createGain(),outside=ctx.createGain()
- master.connect(ctx.destination);music.connect(master);effects.connect(master);outside.connect(effects)
+ const limiter=ctx.createDynamicsCompressor()
+ limiter.threshold.value=-15;limiter.ratio.value=4;limiter.attack.value=.008;limiter.release.value=.26
+ master.connect(limiter).connect(ctx.destination);music.connect(master);effects.connect(master);outside.connect(effects)
+ // Filter the harp reflections to soften the high notes.
+ for(const seconds of [.127,.213]){
+  const delay=ctx.createDelay(),air=ctx.createBiquadFilter(),send=ctx.createGain()
+  delay.delayTime.value=seconds;air.frequency.value=2300;send.gain.value=.13
+  music.connect(delay).connect(air).connect(send).connect(master)
+ }
  const noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
  const samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=2*random()-1
- let nextNote=0,beat=0,nextCall=2,nextFoot=0,lastStep=0,nextCreature=0
+ let nextNote=0,beat=0,nextCall=2,nextFoot=0,lastStep=0,nextCreature=0,nextWheel=0,nextLeaves=0
  /// <summary>Share a softly filtered noise bed for the wind, river and tires.</summary>
  function bed(hz,q){
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
@@ -61,10 +71,70 @@ export function soundscape(ctx){
   voice(bus,hz*2.001,hz*2,volume*.29,length*.47,delay,'sine',0,.005)
   voice(bus,hz*3.004,hz*3,volume*.093,length*.24,delay)
  }
+ /// <summary>Schedule ahead on the audio clock. Leave space for birdsong between phrases.</summary>
+ function playMusic(now,menu,woods){
+  if(nextNote<now)nextNote=now
+  while(nextNote<now+.18){
+   const index=Math.floor(beat/6),bar=score[index%score.length],slot=beat%6
+   const delay=nextNote-now,quiet=!menu&&index%32>=16&&index%8<4
+   if(!slot){
+    const bass=hz(bar[0])
+    pluck(music,bass,3.4,delay,.056)
+    voice(music,bass*2,bass*1.997,.016,3.9,delay,'sine',.17,.42)
+   }
+   if(slot===1||slot===3||slot===4&&!quiet){
+    const note=slot===1?bar[1]:slot===3?bar[2]:bar[1]+12
+    pluck(music,hz(note),1.74,delay+.018,.024)
+   }
+   const note=bar[3+slot]
+   if(note&&!quiet){
+    const pitch=hz(note-(index%32>=16||woods?12:0))
+    voice(music,pitch,pitch*.999,slot%3?.024:.034,1.85,delay,'sine',.18,.031)
+    voice(music,pitch*2.006,pitch*2,.005,.89,delay,'sine',.23,.011)
+    if(!slot&&!woods)voice(music,pitch*4.17,pitch*4.15,.0027,.32,delay,'sine',.19)
+   }
+   nextNote+=.292+(slot%3===0?.009:-.0045);beat++
+  }
+ }
  /// <summary>Play a distinct two-part sound for each interaction.</summary>
  function action(name){
   const hit=(...args)=>voice(effects,...args)
   switch(name){
+   case 'focus':
+    hit(526,435,.019,.092,0,'triangle')
+    hit(2150,870,.025,.065,0,'noise');break
+   case 'choose':
+    pluck(effects,523,.34,0,.029)
+    pluck(effects,784,.32,.046,.018);break
+   case 'arrive':case 'ready':
+    for(const [i,pitch] of (name==='ready'?[784,1175]:[523,659,784]).entries()){
+     pluck(effects,pitch,.84,i*.122,.042)
+    }
+    break
+   case 'scurry':
+    for(let j=0;j<5;j++){
+     hit(2800+random()*740,610,.086-j*.011,.19,.105*j,'noise')
+     hit(233,87,.023,.095,.105*j,'sine')
+    }
+    break
+   case 'leaves':
+    if(ctx.currentTime<nextLeaves)return
+    nextLeaves=ctx.currentTime+.24
+    hit(750,4200,.054,.36,0,'noise',-.22,.065)
+    hit(4100,810,.047,.31,.092,'noise',.24,.038);break
+   case 'bump':
+    hit(240,68,.109,.32,0,'triangle')
+    hit(803,245,.19,.18,0,'noise')
+    hit(1220,1140,.026,.83,.032)
+    hit(470,1650,.092,.61,.064,'noise',0,.138);break
+   case 'land':
+    hit(170,59,.099,.4,0,'sine')
+    hit(1260,248,.172,.43,0,'noise')
+    hit(3220,770,.068,.42,.053,'noise');break
+   case 'stand':
+    hit(580,3100,.084,.49,0,'noise',0,.134)
+    pluck(effects,659,.68,.28,.042)
+    pluck(effects,988,.72,.4,.03);break
    case 'whistle':
     for(let [start,end,delay] of [[830,1340,0],[1210,1010,.257]]){
      hit(start,end,.066,.47,delay,'sine',0,.085)
@@ -149,18 +219,13 @@ export function soundscape(ctx){
   master.gain.setTargetAtTime(value?0:1,ctx.currentTime,.018)
  }
  /// <summary>Accompany the rider with a lilting tune, regional ambience and footsteps.</summary>
- function update(s,p,menu,speaking){
+ function update(s,p,menu){
   const now=ctx.currentTime
+  const woods=p.x< -110&&p.z< -55&&p.z> -250
   effects.gain.setTargetAtTime(s.sound?1:0,now,.017)
-  music.gain.setTargetAtTime(s.music?speaking?.26:1:0,now,.075)
-  outside.gain.setTargetAtTime(menu?0:speaking?.19:1,now,.053)
-  if(s.music&&now>=nextNote){
-   let bar=melody[Math.floor(beat/6)%melody.length],slot=beat%6
-   if(!slot)pluck(music,bar[0]/2,2.45,0,.027)
-   if(slot===3)pluck(music,bar[0]*1.5,1.53,0,.013)
-   if(bar[slot+1])pluck(music,bar[slot+1],1.23,0,slot?.016:.022)
-   beat++;nextNote=now+.367
-  }
+  music.gain.setTargetAtTime(s.music?(menu?.94:.67):0,now,.075)
+  outside.gain.setTargetAtTime(menu?0:1,now,.053)
+  if(s.music&&ctx.state==='running')playMusic(now,menu,woods)
   if(menu||!s.sound)return
   const v=p.bike?min(1,abs(p.speed||0)/11):0
   const onRoad=road(p.x,p.z)<2.62
@@ -172,12 +237,20 @@ export function soundscape(ctx){
   breeze(.006+v*v*.072,660+80*sin(now*.66),.22)
   water(stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
   tires(v*(wood?.136:cobbles?.113+.036*sin(p.steps*7):town?.078:.069),(wood?121:cobbles?172:town?304:onRoad?390:810)+v*140,.033)
+  if(v>.09&&now>=nextWheel){
+   const coast=!p.pedaling
+   nextWheel=now+(coast?.051:wood?.072:.133)/max(.22,v)
+   if(coast||wood||cobbles||town){
+    voice(outside,coast?4700:wood?526:920,coast?1680:236,(coast?.026:wood?.091:.043)*v,.071,0,'noise')
+    if(!coast)voice(outside,wood?229:156,75,.023*v,.099,0,'triangle')
+   }
+  }
   if(!p.bike&&p.moving&&now>=nextFoot&&abs(p.steps-lastStep)>2.28){
    voice(outside,1060,onRoad?263:584,.069,.169,0,'noise')
    voice(outside,174,78,.019,.118,0,'sine')
    nextFoot=now+.174;lastStep=p.steps
   }
-  if(!speaking&&now>=nextCall){
+  if(now>=nextCall){
    let pan=random()*1.4-.7
    if(stream>.44||shore){
     for(let j=0;j<3;j++)voice(outside,510+j*98,890+j*124,.012,.17,j*.201,'sine',pan)
@@ -189,7 +262,7 @@ export function soundscape(ctx){
     voice(outside,f*1.37,f*.93,.014,.258,.177,'sine',pan,.043)
     if(random()>.4)voice(outside,f*1.2,f*1.43,.011,.199,.442,'sine',pan)
    }
-   nextCall=now+6+random()*9
+   nextCall=now+(woods?2.8:6)+random()*(woods?4:9)
   }
  }
  return {action,animal,pause,update,chime:(...notes)=>notes.forEach((hz,i)=>pluck(effects,hz,.42,.115*i,.038))}

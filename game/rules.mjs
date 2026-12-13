@@ -7,7 +7,7 @@ export const styleIcons=['🌼','👖','👟','🩳','🎀','👑','💼','🧑�
 export const garment=(color,style)=>style<10?color*10+style:120+(style-10)*12+color
 export const garmentColor=k=>k<120?Math.floor(k/10):k%12
 export const garmentStyle=k=>k<120?k%10:Math.floor(k/12)
-export const zones=['Bell Town','Clover Fields','Ripple River','Fern Forest','Sunny Sands','Snowcap','Shell Beach','Lotus Marsh','Peach Grove','Star Meadow']
+export const zones=['Bell Town & trail','Clover Fields','Ripple River','Fern Forest','Sunny Sands','Snowcap','Shell Beach','Lotus Marsh','Peach Grove','Star Meadow']
 export const goods=[
 '🍓 Berry','🧶 Yarn','🌾 Wheat','🌸 Petals',
 '🥛 Milk','🧵 Thread','🥕 Carrot','🌻 Sunflower',
@@ -29,7 +29,7 @@ export const fillings=[
  ['#e83464','#ffb528','#5cbf63','#4d95ed','#a575cb']
 ]
 const rows=[
-['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦 Raven',-9,10,'343052'],['🐿️ Chipmunk',11,5,'df883e'],
+['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦 Raven',-9,10,'343052'],['🐿️ Chipmunk',-38,-19,'df883e'],
 ['🐇 Rabbit',-37,18,'f9eedb'],['🦬 Bison',-55,7,'854528'],['🐑 Sheep',-66,26,'fff6e4'],['🐄 Cow',-44,35,'fffbef'],
 ['🐸 Frog',31,15,'73ca41'],['🦆 Duck',37,29,'309870'],['🦦 Otter',31,-22,'a96236'],['🦫 Beaver',37,-45,'8f5235'],
 ['🦜 Parrot',-40,-34,'ec404b'],['🦉 Owl',-61,-22,'a16d50'],['🦊 Fox',-72,-46,'f97532'],['🦝 Raccoon',-46,-55,'8892a2'],
@@ -62,7 +62,7 @@ function palette(s,i){return i===0?s.start:i===s.start?0:i}
 export function favorite(s,a){return palette(s,a.shade)}
 /// <summary>Create an independent household.</summary>
 export function fresh(){
- return {mapVersion:2,bookVersion:2,color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,voice:true,assist:true,sensitivity:1,time:0,goal:0}
+ return {mapVersion:2,bookVersion:2,color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,assist:true,sensitivity:1,time:0,goal:0}
 }
 /// <summary>Look up the permanent pattern or recipe taught by a friend.</summary>
 export function lesson(s,a){

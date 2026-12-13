@@ -124,7 +124,9 @@ export function animate(r,time,attention,stride,quiet){
  }
  if(r.bunny&&hop>.15&&hop<.51&&free>.75&&u>1.03)cue='hop'
  if(quiet){x=0;y=0;z=0;cue=''}
- let lift=(r.bunny||r.frog?.31:bird?.074:.047)*leap*stride
+ const sprint=max(0,stride-1)
+ let lift=(r.bunny||r.frog?.31:bird?.074:.047)*leap*stride+sprint*(bird?.54:.11*leap)
+ flap+=sprint*(.9+.86*sin(t*19));roll+=sprint*.32
  body.position.set(x,y+lift,z)
  body.rotation.set(roll,0,sway+.032*step*stride)
  chest.scale.y=1+.026*sin(t*2.81)
