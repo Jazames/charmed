@@ -27,13 +27,15 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Start or stop guided ride | Left bumper | G |
 | Settings | Menu | Escape |
 
-Choose a flower and a look. Pack a sandwich, then use the left bumper to ride toward the squirrel. Tap A to get off, tap A to whistle and wait for the sandwich button. Tap A again, choose a name and use the left bumper to ride home. In the kitchen choose the pictured food and use B to return. The book can mark a new friend, home or the shop. Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide prefers roads and automatically slows near its chosen destination.
+Choose a flower and a look. Pack a sandwich, then use the left bumper to ride toward the squirrel. Tap A to get off, tap A to whistle and wait for the sandwich button. Tap A again, choose a name and use the left bumper to ride home. In the kitchen choose the pictured food and use B to return. The book can mark a new friend, home or the shop. Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guided ride prefers roads and slows near the destination. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+
+Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, the sweet shop carries the other snacks, and the florist sells courtyard decorations. The castle buys materials from your pets.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
 
 ## Wardrobe
 
-The 30 styles come in 12 colors. Choose the clothing picture during creation or a dye in the sewing room. Browse six designs at a time and use Turn to inspect the back. The small models illustrate cuts in sample colors. The full-size model shows the selected color on the current rider.
+The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. The small models illustrate cuts in sample colors. The full-size model shows the selected color on the current rider.
 
 The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals.
 
@@ -47,27 +49,61 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 The intended pace is 40 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
-Each row lists the animals in book order. Each supplies the material in the same column position. The last two columns describe new choices supplied by that habitat, sometimes combined with earlier ingredients. The next habitat uses these foods and the first color listed. The four starters like the original outfit color and PB and J.
+The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. Choose a locked item to see which friend to meet first.
 
-| Habitat | Friends | Materials | Kitchen | Sewing |
-|---|---|---|---|---|
-| Bell Town | Squirrel, pigeon, raven, chipmunk | Berry, yarn, wheat, petals | Berry pancakes, berry bread | Sky blue |
-| Clover Fields | Rabbit, bison, sheep, cow | Milk, thread, carrot, sunflower | Carrot soup, milk muffin | Gold |
-| Ripple River | Frog, duck, otter, beaver | Honey, flax, apple, lavender | Apple pie, honey apple | Mint |
-| Fern Forest | Parrot, owl, fox, raccoon | Mango, feather, banana, tangerine | Mango shake, banana split | Lilac |
-| Sunny Sands | Camel, fennec, gecko, tortoise | Pear, cotton, corn, crystal | Corn taco, popcorn | Orange |
-| Snowcap | Penguin, polar bear, seal, Arctic wolf | Blueberry, fleece, ice, snowflake | Snow cone, berry ice | Turquoise |
-| Shell Beach | Sea turtle, crab, flamingo, macaw | Coconut, shell, pineapple, sapphire | Coconut sundae, fruit salad | Cream |
-| Lotus Marsh | Swan, tree frog, crocodile, mallard | Mushroom, silk, rice, leaf | Rice ball, mushroom stew | Midnight |
-| Peach Grove | Deer, hedgehog, panda, kitten | Peach, velvet, chocolate, rose | Peach cake, cookie | Lime |
-| Star Meadow | Pony, puppy, moon bunny, unicorn | Cherry, starlight, lemon, rainbow | Cherry pop, lemonade | Cocoa, cherry |
+The thought bubble alternates between the required color and food. The book shows both together, followed by the lesson. Only Bell Town's squirrel and pigeon require the starting color. Both take PB and J. The raven takes PB and J with the color taught by the pigeon. The chipmunk needs the raven's color and the squirrel's strawberry sandwich. Other squirrels share their local habitat's tastes.
 
-Friends work in the garden, spinning room, pantry or dye garden. They supply one item on arrival and replenish stock each minute outdoors, up to 99 per shelf. Duplicate friends work too. The courtyard shows the newest 20 and the Friends menu keeps the full roster. The garden supplies free sandwiches. Rose garments are free. Once sewn, clothes can always be reworn. Trade discovered supplies at the shop or sell from the castle to fund courtyard decorations. The castle rooms are picture menus with 3D previews.
+This table assumes a Rose start. If you pick another starting color, exchange Rose with that color throughout the table.
+
+| Habitat | Friend | Wear | Pack | Learn | Harvest |
+|---|---|---|---|---|---|
+| Bell Town | Squirrel | Rose | PB and J | Strawberry sandwich | Berry |
+| Bell Town | Pigeon | Rose | PB and J | Sky blue pattern | Yarn |
+| Bell Town | Raven | Sky blue | PB and J | Midnight pattern | Wheat |
+| Bell Town | Chipmunk | Midnight | Strawberry sandwich | Berry pancakes | Petals |
+| Clover Fields | Rabbit | Sky blue | Berry pancakes | Mint pattern | Milk |
+| Clover Fields | Bison | Midnight | Strawberry sandwich | Egg salad sandwich | Thread |
+| Clover Fields | Sheep | Mint | Berry pancakes | Berry bread | Carrot |
+| Clover Fields | Cow | Sky blue | Egg salad sandwich | Milk muffin | Sunflower |
+| Ripple River | Frog | Mint | Milk muffin | Carrot soup | Honey |
+| Ripple River | Duck | Midnight | Berry bread | Gold pattern | Flax |
+| Ripple River | Otter | Gold | Egg salad sandwich | Apple cheddar sandwich | Apple |
+| Ripple River | Beaver | Mint | Carrot soup | Apple pie | Lavender |
+| Fern Forest | Parrot | Gold | Apple cheddar sandwich | Orange pattern | Mango |
+| Fern Forest | Owl | Midnight | Apple pie | Honey apple | Feather |
+| Fern Forest | Fox | Orange | Milk muffin | Mango shake | Banana |
+| Fern Forest | Raccoon | Sky blue | Honey apple | Cucumber tea sandwich | Tangerine |
+| Sunny Sands | Camel | Orange | Mango shake | Lilac pattern | Pear |
+| Sunny Sands | Fennec | Lilac | Cucumber tea sandwich | Banana split | Cotton |
+| Sunny Sands | Gecko | Mint | Mango shake | Corn taco | Corn |
+| Sunny Sands | Tortoise | Gold | Honey apple | Popcorn | Crystal |
+| Snowcap | Penguin | Lilac | Corn taco | Turquoise pattern | Blueberry |
+| Snowcap | Polar bear | Turquoise | Banana split | Blueberry cream sandwich | Fleece |
+| Snowcap | Seal | Sky blue | Popcorn | Snow cone | Ice |
+| Snowcap | Arctic wolf | Midnight | Blueberry cream sandwich | Berry ice | Snowflake |
+| Shell Beach | Sea turtle | Turquoise | Berry ice | Cream pattern | Coconut |
+| Shell Beach | Crab | Orange | Corn taco | Pineapple sandwich | Shell |
+| Shell Beach | Flamingo | Cream | Snow cone | Coconut sundae | Pineapple |
+| Shell Beach | Macaw | Gold | Pineapple sandwich | Fruit salad | Sapphire |
+| Lotus Marsh | Swan | Cream | Coconut sundae | Lime pattern | Mushroom |
+| Lotus Marsh | Tree frog | Lime | Fruit salad | Rice ball | Silk |
+| Lotus Marsh | Crocodile | Mint | Pineapple sandwich | Mushroom stew | Rice |
+| Lotus Marsh | Mallard | Turquoise | Rice ball | Mushroom melt | Leaf |
+| Peach Grove | Deer | Lime | Mushroom melt | Cocoa pattern | Peach |
+| Peach Grove | Hedgehog | Cocoa | Mushroom stew | Peach cake | Velvet |
+| Peach Grove | Panda | Cream | Rice ball | Cookie | Chocolate |
+| Peach Grove | Kitten | Lilac | Peach cake | Chocolate banana sandwich | Rose |
+| Star Meadow | Pony | Cocoa | Chocolate banana sandwich | Cherry pattern | Cherry |
+| Star Meadow | Puppy | Cherry | Cookie | Cherry pop | Starlight |
+| Star Meadow | Moon bunny | Lilac | Cherry pop | Lemonade | Lemon |
+| Star Meadow | Unicorn | Cherry | Lemonade | Rainbow sandwich | Rainbow |
+
+Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute outdoors up to 99 per shelf. Duplicate friends also work. The courtyard shows the newest 20, and the Friends menu keeps the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. The castle garden also gives free PB and J.
 
 ## Development and release
 
 The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. The test simulates a gamepad, including disconnects during movement and naming.
 
-The local origin points to [jazames/charmed](https://github.com/jazames/charmed). Create the empty public repository if needed, select GitHub Actions as the Pages source and run `git push -u origin main`. The workflow checks module syntax and uploads only the game directory. Relative asset paths work at [the project URL](https://jazames.github.io/charmed/) and on a custom domain. No domain or DNS changes have been made.
+The local origin points to [jazames/charmed](https://github.com/jazames/charmed). Create the empty public repository if needed, select GitHub Actions as the Pages source and run `git push -u origin main`. The workflow checks module syntax, stamps the module import map with the commit revision and uploads only the game directory. Local reloads use a fresh revision. If Brave still has the older page that reports a missing `rod` export, press Ctrl+Shift+R once. Clearing site data would remove saves. Relative asset paths work at [the project URL](https://jazames.github.io/charmed/) and on a custom domain. No domain or DNS changes have been made.
 
 LAN play and native installers are future work. The rules module has no renderer or browser dependencies. The current browser save is local and there is no network synchronization.
