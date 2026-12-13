@@ -1,20 +1,21 @@
+import {landscape,surface} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {part,group,pet,rider,box,tube} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {animals,icon,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
-const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.12,100),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
-const sky=new T.Color('#86defa'),night=new T.Color('#898bdc')
-scene.background=sky.clone();scene.fog=new T.Fog(scene.background,27,91)
+const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,275),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
+const sky=new T.Color('#faeeda'),night=new T.Color('#898bdc')
+scene.background=sky.clone();scene.fog=new T.Fog(scene.background,30,139)
 /// <summary>Use soft hemisphere fill and a single warm directional key.</summary>
 function light(g){
  let sun=new T.DirectionalLight('#fff0cf',2)
- sun.position.set(-7,14,6);g.add(sun,new T.HemisphereLight('#fffaff','#ffdac5',1.85))
+ sun.position.set(-9,12,7);g.add(sun,new T.HemisphereLight('#fffaff','#ffdac5',1.57))
  return sun
 }
 const sun=light(scene);light(studio)
-valley(scene)
+const mills=valley(scene),environment=landscape(scene)
 let quality=1,elapsed=0,frames=0
 /// <summary>Bound raster cost independently of laptop display scaling.</summary>
 function resize(){
@@ -90,7 +91,7 @@ function label(b,x,y,z){
 /// <summary>Mark the chosen route with gold stepping stones.</summary>
 export function pathDots(path){
  trail.clear()
- path.forEach((p,i)=>{if(i%2===0)part(trail,'#ffdf42',p.x,.27,p.z,.22,.105,.22,'rock')})
+ path.forEach((p,i)=>{if(i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
 export function draw(s,p,menu,target,progress,dt){
@@ -103,22 +104,27 @@ export function draw(s,p,menu,target,progress,dt){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
  scene.background.copy(sky).lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
- if(title){camera.position.set(-12,6,28);camera.lookAt(3,6,56)}
+ let y=surface(p.x,p.z)
+ if(title){camera.position.set(-6,3,30);camera.lookAt(8,7,56)}
  else{
-  let dir=p.yaw
-  camera.position.set(p.x+Math.sin(dir)*8,4.4+p.pitch,p.z+Math.cos(dir)*8)
-  camera.lookAt(p.x,1.14,p.z)
+  let dir=p.yaw,dist=target?4.85:p.bike?5.95:5.5
+  let x=p.x+Math.sin(dir)*dist,z=p.z+Math.cos(dir)*dist
+  let cameraY=Math.max(surface(x,z)+1.12,y+(target?2.05:2.63)+p.pitch)
+  camera.position.set(x,cameraY,z)
+  camera.lookAt(p.x,y+(target?1.04:1.82),p.z)
  }
+ camera.fov=54+Math.min(6,(p.speed||0)*.62);camera.updateProjectionMatrix()
+ environment(camera,t,dusk);mills(t)
  camera.updateMatrixWorld()
  fairy.visible=!menu&&s.assist&&!target
  let point=trail.children.find(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)>3&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<7)
  if(!point)fairy.visible=false
  else{
-  fairy.position.lerp(v.set(point.position.x+1,1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
+  fairy.position.lerp(v.set(point.position.x+1,point.position.y+1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
   fairy.rotation.y=p.yaw
  }
  hero.root.visible=!menu
- hero.root.position.set(p.x,.11,p.z);hero.root.rotation.y=p.face
+ hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
  hero.feet.forEach((f,i)=>{f.rotation.x=(p.bike?-.34:0)+Math.sin(p.steps+i*Math.PI)*.59*(p.moving?1:0)})
  hero.wheels.forEach(w=>w.rotation.z=p.steps)
  if(passenger)passenger.position.y=(p.bike?1.18:.12)+Math.sin(t*4)*.05
@@ -132,17 +138,18 @@ export function draw(s,p,menu,target,progress,dt){
   }
   let m=e.toy,r=e===target?progress:0
   m.visible=true
-  let scale=[5,7,16,20,36,39].includes(a.id)?1.28:.94
+  let scale=[5,7,16,20,36,39].includes(a.id)?1.09:.66
   m.scale.setScalar(scale)
   m.rotation.y=Math.atan2(p.x-a.x,p.z-a.z)
   let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
   let walking=r>0&&r<1,pace=[5,7,16,20].includes(a.id)?5:11
   let hop=[4,8,29,38].includes(a.id)?.47:.16
   m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*pace))*hop*(walking?1:0),a.z+(p.z-a.z)*k)
+  m.position.y+=surface(m.position.x,m.position.z)
   m.rotation.z=walking?Math.sin(t*pace)*.095:0
   m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105+(target===e&&r<.18?.22:0)
   if(!menu&&dist<23&&(!target||target===e)){
-   label(b,m.position.x,scale*2.5+.35,m.position.z)
+   label(b,m.position.x,m.position.y+scale*2.45+.26,m.position.z)
    let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true
