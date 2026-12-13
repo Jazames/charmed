@@ -1,12 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition} from './game/world.mjs'
+import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {guide,stop} from './game/cycle.mjs'
 import {offRoad,bridges} from './game/paths.mjs'
 import {shop} from './game/town.mjs'
-import {fresh,upgrade,offer,deliver,favorite,make,animals,foods} from './game/rules.mjs'
+import {petNames,nameChoices} from './game/pictures.mjs'
+import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
+import {fresh,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
 const scene=new Scene()
 valley(scene)
@@ -29,7 +31,10 @@ function checkTrip(from,to){
  }
  for(let i=0;i<6500;i++){
   const distance=Math.hypot(p.x-to.x,p.z-to.z)
-  if(distance<4.1)return
+  if(distance<(to===home?.29:4.1)){
+   if(to===home)assert.ok(inGate(p))
+   return
+  }
   assert.ok(path.length)
   const dt=[.016,.027,.08][i%3],x=p.x,z=p.z
   guide(p,path,dt,offRoad(x,z),distance)
@@ -103,4 +108,72 @@ test('15 forest sites, two town birds, and all 40 lessons remain reachable from 
  assert.ok(legacy.bag.slice(0,21).every(n=>n===2))
  assert.equal(legacy.pets[0].name,'Pip')
  assert.deepEqual(legacy.closet,[2])
+})
+
+test('adoption empties only the original site and preserves other regional encounters',()=>{
+ const s=fresh()
+ s.goal=0;s.goalSite=40
+ assert.equal(destination(s),sites[40])
+ s.guest={id:0,site:40,name:'Pip'}
+ deliver(s)
+ assert.equal(s.goalSite,undefined)
+ s.goal=0
+ assert.deepEqual([...occupiedSites(s)],[40])
+ assert.equal(destination(s,40),sites[0])
+ s.pets.push({id:0,name:'Maple'})
+ assert.equal(destination(s),sites[41])
+ s.pets=sites.map((a,site)=>({id:a.id,site,name:petNames[site]}))
+ assert.equal(destination(s),undefined)
+ assert.equal(occupiedSites(s).size,sites.length)
+ const places=beds(s.pets)
+ assert.equal(new Set(places.map(b=>b.x+' '+b.z)).size,sites.length)
+ assert.ok(places.every(b=>Math.abs(b.x)>2&&Math.abs(b.x)<8&&Math.abs(b.z)<6))
+})
+
+test('all eight station markers are reachable and only the central gate allows departure',()=>{
+ assert.equal(rooms.length,8)
+ for(const room of rooms){
+  const p={x:0,z:0,inside:true}
+  walkHall(p,room.x,room.z)
+  assert.equal(p.x,room.x);assert.equal(p.z,room.z)
+ }
+ const p={x:0,z:0,inside:true}
+ walkHall(p,20,20)
+ assert.ok(p.z<7)
+ walkHall(p,-p.x,2)
+ assert.ok(p.z>7.42)
+ assert.ok(!inGate({x:3,z:192})&&inGate({x:0,z:192}))
+})
+
+test('the guided walk between every pair of counters stays clear of a full hall of pets',()=>{
+ const residents=beds(sites)
+ for(const from of rooms)for(const to of rooms){
+  let p=from
+  for(const point of hallRoute(from,to)){
+   const dx=point.x-p.x,dz=point.z-p.z,n=Math.ceil(Math.hypot(dx,dz)*12)
+   for(let i=1;i<=n;i++){
+    const x=p.x+dx*i/n,z=p.z+dz*i/n
+    for(const b of residents)if(Math.hypot(x-b.x,z-b.z)<.82)assert.fail(from.id+' to '+to.id+' clips bed '+b.i)
+   }
+   p=point
+  }
+  assert.equal(p,to)
+ }
+})
+
+test('households get fresh names and all elapsed minutes of production, capped at 99',()=>{
+ const s=fresh()
+ assert.ok(petNames.length>100)
+ for(const a of sites){
+  s.guest={id:a.id}
+  const choices=nameChoices(s)
+  assert.ok(choices.every(name=>!s.pets.some(p=>p.name===name)))
+  s.pets.push({id:a.id,name:choices[0]})
+ }
+ assert.equal(new Set(s.pets.map(p=>p.name)).size,sites.length)
+ tick(s,184)
+ assert.equal(s.stock[0],18)
+ assert.equal(s.stock[1],3)
+ tick(s,36000)
+ assert.ok(s.stock.every(n=>n===99))
 })

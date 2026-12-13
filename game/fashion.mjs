@@ -108,10 +108,13 @@ export function skirt(g,c,f,bike){
    if(f===14||f===26||f===28||f===29)r=Math.max(r,.204)
    let y=.995+lift-length*t+.009*t*Math.sin(pleats*a)
    if(f===20)y+=.064*t*Math.cos(11*a)
-   v.setXYZ(i,r*Math.sin(a),y,r*front*.87)
+   const wrap=f===26||f===29
+   const ease=wrap?.078*Math.sin(t*Math.PI)*Math.max(0,front):0
+   v.setXYZ(i,r*Math.sin(a),y,r*front*.87+ease)
    if(seated){
-    const q=r-Math.max(0,width-.405)*flare
-    seated.setXYZ(i,q*Math.sin(a),y+(length-.33-lift+.167*front)*t,q*front*.87+.174*t)
+    const q=r-Math.max(0,width-.405)*flare+(wrap?.093*t:0)
+    const rise=wrap?.023*front:.167*front
+    seated.setXYZ(i,q*Math.sin(a),y+(length-.33-lift+rise)*t,q*front*.87+.174*t)
    }
   }
   if(seated){
@@ -124,6 +127,35 @@ export function skirt(g,c,f,bike){
   g.add(mesh);skirts.push(mesh)
  }
  return amount=>{if(bike)for(const skirt of skirts)skirt.morphTargetInfluences[0]=amount}
+}
+/// <summary>Cut a continuous embroidered sleeve with a short wrist opening and a long hanging fold.</summary>
+export function drapedSleeve(arm,c,f,sign){
+ const cloth=new T.PlaneGeometry(1,1,40,18),v=cloth.attributes.position,uv=cloth.attributes.uv
+ const hem=new Float32Array(v.count),depth=f===26?.39:f===25?.32:.235
+ for(let i=0;i<v.count;i++){
+  const u=.5-v.getY(i),a=tau*(.5+v.getX(i)),front=Math.cos(a)
+  const reach=T.MathUtils.smoothstep(u,.22,1),back=(.5-.5*front)**1.35
+  const fold=.009*Math.sin(6*a+.81*u)*u,r=.089+.032*u+fold
+  const x=sign*(.127*Math.sin(u*1.52)+.053*back*reach)+Math.sin(a)*r
+  const y=.012-.412*u+.024*Math.sin(a*4)*reach
+  const z=.099*T.MathUtils.smoothstep(u,.54,1)+r*front-.158*reach*back
+  v.setXYZ(i,x,y,z)
+  uv.setX(i,uv.getX(i)*.5)
+  hem[i]=depth*back*reach
+ }
+ const base=v.array.slice(),gravity=new T.Vector3(),inverse=new T.Quaternion()
+ const silk=new T.MeshStandardMaterial({side:T.DoubleSide,map:swatch(cut[f][4],c),roughness:.57})
+ arm.add(new T.Mesh(cloth,silk))
+ /// <summary>Let the lower edge fall toward the ground as the arm rises to the handlebars or mouth.</summary>
+ return function drape(t,body,pivot){
+  inverse.copy(pivot.quaternion).multiply(body.quaternion).multiply(arm.quaternion).invert()
+  gravity.set(.035*sign,-1,.067*Math.sin(t*3+sign)).applyQuaternion(inverse)
+  for(let i=0;i<v.count;i++){
+   const j=i*3,d=hem[i]
+   v.setXYZ(i,base[j]+gravity.x*d,base[j+1]+gravity.y*d,base[j+2]+gravity.z*d)
+  }
+  v.needsUpdate=true;cloth.computeVertexNormals()
+ }
 }
 /// <summary>Coordinate jewelry, tailored collars, period hats, draped sashes and hair flowers.</summary>
 export function tailor(body,head,g,c,f,bike,{part,tube,box,rod}){

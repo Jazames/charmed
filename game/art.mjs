@@ -1,4 +1,4 @@
-import {skirt,tailor,hasSkirt} from './fashion.mjs'
+import {skirt,tailor,hasSkirt,drapedSleeve} from './fashion.mjs'
 import * as T from './vendor/three.module.js'
 import {colors} from './rules.mjs'
 const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
@@ -288,7 +288,7 @@ export function rider(parent,s,bike){
  const root=group(parent),riderPivot=group(root),g=group(riderPivot),c=colors[s.color],f=s.style
  const frame=bike?group(root):null
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
- let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[]
+ let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[],sleeves=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
  let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
  tube(body,skin,0,.54,0,.088,.124,.086)
@@ -299,6 +299,13 @@ export function rider(parent,s,bike){
  if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
  tube(body,gold,0,.005,0,.163,.025,.132)
  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
+ if(f===18){
+  // The waistband overlaps the moving hips even at the top of the pedal stroke.
+  part(g,denim,0,.911,0,.198,.133,.136)
+  tube(g,denim,0,.958,0,.178,.049,.132)
+  for(const y of [.931,.984])tube(g,'#d6aa70',0,y,0,.18,.004,.134)
+  for(const sign of [-1,1])box(g,'#3e6190',.099*sign,.911,-.102,.055,.048,.02).rotation.y=-sign*.34
+ }
  const gather=dress?skirt(g,c,f,bike):null
  complexion(head,skin)
  coiffure(head,hair,s.cut,c)
@@ -330,13 +337,7 @@ export function rider(parent,s,bike){
   part(arm,gold,...elbow,.063,.023,.063)
   let pants=[1,7,18].includes(f)?denim:c
   if([25,26,29].includes(f)){
-   let sleeve=part(arm,c,sign*.067,-.245,.03,.131,.247,.15,'box',sign*.15)
-   sleeve.rotation.x=0
-   for(let j=0;j<3;j++)for(let k=0;k<5;k++){
-    let a=k*tau/5
-    part(sleeve,j%2?gold:white,.42*Math.sin(j*2)+.156*Math.cos(a),.44-j*.461+.082*Math.sin(a),1.013,.115,.062,.022)
-   }
-   part(arm,gold,sign*.067,-.433,.03,.135,.018,.157,'box',sign*.15)
+   sleeves.push(drapedSleeve(arm,c,f,sign))
   }else if([0,5,10,11,13,16,17,24].includes(f)){
    for(let j=0;j<8;j++)part(arm,j%2?c:new T.Color(c).lerp(new T.Color(white),.14),.067*Math.cos(j*tau/8),-.056,.068*Math.sin(j*tau/8),.045,.099,.045)
    tube(arm,gold,sign*.05,-.142,.012,.08,.014,.077)
@@ -345,6 +346,8 @@ export function rider(parent,s,bike){
   batchParts(arm)
   let thigh=tube(riderPivot,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
   let calf=tube(riderPivot,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
+  const seat=f===18?part(riderPivot,denim,0,0,0,.104,.107,.106):null
+  const joint=f===18?part(riderPivot,denim,0,0,0,.093,.094,.098):null
   if(!dress){
    let trim=[1,7,18].includes(f)?'#cfab76':white
    let wide=f===2||f===19
@@ -353,15 +356,20 @@ export function rider(parent,s,bike){
    box(thigh,wide?'#355068':'#243e60',sign*.56,.21,.75,.44,.36,.135)
    part(thigh,gold,sign*.62,.37,.93,.102,.055,.08)
    box(calf,trim,sign*.92,0,0,.074,.96,.118)
-   tube(calf,trim,0,-.821,0,1.044,.097,1.054)
-   if(f===18)part(calf,denim,0,-.417,0,1.514,.606,1.44,'skirt')
+   if(f!==18)tube(calf,trim,0,-.821,0,1.044,.097,1.054)
+   if(f===18){
+    thigh.scale.x=.099;thigh.scale.z=.104
+    calf.scale.x=.083;calf.scale.z=.087
+    part(calf,denim,0,.265,0,1.41,.74,1.41,'skirt').rotation.x=Math.PI
+    tube(calf,trim,0,.926,0,1.391,.022,1.391)
+   }
    if(f===3)tube(thigh,white,0,-.76,0,1.055,.123,1.086)
   }
   let shoe=group(riderPivot)
   part(shoe,c,0,0,.044,.078,.061,.139)
   part(shoe,gold,0,-.043,.045,.077,.021,.14)
   part(shoe,gold,0,.046,.117,.044,.022,.03)
-  legs.push({sign,thigh,calf,shoe,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
+  legs.push({sign,thigh,calf,shoe,seat,joint,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
  }
  part(head,skin,0,-.079,.241,.025,.023,.025)
  const jewelry=group(body),headdress=group(head)
@@ -400,12 +408,13 @@ export function rider(parent,s,bike){
    const call=j?whistle:0
    arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34-tuck*.98-crouch*.96,
     -side*.49*attention-.72*call+.28*lift,side*(lift*.14+tuck*.39+crouch*.23),'YXZ')
+   sleeves[j]?.(t,body,riderPivot)
   }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
    for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps
   }
-  for(let {sign,thigh,calf,shoe,crank} of legs){
+  for(let {sign,thigh,calf,shoe,seat,joint,crank} of legs){
    const a=(p.cadence||0)+(sign===1?0:Math.PI)
    const hip=new T.Vector3(sign*(.095+.059*step),.92-.03*step,0).add(g.position)
    const foot=shoe.position
@@ -427,8 +436,10 @@ export function rider(parent,s,bike){
     foot.z+=.31*tuck+sign*.175*crouch
     shoe.rotation.x+=tuck*.56
    }
-   let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,.435**2-leg.lengthSq()*.25))
+   const length=f===26||f===29?.421+.014*step:.435
+   let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,length**2-leg.lengthSq()*.25))
    let knee=hip.clone().lerp(foot,.5).addScaledVector(new T.Vector3(0,-leg.z,leg.y).normalize(),bend)
+   seat?.position.copy(hip);joint?.position.copy(knee)
    span(thigh,hip,knee);span(calf,knee,foot)
   }
  }

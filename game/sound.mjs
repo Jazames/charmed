@@ -15,6 +15,29 @@ const score=[
  [48,55,64, 72,0,0,0,0,0],[48,55,62, 0,0,0,0,0,0]
 ]
 const hz=note=>440*2**((note-69)/12)
+/// <summary>Loop a short run of links meshing with a sprocket. A finer ratchet takes over while coasting.</summary>
+function drivetrain(ctx,bus){
+ const links=24,period=Math.round(ctx.sampleRate/72)
+ const track=ctx.createBuffer(1,links*period,ctx.sampleRate),data=track.getChannelData(0)
+ for(let j=0;j<links;j++){
+  const strength=(j%6===0?1:.72)+random()*.11
+  for(let i=0;i<period;i++){
+   const t=i/ctx.sampleRate
+   const tooth=sin(6283*t*1.41)+.48*sin(6283*t*2.61)+.23*sin(6283*t*3.76)
+   data[j*period+i]=strength*Math.exp(-t*468)*(tooth*.31+.56*(random()-.5))
+  }
+ }
+ const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
+ source.buffer=track;source.loop=true;filter.type='lowpass';filter.Q.value=.64
+ volume.gain.value=0
+ source.connect(filter).connect(volume).connect(bus);source.start()
+ return (speed,pedaling)=>{
+  const now=ctx.currentTime
+  source.playbackRate.setTargetAtTime(max(.16,speed*(pedaling?1.06:1.47)),now,.065)
+  filter.frequency.setTargetAtTime((pedaling?1680:2830)+speed*1300,now,.08)
+  volume.gain.setTargetAtTime((pedaling?.22:.157)*min(1,speed*3.7),now,.044)
+ }
+}
 /// <summary>Mix music, short effects and environmental loops with independent volume and pause controls.</summary>
 export function soundscape(ctx){
  const master=ctx.createGain(),music=ctx.createGain(),effects=ctx.createGain(),outside=ctx.createGain()
@@ -42,6 +65,7 @@ export function soundscape(ctx){
   }
  }
  const breeze=bed(690,.6),tires=bed(170,1.3),water=bed(1210,.57)
+ const chain=drivetrain(ctx,outside)
  /// <summary>Sculpt an oscillator or noise transient with pitch, envelope and optional stereo placement.</summary>
  function voice(bus,start,end,level,duration,delay=0,kind='sine',pan=0,attack=.008){
   const now=ctx.currentTime+delay,gain=ctx.createGain()
@@ -178,12 +202,12 @@ export function soundscape(ctx){
  }
  /// <summary>Trigger nearby sounds on the corresponding motion, with distance falloff and gaps.</summary>
  function animal(cue,id,distance,pan){
-  if(distance>=12||(cue!=='hello'&&ctx.currentTime<nextCreature))return
+  if(distance>=16||(cue!=='hello'&&ctx.currentTime<nextCreature))return
   const greeting=cue==='hello'
-  const strength=max(greeting?.57:0,(1-distance/12)**1.25)
+  const strength=max(greeting?.57:0,(1-distance/16)**1.25)
   const fx=(from,to,amp,len,delay=0,kind='noise')=>voice(greeting?effects:outside,from,to,amp*strength,len,delay,kind,pan)
   nextCreature=ctx.currentTime+.22
-  if(cue==='hello'){reply(id,fx);nextCreature+=.41;return}
+  if(cue==='hello'||cue==='call'){reply(id,fx);nextCreature+=.89;return}
   switch(cue){
    case 'croak':
     const pitch=id===8?213:362
@@ -214,7 +238,7 @@ export function soundscape(ctx){
     break
   }
  }
- /// <summary>Pause all buses together, including the continuous loops when the tab loses focus.</summary>
+ /// <summary>Fade the entire mix during graphics recovery.</summary>
  function pause(value){
   master.gain.setTargetAtTime(value?0:1,ctx.currentTime,.018)
  }
@@ -228,21 +252,21 @@ export function soundscape(ctx){
   if(s.music&&ctx.state==='running')playMusic(now,menu,woods)
   if(menu||!s.sound)return
   const v=p.bike?min(1,abs(p.speed||0)/11):0
+  chain(v,p.pedaling)
   const onRoad=road(p.x,p.z)<2.62
   const wood=abs(p.x-river)<11&&bridges.some(z=>abs(z-p.z)<3.5)
   const cobbles=onRoad&&p.z>94&&p.z<214&&abs(p.x)<36
   const town=onRoad&&abs(p.x)<57&&abs(p.z-52)<42
   const stream=max(0,1-abs(p.x-river)/32)
   const shore=max(0,1-max(0,bank(p.x,p.z))/14)
-  breeze(.006+v*v*.072,660+80*sin(now*.66),.22)
-  water(stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
+  breeze(p.inside?0:.006+v*v*.067,660+80*sin(now*.66),.22)
+  water(p.inside?0:stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
   tires(v*(wood?.136:cobbles?.113+.036*sin(p.steps*7):town?.078:.069),(wood?121:cobbles?172:town?304:onRoad?390:810)+v*140,.033)
   if(v>.09&&now>=nextWheel){
-   const coast=!p.pedaling
-   nextWheel=now+(coast?.051:wood?.072:.133)/max(.22,v)
-   if(coast||wood||cobbles||town){
-    voice(outside,coast?4700:wood?526:920,coast?1680:236,(coast?.026:wood?.091:.043)*v,.071,0,'noise')
-    if(!coast)voice(outside,wood?229:156,75,.023*v,.099,0,'triangle')
+   nextWheel=now+(wood?.072:.133)/max(.22,v)
+   if(wood||cobbles||town){
+    voice(outside,wood?526:920,236,(wood?.091:.043)*v,.071,0,'noise')
+    voice(outside,wood?229:156,75,.023*v,.099,0,'triangle')
    }
   }
   if(!p.bike&&p.moving&&now>=nextFoot&&abs(p.steps-lastStep)>2.28){
@@ -250,7 +274,7 @@ export function soundscape(ctx){
    voice(outside,174,78,.019,.118,0,'sine')
    nextFoot=now+.174;lastStep=p.steps
   }
-  if(now>=nextCall){
+  if(!p.inside&&now>=nextCall){
    let pan=random()*1.4-.7
    if(stream>.44||shore){
     for(let j=0;j<3;j++)voice(outside,510+j*98,890+j*124,.012,.17,j*.201,'sine',pan)

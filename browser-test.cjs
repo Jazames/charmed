@@ -50,6 +50,11 @@ async function smoke(){
   let saved=await reconnect()
   assert.equal(saved.position.moving,false)
   assert.equal(saved.position.bike,true)
+  const squirrel=await page.evaluate(async()=>{
+   const e=(await import('./view.mjs')).entries[0]
+   return {visible:e.toy?.visible,x:e.a.x,z:e.a.z}
+  })
+  assert.ok(squirrel.visible&&Math.hypot(squirrel.x-saved.position.x,squirrel.z-saved.position.z)>70)
   assert.equal(await page.locator('#menu').innerText(),'')
   await press(4)
   await see('Hop off')
@@ -61,14 +66,27 @@ async function smoke(){
   await see('Pip lives')
   await press(0);await press(0);await see('Pick a snack')
   assert.equal(await page.locator('.grid button').count(),3) // Two learned recipes and Back.
-  await press(0);await see('Ride out');await press(0)
+  await press(0);await page.locator('#signs').waitFor({state:'visible'})
+  assert.equal(await page.locator('#signs button').count(),8)
+  const indoor=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
+  assert.ok(indoor.position.inside&&!indoor.position.bike&&indoor.position.x< -6)
+  assert.equal(indoor.pets[0].site,0)
+  await page.reload();await see('Choose your flower');await press(0)
+  await page.locator('#signs').waitFor({state:'visible'})
+  await press(4)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('charmed.v1.0')).position.bike,null,{timeout:60000})
   await page.reload();await see('Choose your flower');await press(0)
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
   assert.equal(data.pets[0].name,'Pip')
   assert.equal(data.bag[0],1)
   assert.equal(data.goal,1)
+  assert.ok(!data.position.inside&&data.position.z<190)
+  assert.equal(await page.evaluate(async()=>(await import('./view.mjs')).entries[0].adopted),true)
   assert.deepEqual(errors,[])
-  console.log('Hot plug, controller trip, kitchen and save reload passed')
+  console.log('Hot plug, controller trip, kitchen, indoor reload, departure and empty adoption site passed')
+  await cameraCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Camera drag, steering recenter and unfocused travel passed')
   await rejectionChecks(page)
   assert.deepEqual(errors,[])
   console.log('Wrong color, wrong snack, thought bubbles and audio passed')
@@ -76,6 +94,45 @@ async function smoke(){
   assert.deepEqual(errors,[])
   console.log('Forward crash, passenger, get-up, remount and save passed')
  }finally{await browser.close()}
+}
+/// <summary>Orbit while stationary, resume pedaling, then follow the guide with focus elsewhere.</summary>
+async function cameraCheck(page){
+ const saved=()=>page.evaluate(()=>{
+  window.dispatchEvent(new Event('pagehide'))
+  return JSON.parse(localStorage.getItem('charmed.v1.0')).position
+ })
+ await page.mouse.move(412,310);await page.mouse.down()
+ await page.mouse.move(645,386,{steps:4});await page.mouse.up()
+ const turned=await saved()
+ assert.ok(Math.abs(turned.yaw)>.6&&turned.pitch>.3)
+ await page.keyboard.down('w')
+ await page.waitForFunction(()=>{
+  window.dispatchEvent(new Event('pagehide'))
+  const p=JSON.parse(localStorage.getItem('charmed.v1.0')).position
+  return p.moving&&Math.abs(p.yaw)<.08&&Math.abs(p.pitch)<.08
+ })
+ await page.keyboard.up('w')
+ await page.keyboard.press('g')
+ const start=await saved()
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ await page.waitForFunction(z=>{
+  window.dispatchEvent(new Event('pagehide'))
+  return JSON.parse(localStorage.getItem('charmed.v1.0')).position.z<z-4
+ },start.z)
+ const unfocused=await saved()
+ await page.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{value:true,configurable:true})
+  document.dispatchEvent(new Event('visibilitychange'))
+ })
+ await page.waitForFunction(z=>{
+  window.dispatchEvent(new Event('pagehide'))
+  return JSON.parse(localStorage.getItem('charmed.v1.0')).position.z<z-4
+ },unfocused.z,{polling:250})
+ await page.evaluate(()=>{
+  delete document.hidden
+  document.dispatchEvent(new Event('visibilitychange'))
+  window.dispatchEvent(new Event('focus'))
+ })
 }
 /// <summary>Pedal into the flowering tree at the edge of town with a passenger in the basket.</summary>
 async function crashCheck(page){
@@ -150,6 +207,19 @@ async function rejectionChecks(page){
    soundscape(ctx).action(name)
    const buffer=await ctx.startRendering()
    results.push(buffer.getChannelData(0).reduce((peak,sample)=>Math.max(peak,Math.abs(sample)),0))
+  }
+  const {animals}=await import('./rules.mjs')
+  for(const a of animals){
+   const ctx=new OfflineAudioContext(1,24000,24000)
+   soundscape(ctx).animal('hello',a.id,0,0)
+   const b=await ctx.startRendering()
+   results.push(b.getChannelData(0).reduce((peak,sample)=>Math.max(peak,Math.abs(sample)),0))
+  }
+  for(const pedaling of [false,true]){
+   const ctx=new OfflineAudioContext(1,24000,24000)
+   soundscape(ctx).update({sound:true,music:false},{bike:true,pedaling,speed:9,x:0,z:116,steps:1},'')
+   const b=await ctx.startRendering()
+   results.push(b.getChannelData(0).reduce((peak,sample)=>Math.max(peak,Math.abs(sample)),0))
   }
   return results
  })

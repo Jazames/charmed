@@ -21,21 +21,25 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Ring bell | Left stick click | F |
 | Look around | Right stick | Q / E |
 | Choose, follow the trail, hop off, whistle, offer food | A | Space or Enter |
-| Toggle bike or go back | B | B (Escape also goes back in menus) |
+| Toggle bike, open Rooms inside or go back | B | B (Escape also goes back in menus) |
 | Picture hint | X | X |
 | Friendship book | Y | Y |
-| Start or stop guided ride | Left bumper | G |
+| Start or stop guided ride, or walk to the suggested room | Left bumper | G |
 | Settings | Menu | Escape |
 
 Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press A for a ride home or steer there yourself.
 
-A named passenger moves into the castle automatically when you reach the courtyard, including on foot. The castle highlights the room, snack or color needed for the next friend. Packing that snack returns you to the castle screen with the next step selected. Pack extra snacks in the kitchen whenever you like. Press B to leave a room. Directions held through a screen change must be released before they count again.
+Ride or walk through the open castle gate to come home. The rider parks and walks inside. Walk up to a counter and press A, click a room sign to walk there, or press B for the Rooms list. The gold outline marks a useful next stop. Press G or the left bumper to walk there. Press B to leave a room. Walk out through the open gate to get back on the bike. Release directions held through a screen change before using them again.
+
+Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to hear its call. Use More names when naming a friend to browse 116 choices. The game offers unused names first.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
 The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
+
+Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain buzz speeds up with the bike and changes to a lighter ratchet while coasting.
 
 Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 
@@ -49,11 +53,11 @@ For older graphics hardware, use Settings → Full graphics to toggle Light grap
 
 The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. All the thumbnails show the chosen color. Highlight a style to see it on the current rider and press A once to wear it. Go back to cancel. The closet shows each outfit in its saved color.
 
-The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals.
+The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals. The embroidered kimono, yukata and hanfu sleeves hang from the arms as the rider whistles and pedals.
 
 Older saves retain their inventory, clothing and friendships. The first load on the expanded map moves the rider home.
 
-On controller loss the rider brakes and saves. Reconnect, tap a button if needed, then release the sticks and buttons before using them again. A held input stays blocked until neutral. A keyboard can take over immediately. Switching tabs also stops movement. Guided rides require a fresh command to resume.
+On controller loss the rider brakes and saves. Reconnect, tap a button if needed, then release the sticks and buttons before using them again. A held input stays blocked until neutral. A keyboard can take over immediately. Switching windows releases held controls. Guided trips, cruise and production continue while the browser allows it. A hidden tab uses a slower timer. After a browser freeze the game can catch up to one minute of movement plus any remaining production time. Menus still pause play.
 
 Saves belong to one browser profile and origin. Use Settings → Export before clearing data, changing laptops or switching domains. Import from the flower screen into an empty slot. An imported rider starts at home with their inventory. A new game needs an unused slot.
 
@@ -110,15 +114,15 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Star Meadow | Moon bunny | Lilac | Cherry pop | Lemonade | Lemon |
 | Star Meadow | Unicorn | Cherry | Lemonade | Rainbow sandwich | Rainbow |
 
-Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute outdoors up to 99 per shelf. Duplicate friends also work. The courtyard shows the newest 20, and the Friends menu keeps the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
+Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The hall and the Friends menu show the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 
 ## Development and release
 
 Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
 
-Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, gate access, names, production, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
-The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, both unsuccessful whistle responses, audio output and recovery from a crash with a passenger.
+The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, bike audio and recovery from a crash with a passenger.
 
 ### Publish on GitHub Pages
 

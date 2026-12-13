@@ -4,7 +4,9 @@ import {frontage,lamps,pennants} from './finery.mjs'
 import {road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
 import {park,houses,shops} from './town.mjs'
-export const home={x:0,z:184}
+export const home={x:0,z:192}
+/// <summary>Trigger entry only in the opening between the two gate towers.</summary>
+export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
 // Squirrels beyond the starting village share local tastes, while the book leads to the starter.
 export const sites=[...animals,...[[-49,3,1,1],[-32,-23,2,23],[48,69,6,12],[67,-72,7,13],[-72,73,9,27]].map(([x,z,shade,food])=>({...animals[0],shade,food,x:x*4,z:z*4}))]
 // Append forest encounters so saved regional site numbers still point to the same animal.
@@ -12,6 +14,21 @@ for(const [id,x,z] of [
  [12,-188,-98],[13,-210,-136],[14,-178,-166],[15,-142,-112],
  [12,-254,-121],[13,-164,-200],[14,-223,-94],[15,-275,-140],[32,-229,-174]
 ])sites.push({...animals[id],x,z})
+/// <summary>Old saves without a site came from the original species location. Separate siblings keep their own sites.</summary>
+export function occupiedSites(s){
+ const taken=new Set()
+ for(const pet of s.pets){
+  const index=Number.isInteger(pet.site)&&sites[pet.site]?.id===pet.id?pet.site:pet.id
+  taken.add(index)
+ }
+ return taken
+}
+/// <summary>Resolve the selected animal against the remaining population and repair older saved goals.</summary>
+export function destination(s,index=s.goalSite){
+ const taken=occupiedSites(s)
+ if(Number.isInteger(index)&&sites[index]?.id===s.goal&&!taken.has(index))return sites[index]
+ return sites.find((a,i)=>a.id===s.goal&&!taken.has(i))
+}
 const blocks=[]
 // Include trees just outside a cell so one lookup covers a full frame of travel.
 const trunks=new Map()
@@ -41,6 +58,7 @@ function openCell(x,z){
 }
 /// <summary>Keep travelers on land and outside buildings, including during a jump.</summary>
 function openGround(x,z,margin=0){
+ if(z>191.3-margin&&z<198+margin&&Math.abs(x)<11+margin&&Math.abs(x)>=2.43-margin)return false
  if(Math.abs(x)>=384||Math.abs(z)>=384||Math.abs(x-river)<=9.4+margin&&!bridges.some(b=>Math.abs(z-b)<3-margin))return false
  for(const block of blocks){
   if((x-block[0])**2+(z-block[1])**2<(block[2]+margin)**2)return false
@@ -408,16 +426,54 @@ export function valley(scene){
  }
  function palace(z){
   for(let [x,d,h,r] of [[0,8,21,2.9],[-6,6,16,2.16],[6,6,16,2.16],[-10,0,11,2.35],[10,0,11,2.35],[-4,0,12,1.24],[4,0,12,1.24]])tower(x,z+d,h,r)
-  stone(0,4.5,z+3,10,4.5,3.3)
-  stone(0,7,z+5,6,7,2.4)
+  if(z===194){
+   for(const side of [-1,1])stone(side*6.45,4.5,z+3,3.55,4.5,3.3)
+   stone(0,7.79,z+3,2.91,1.21,3.3)
+   stone(0,10.25,z+5,6,3.75,2.4)
+  }else{
+   stone(0,4.5,z+3,10,4.5,3.3)
+   stone(0,7,z+5,6,7,2.4)
+  }
   slate(0,15.4,z+5,8.6,2.3,5.1,'skirt')
-  for(let y of [.32,5.88,8.86])box(g,trim,0,y,z+3,10.24,.19,3.62)
+  for(let y of [.32,5.88,8.86]){
+   if(z===194&&y<6)for(const side of [-1,1])box(g,trim,side*6.66,y,z+3,3.59,.19,3.62)
+   else box(g,trim,0,y,z+3,10.24,.19,3.62)
+  }
   for(let side of [-1,1]){
    for(let x of [-8,-6,-2,0,2,6,8])pane(x,7.21,z+3+side*3.34,.39,side)
    for(let x of [-7,-5,5,7])pane(x,3.1,z+3+side*3.34,.5,side)
    for(let x of [-4,-2,0,2,4])pane(x,11.48,z+5+side*2.44,.55,side)
   }
   for(let x=-9;x<=9;x++)box(g,ivory,x,9.42,z-.32,.32,.51,.38)
+  if(z===194){
+   // An actual passage with a tiled threshold, arched stonework and two open oak leaves.
+   box(g,'#234765',0,3.34,z+4.72,2.95,3.36,.09)
+   for(const h of [.36,.59,5.37,5.59])box(g,gold,0,h,z+4.59,2.94,.038,.045)
+   for(const h of [1.07,3.52,4.39])box(g,trim,0,h,z+4.39,2.71,.033,.039)
+   part(g,'#ab294e',0,3.52,z+4.33,.694,.694,.066)
+   for(let i=0;i<4;i++)part(g,gold,0,3.52,z+4.24,.568,.081,.054,'rock',i*Math.PI/4)
+   part(g,ivory,0,3.52,z+4.19,.116)
+   box(g,'#a62352',0,.018,z+.3,2.19,.018,4.39)
+   for(let i=0;i<22;i++){
+    const a=(i+.5)*Math.PI/22
+    box(g,i%2?ivory:trim,3*Math.cos(a),3.38+3*Math.sin(a),z-.54,.46,.225,.39).rotation.z=a
+   }
+   for(const side of [-1,1]){
+    box(g,gold,side*1.99,.039,z+.3,.048,.022,4.37)
+    for(let i=0;i<8;i++)box(g,i%2?wood:'#925538',side*2.71,2.02,z-.12+i*.35,.096,2.02,.173)
+    for(let y of [.22,1.51,3.68])box(g,gold,side*2.71,y,z+1.12,.157,.081,1.44)
+    for(let j=0;j<6;j++)stone(side*3.08,.29+j*.57,z-.5,.432,.278,.37)
+    part(g,gold,side*2.54,1.84,z+2.21,.15)
+    for(const x of [1.06,2.06]){
+     const glass=x<2?'#ffdf91':'#8ad9dc'
+     box(g,glass,x*side,2.65,z+4.5,.32,1.86,.052)
+     part(g,glass,x*side,4.49,z+4.5,.32,.5,.05)
+     box(g,gold,x*side,2.79,z+4.4,.024,1.99,.034)
+     part(g,'#ad3259',x*side,2.56,z+4.38,.15,.26,.035,'rock')
+    }
+   }
+   return
+  }
   for(let k=0;k<3;k++){
    let c=[trim,ink,wood][k],w=3.1-k*.32
    box(g,c,0,1.6,z-.46-k*.09,w,1.63,.09)
@@ -428,7 +484,7 @@ export function valley(scene){
   for(let s of [-1,1])part(g,gold,s*.35,2.55,z-.98,.15)
  }
  palace(194);palace(-375)
- blocks.push([0,201,10],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
+ blocks.push([0,201,6.5],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
  function house(x,z,c,market=false){
   const first=g.children.length
   blocks.push([x,z,5.6])

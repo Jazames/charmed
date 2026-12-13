@@ -115,8 +115,21 @@ button b:has(.friend) i{width:.93em;height:.93em}
 #menu:has(#brand) #panel:before{content:'✦';display:block;color:#d79545;font-size:1.55em;position:absolute;right:1.08em;top:.91em}
 #brand span{color:#4e203c;text-shadow:0 1px 3px #fffae8,0 0 .5em white}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#signs{position:absolute;inset:0;pointer-events:none}
+#signs button{position:absolute;transform:translate(-50%,-100%);border:2px solid #edc37c;color:#fffae8;background:#352342ee;font-size:clamp(12px,1.04vw,17px);min-height:2.4em;padding:.38em .8em;white-space:nowrap;box-shadow:0 .2em .55em #34182c77}
+#signs button:hover,#signs .near{background:#96274e}
+#signs .next{border-color:#fff0b2;box-shadow:0 0 0 3px #eea932,0 0 1em #ffe689}
+#signs button:after{content:'';position:absolute;left:calc(50% - 5px);bottom:-7px;border:5px solid transparent;border-top:6px solid #f0c06f;border-bottom:none}
+#signs .picture{width:1.35em;height:1.35em}
+#veil{position:absolute;inset:0;pointer-events:none;background:#311b35;opacity:0;z-index:10}
+#hud.indoor #map,#hud.indoor #speed{display:none}
+#hud.indoor #guide{bottom:auto;top:10%;align-items:flex-start}
+#menu[data-screen=name] button.wide b{display:inline;font-size:1em}
 </style>
 <canvas></canvas><div id="bubbles"></div>
+<div id="signs" hidden></div><div id="veil"></div>
 <div id="hud" hidden>
 <div id="top"><span class="pill" id="stats"></span></div>
 <div id="tools"><button id="book">Y 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
@@ -133,7 +146,7 @@ button b:has(.friend) i{width:.93em;height:.93em}
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='animal-voices art behavior controls creatures cycle fashion finery landscape main paths pictures pools rules snacks sound town trees view wetlands wildlife world'
+const modules='animal-voices art behavior controls creatures cycle fashion finery hall landscape main paths pictures pools rules snacks sound town trees view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

@@ -2,27 +2,28 @@ import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
-import {icon,illustrated,petNames,nameBadge,petLabel} from './pictures.mjs'
+import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots,spin,brush} from './view.mjs'
-import {home,freePosition,route,advance,escapeRun,treeImpact} from './world.mjs'
+import {home,freePosition,route,advance,escapeRun,treeImpact,destination,inGate} from './world.mjs'
+import {rooms,walkHall,beds,hallRoute} from './hall.mjs'
 import {shops,shop,streetMap} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 /// <summary>Crop the actual fabric color from the twelve rendered poses of this style.</summary>
 function garmentPicture(style,color){
  const x=color%4*100/3,y=Math.floor(color/4)*50
- return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=1);background-position:'+x+'% '+y+'%"></span>'
+ return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=2);background-position:'+x+'% '+y+'%"></span>'
 }
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
-let transfer=null,tumble=null,usingPad=false,leaving=false
+let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[]
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
 function save(){
- if(slot>=0&&s.closet.length)try{localStorage.setItem(key(slot),JSON.stringify({...s,position:p}))}catch{toast('⚠️ Save failed. Export a backup.')}
+ if(slot>=0&&s.closet.length)try{localStorage.setItem(key(slot),JSON.stringify({...s,position:crossing?.saved||p}))}catch{toast('⚠️ Save failed. Export a backup.')}
 }
 window.addEventListener('pagehide',save)
 setInterval(save,5000)
@@ -82,6 +83,7 @@ function moveFocus(delta){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0){
+ walkTo=null;releaseCamera()
  const entering=menu!==id
  pad.releaseMotion()
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
@@ -105,11 +107,15 @@ function choose(i){effect(menu==='book'?'page':'choose');buttons[i]?.fn()}
 function go(){
  pad.releaseMotion();hudAt=0
  transfer=null;menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
- rebuild(s,p);navigate();save()
+ $('hud').classList.toggle('indoor',!!p.inside)
+ rebuild(s,p)
+ if(p.inside){residents=beds(s.pets);indoorHud()}
+ else navigate()
+ save()
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
- save();returning=leaving=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
+ save();returning=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
  for(const e of entries){e.dx=e.dz=0;e.escape=null}
  let list=['🌷',icon(goods[7]),icon(goods[3])].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
@@ -120,14 +126,16 @@ function slots(){
    s=d;R.upgrade(s)
    if(animals[s.goal]){
     const selected=chosenFriend()
-    const next=R.firstFriend(s,selected)
+    const next=selected?R.firstFriend(s,selected):animals.find(a=>!s.pets.some(q=>q.id===a.id))
     if(next!==selected)delete s.goalSite
-    s.goal=next.id
+    s.goal=next?.id??-1
    }
    p=d.position||initial()
-   if(s.mapVersion!==2||!freePosition(p)){p=initial();s.mapVersion=2}
+   if(p.inside&&!s.guest){
+    p.bike=false;walkHall(p,0,0)
+   }else if(p.inside||s.mapVersion!==2||!freePosition(p)){p=initial();s.mapVersion=2}
    stop(p)
-   if(!p.bike&&!p.park)p.park=alongside()
+   if(!p.bike&&!p.inside&&!p.park)p.park=alongside()
    if(s.guest&&!s.guest.name)return naming()
    go()
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
@@ -148,15 +156,15 @@ function create(idx=0){
 }
 /// <summary>After choosing to leave, let the same action button start the ride past the gate.</summary>
 function depart(){
- p=initial();leaving=true;go();hint()
+ if(p.inside)return approachRoom('exit')
+ p=initial();go();hint()
 }
 let returning=false
 /// <summary>Remember the actual encounter when a regional squirrel wants a different lunch.</summary>
 function chosenFriend(){
- const site=Number.isInteger(s.goalSite)?entries[s.goalSite]?.a:null
- return site?.id===s.goal?site:animals[s.goal]
+ return animals[s.goal]?destination(s):null
 }
-const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:chosenFriend()
+const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:chosenFriend()||home
 /// <summary>Refresh the route from the current location.</summary>
 function navigate(){path=route(p,goal());pathDots(path)}
 /// <summary>Reuse the remaining route after short detours instead of searching the full valley each second.</summary>
@@ -172,26 +180,30 @@ function refreshRoute(){
   pathDots(path)
  }else navigate()
 }
-/// <summary>Use the courtyard as the same arrival zone for walking, pedaling and guided rides.</summary>
-function atCastle(){return distance(p,home)<6}
 /// <summary>Follow the castle trail without losing the selected friend.</summary>
 function returnHome(){
- if(atCastle())return castle()
+ if(p.inside)return castle()
+ if(inGate(p))return beginGate(false)
  returning=true;ride()
 }
 /// <summary>Take the rider to the room they need before pointing to a distant animal.</summary>
 function track(id){
- const a=animals[id]
+ if(animals[id]&&s.pets.some(q=>q.id===id)){
+  if(p.inside)return friends(Math.floor(s.pets.findIndex(q=>q.id===id)/6)*6)
+  go();return returnHome()
+ }
  delete s.goalSite
- s.goal=id;returning=!!a&&!R.ready(s,a)
- if(returning&&atCastle()){save();return castle()}
- if(atCastle())return depart()
+ s.goal=id
+ const a=chosenFriend()
+ returning=!!a&&!R.ready(s,a)
+ if(p.inside){returning=false;go();return approachRoom(suggestedRoom())}
  go();hint()
 }
 /// <summary>Show the new snack or pattern just once, when its teacher moves in.</summary>
 function reward(item){return foods.includes(item)?icon(item)+' '+word(item):dot(shades.indexOf(item))+' '+item}
 /// <summary>Give a single instruction that matches the current leg of the journey.</summary>
 function hint(){
+ if(p.inside)return approachRoom(suggestedRoom())
  const a=goal()
  if(target){
   if(target.miss&&!target.escape)return toast('🎵','Watch your friend.')
@@ -233,7 +245,7 @@ function book(tier=animals[s.goal]?.tier??0,exit=go){
   const turn=step=>()=>book(pages[(page+step+pages.length)%pages.length],exit)
   list.push(card('◀','Previous',turn(-1)),card('▶','Next',turn(1)))
  }
- if(exit!==castle)list.push(card('🏰','Home',()=>{go();returnHome()}))
+ if(!p.inside)list.push(card('🏰','Home',()=>{go();returnHome()}))
  list.push(card('🛍️','Shop',()=>track(-2)),closeCard(exit))
  const title=R.zones[pages[page]]+(pages.length>1?' · '+(page+1)+'/'+pages.length:'')
  show('book','📖 '+title,'Choose a friend.',list,exit,null,Math.max(0,group.findIndex(a=>a.id===s.goal)))
@@ -242,7 +254,7 @@ function book(tier=animals[s.goal]?.tier??0,exit=go){
 function nearest(){
  let near,best=7.8
  for(const e of entries){
-  if(e.i===s.guest?.site)continue
+  if(e.adopted||e.i===s.guest?.site)continue
   const gap=Math.hypot(p.x-e.a.x-e.dx,p.z-e.a.z-e.dz)
   if(gap<best){best=gap;near=e}
  }
@@ -251,7 +263,7 @@ function nearest(){
 /// <summary>Resolve the primary action from the current surroundings.</summary>
 function context(){
  if(auto)return ['⏸ Stop',ride]
- if(atCastle()&&(!leaving||!p.bike))return ['🏰 Castle',castle]
+ if(distance(p,home)<7&&(!p.bike||Math.cos(p.face)>0))return ['🏰 Castle',returnHome]
  if(target){
   if(!target.escape&&(progress<1||target.miss))return ['🎵 …',()=>{}]
   if(s.guest)return ['🏰 Home',ride]
@@ -372,7 +384,7 @@ function feed(){
  save();stop(p);keys={};target.gift=.001
  $('hud').hidden=true;$('notice').hidden=true
 }
-/// <summary>Use play time so losing focus suspends the handoff along with the rest of the world.</summary>
+/// <summary>Advance a snack handoff once, including when the page loses focus.</summary>
 function share(dt){
  const last=target.gift
  target.gift+=dt/1.27
@@ -382,41 +394,156 @@ function share(dt){
   target.gift=0;target=null;progress=0;naming()
  }
 }
-/// <summary>Present four illustrated pet names.</summary>
-function naming(){
- let a=animals[s.guest.id]
- show('name','💕 '+word(a.label),'A new friend! Pick a name.',Array.from({length:4},(_,i)=>{
-  const name=petNames[(a.id*3+i+s.pets.length)%petNames.length]
+/// <summary>Page through unused names with stable symbols, even if the game is reloaded mid-adoption.</summary>
+function naming(offset=0){
+ const a=animals[s.guest.id],choices=nameChoices(s)
+ const list=choices.slice(offset,offset+4).map(name=>{
   return card(nameBadge(name),name,()=>{
    s.guest.name=name;go();if(!p.bike)mount();toast(petLabel(name)+' 🚲 🏰','Take '+name+' home to the castle.')
   })
- }),null,s.guest)
+ })
+ list.push(card('↻','More names',()=>naming(offset+4<choices.length?offset+4:0),'wide'))
+ show('name','💕 '+word(a.label),'A new friend! Pick a name.',list,null,s.guest)
 }
-/// <summary>Welcome a named guest once, then highlight the next useful action.</summary>
-function castle(){
- returning=leaving=false
- if(s.guest?.name){
-  const q=s.guest,[lesson]=R.deliver(s)
-  save();sound(523,659,784,1047)
-  const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
-  show('arrival',petLabel(q.name),q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
-   card('+1 '+icon(goods[q.id])+(lesson?'　✨ '+reward(lesson):''),'🏰 Castle',castle,'wide main','One '+word(goods[q.id])+'. Continue.')
-  ],castle,q)
-  return
+/// <summary>Cut to a fixed camera at the arch. Save only a complete pose on either side of the doorway.</summary>
+function beginGate(out){
+ if(crossing)return
+ const saved={...p}
+ const riding=out||p.bike
+ releaseCamera();keys={};pad.releaseMotion();stop(p);target=null;auto=returning=false;walkTo=null
+ crossing={out,saved,riding,time:0,park:{x:1.54,z:191.12,side:out?-1:1,face:out?Math.PI:0}}
+ p={...initial(),z:out?194.56:191.58,x:out?0:saved.x,face:out?Math.PI:0,yaw:out?0:Math.PI,bike:!out&&riding}
+ if(out){menu='';$('menu').innerHTML='';rebuild(s,p)}
+ $('hud').hidden=true;$('notice').hidden=true
+ if(!out&&riding)effect('bike')
+}
+/// <summary>Ease the rider from pedals to flagstones, or reverse the trip to mount and roll out.</summary>
+function gateStep(dt){
+ const c=crossing,old=c.time
+ c.time+=dt
+ const t=c.time,out=c.out
+ const smooth=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+ const walk=out?1-smooth(0,1.07):smooth(c.riding?1:.04,c.riding?2.05:1.09)
+ const seat=out?smooth(1.08,2.09):c.riding?1-smooth(.02,.99):0
+ const roll=out?smooth(2.07,3.09):0
+ const end=out?3.09:c.riding?2.12:1.14
+ if(out&&old<1.08&&t>=1.08)effect('bike')
+ p.x=out?0:c.saved.x*(1-smooth(0,.9))
+ p.z=191.58+2.98*walk-4.4*roll
+ p.bike=seat>.5;p.steps=(out?1-walk:walk)*7.3+roll*11
+ p.moving=walk>0&&walk<1||roll>0;p.speed=roll*5;p.cadence=roll*6
+ c.pose={seat,beside:c.park,parked:c.park,time:1,rising:false}
+ $('veil').style.opacity=String(out?1-smooth(0,.27):smooth(end-.29,end))
+ if(t<end)return
+ crossing=null;keys={};pad.releaseMotion();$('veil').style.opacity='0'
+ if(out){p=initial();p.z=187.18;go();hint();return}
+ p={...initial(),x:0,z:4.33,inside:true,bike:false}
+ go()
+ if(!s.guest?.name)return
+ const q=s.guest,[lesson]=R.deliver(s)
+ rebuild(s,p);residents=beds(s.pets)
+ save();sound(523,659,784,1047)
+ const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
+ show('arrival',petLabel(q.name),q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
+  card('+1 '+icon(goods[q.id])+(lesson?' ✦ '+reward(lesson):''),'🏰 Castle',go,'wide main','One '+word(goods[q.id])+'. Continue.')
+ ],go,q)
+}
+/// <summary>Recommend one useful stop without taking control of the player's feet.</summary>
+function suggestedRoom(){
+ const next=chosenFriend()
+ if(next&&!s.bag[next.food])return 'kitchen'
+ if(next&&s.color!==favorite(s,next))return 'sewing'
+ return s.goal===-1?'friends':'exit'
+}
+/// <summary>Walk to a selected sign from anywhere on the open floor.</summary>
+function approachRoom(id){
+ if(!p.inside||crossing)return
+ if(menu)go()
+ const room=rooms.find(r=>r.id===id)
+ walkTo={...room,path:hallRoute(p,room)}
+ pad.releaseMotion();keys={};hudAt=0
+}
+/// <summary>Share the same actions between physical stations and the accessible room list.</summary>
+function useRoom(id){
+ walkTo=null;stop(p)
+ const next=chosenFriend()
+ switch(id){
+  case 'exit':return beginGate(true)
+  case 'kitchen':return kitchen(next?.food??0)
+  case 'sewing':return sewing(next?favorite(s,next):s.color)
+  case 'closet':return closet()
+  case 'book':return book(undefined,go)
+  case 'friends':return s.pets.length?friends():toast('🐾','Bring a friend home first.')
+  case 'sell':return s.stock.some(n=>n>0)?sell():toast('🪙','Wait for your friends to produce something.')
+  case 'decor':return decor()
  }
+}
+/// <summary>Let a nearby resident greet the player by name and voice.</summary>
+function indoorAction(){
+ if(walkTo)return ['Stop',()=>{walkTo=null;stop(p)}]
+ const room=rooms.find(r=>distance(p,r)<(r.id==='exit'?1.36:1.86))
+ if(room)return [room.icon+' '+room.name,()=>useRoom(room.id)]
+ const friend=residents.filter(b=>distance(p,b)<1.55).sort((a,b)=>distance(p,a)-distance(p,b))[0]
+ if(friend){
+  const q=friend.q
+  return [petLabel(q.name),()=>{
+   nearby('hello',q.id,0,friend.x-p.x,friend.z-p.z)
+   toast(petLabel(q.name)+' '+icon(goods[q.id]),q.name+' works in the '+R.job(q.id)+'.')
+  }]
+ }
+ const next=rooms.find(r=>r.id===suggestedRoom())
+ return [next.icon+' '+next.name,()=>approachRoom(next.id)]
+}
+/// <summary>Show the current indoor interaction and one highlighted route for early readers.</summary>
+function indoorHud(){
+ const room=rooms.find(r=>r.id===suggestedRoom())
+ $('signs').dataset.next=walkTo?.id||room.id
+ $('guide').hidden=false;$('mount').hidden=false
+ $('stats').innerHTML=illustrated('🏰 '+dot(s.color)+' '+s.pets.length+' 🐾')
+ $('compass').innerHTML=illustrated((usingPad?'LB':'G')+' '+room.icon+' '+room.name)
+ $('action').innerHTML=illustrated(primaryKey()+' '+indoorAction()[0])
+ $('mount').innerHTML='B · Rooms'
+}
+/// <summary>Walk camera-relative on the marble or follow an accessible route. Steering cancels assistance.</summary>
+function stroll(dt){
+ let x=axis[0]+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
+ let z=axis[1]+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
+ const turn=axis[2]+held('KeyE')-held('KeyQ')
+ p.yaw-=dt*turn*2.6*s.sensitivity
+ if(x||z)walkTo=null
+ faceForward(x||z,dt)
+ let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw)
+ if(walkTo){
+  const path=walkTo.path
+  while(path.length&&distance(p,path[0])<.14)path.shift()
+  if(!path.length){p.face=walkTo.face;return useRoom(walkTo.id)}
+  dx=path[0].x-p.x;dz=path[0].z-p.z
+ }
+ const len=Math.hypot(dx,dz)
+ p.moving=len>.01
+ if(p.moving){
+  const d=walkTo?Math.min(dt*5.1,len):dt*4.65*Math.min(1,len)
+  p.face=turnTo(p.face,Math.atan2(dx,dz),1-Math.exp(-dt*15))
+  walkHall(p,dx/len*d,dz/len*d);p.steps+=d*2.4
+  if(p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
+ }
+}
+/// <summary>Open an optional room list while retaining a walkable castle.</summary>
+function castle(){
+ if(!p.inside)return returnHome()
  const next=chosenFriend(),snack=next?.food??0,dye=next?favorite(s,next):s.color
  const needSnack=next&&!s.bag[snack],needColor=dye!==s.color
  const tip=needSnack?'Pack '+word(foods[snack])+'.':needColor?'Wear '+shades[dye]+'.':next?'Ready for the '+word(next.label)+'!':'Choose a room.'
  const list=[
   card('🚲'+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',depart),
-  card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>kitchen(snack)),
-  card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>sewing(dye)),
-  card('📖','Book',()=>book(undefined,castle)),
-  card('👗','Closet',()=>closet())
+  card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>approachRoom('kitchen')),
+  card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>approachRoom('sewing')),
+  card('📖','Book',()=>approachRoom('book')),
+  card('👗','Closet',()=>approachRoom('closet'))
  ]
- if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>decor()))
- if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>friends()))
- if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',sell))
+ if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>approachRoom('decor')))
+ if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>approachRoom('friends')))
+ if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',()=>approachRoom('sell')))
  const complete=new Set(s.pets.map(q=>q.id)).size===animals.length
  show('castle',complete?'👑 Friendship champion!':'🏰 Home sweet home',tip,list,go,null,needSnack?1:needColor?2:0)
 }
@@ -432,7 +559,7 @@ function friends(n=0){
  })
  if(n)list.push(card('◀','Previous',()=>friends(n-6)))
  if(s.pets.length>n+6)list.push(card('▶','Next',()=>friends(n+6)))
- show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(castle)],castle)
+ show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(go)],go)
 }
 /// <summary>Page through learned recipes by ID so new and older saves with gaps stay aligned.</summary>
 function kitchen(preferred){
@@ -444,7 +571,7 @@ function kitchen(preferred){
    const needed=chosenFriend()?.food===i&&!s.bag[i]
    if(!R.make(s,'food',i))return
    save();effect('kitchen')
-   if(needed)return castle()
+   if(needed){go();return toast(icon(f)+' +1',word(f)+' packed!')}
    kitchen(i);toast(icon(f)+' +1',word(f)+' packed!')
   })
   item.recipe=i
@@ -452,7 +579,7 @@ function kitchen(preferred){
  })
  if(start)list.push(card('◀','Previous',()=>kitchen(known[start-6])))
  if(start+6<known.length)list.push(card('▶','Next',()=>kitchen(known[start+6])))
- show('kitchen','🍳 Kitchen','Pick a snack to pack.',[...list,closeCard(castle)],castle,null,selected-start)
+ show('kitchen','🍳 Kitchen','Pick a snack to pack.',[...list,closeCard(go)],go,null,selected-start)
 }
 /// <summary>Try on available colors without changing the outfit until a style is chosen.</summary>
 function sewing(preferred=s.color){
@@ -462,7 +589,7 @@ function sewing(preferred=s.color){
   item.outfit={color}
   return item
  })
- show('sew','🧵 Sewing room','Pick a color.',[...list,closeCard(castle)],castle,null,Math.max(0,known.indexOf(preferred)))
+ show('sew','🧵 Sewing room','Pick a color.',[...list,closeCard(go)],go,null,Math.max(0,known.indexOf(preferred)))
 }
 /// <summary>Preview a style on focus. Commit only when the player chooses the pictured outfit.</summary>
 function outfitCard(style,color,starting=false){
@@ -471,7 +598,7 @@ function outfitCard(style,color,starting=false){
   if(starting){s.style=style;create(4);return}
   if(!R.make(s,'cloth',color,style))return sewing()
   save();if(owned)sound(523,784);else effect('sew')
-  castle()
+  go()
  },'',shades[color]+' '+styles[style])
  item.outfit={style,color}
  return item
@@ -492,11 +619,11 @@ function closet(n=0){
  const list=s.closet.slice(n,n+9).map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
  if(n)list.push(card('◀','Previous',()=>closet(n-9)))
  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
- show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(castle)],castle)
+ show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(go)],go)
 }
 /// <summary>Only offer decorations that still have a place in the courtyard.</summary>
 function decor(inTown=false){
- const exit=inTown?go:castle
+ const exit=go
  const list=shades.flatMap((c,i)=>s.decor.includes(i)?[]:[card(dot(i),c,()=>{
   if(s.coins<4)return toast('💰 4','You need four coins.')
   s.decor.push(i);s.coins-=4;save();effect('coin');rebuild(s,p);decor(inTown)
@@ -510,9 +637,9 @@ function trade(buy,n=0,vendor=shop,selected=0){
  const items=buy?foods.map((_,i)=>i).filter(i=>
   !teacher(s,'food',i)&&(!i||vendor===shop||(baked.includes(i)||i>=21)===(vendor===shops[1]))
  ):goods.map((_,i)=>i).filter(i=>s.stock[i]>0)
- if(!items.length)return castle()
+ if(!items.length)return go()
  const start=Math.min(n,Math.floor((items.length-1)/6)*6)
- const exit=buy?go:castle,bag=buy?s.bag:s.stock
+ const exit=go,bag=buy?s.bag:s.stock
  const list=items.slice(start,start+6).map((i,j)=>{
   const label=(buy?foods:goods)[i],cost=buy&&i!==0?2:1
   const name=word(label),count=bag[i]?' ×'+bag[i]:''
@@ -566,19 +693,20 @@ $('importer').onchange=async e=>{
 }
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
 function ride(){
+ if(p.inside)return approachRoom(suggestedRoom())
  if(auto){auto=false;stop(p);return}
  if(goal()===home){
-  if(atCastle())return castle()
+  if(inGate(p))return beginGate(false)
   returning=true
  }
  if(!p.bike){mount('ride');return}
- stop(p);navigate();auto=true
+ releaseCamera();stop(p);navigate();auto=true
 }
 /// <summary>Open the habitat of the current goal.</summary>
 function openBook(){book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
- if(target?.gift||tumble)return
+ if(target?.gift||tumble||crossing)return
  if(transfer){
   if(code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
@@ -587,6 +715,14 @@ function input(code){
   if(code==='a')choose(focus)
   else if(code==='b')back?.()
   else if(typeof code==='number')moveFocus(code)
+  return
+ }
+ if(p.inside){
+  if(code==='a')indoorAction()[1]()
+  else if(code==='b')castle()
+  else if(code==='x'||code==='ride')approachRoom(suggestedRoom())
+  else if(code==='y')openBook()
+  else if(code==='start')settings()
   return
  }
  if(code==='a')act()
@@ -600,6 +736,10 @@ function input(code){
 }
 for(const [id,code] of Object.entries({action:'a',mount:'b',help:'x',book:'y',pause:'start',compass:'ride'})){
  $(id).onclick=()=>input(code)
+}
+$('signs').onclick=event=>{
+ const button=event.target.closest('[data-room]')
+ if(button&&!menu)approachRoom(button.dataset.room)
 }
 const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise',KeyF:'bell'}
 const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS:3,KeyW:-3}
@@ -636,24 +776,57 @@ const pad=controller(()=>navigator.getGamepads?.(),code=>{
  if(!connected)brake()
  toast(connected?'🎮 ✅':'🎮 🔌 ⌨️',connected?'Controller ready.':'Controller unplugged. Plug it in and tap a button. You can also use the keyboard.')
 })
-let suspended=false
-window.addEventListener('gamepaddisconnected',event=>pad.reset(event.gamepad.index))
-/// <summary>Clear latched keys and stick positions when the browser loses focus.</summary>
-function suspend(){
- suspended=true;mix?.pause(true);pad.reset(null,true);brake()
+let focused=true,drag=null,orbit=false,recenter=false,returnYaw=0
+/// <summary>Stop following the pointer if a menu, device change or focus loss interrupts a drag.</summary>
+function releaseCamera(){
+ if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id)
+ drag=null;orbit=false;recenter=false
 }
-window.addEventListener('blur',suspend)
-/// <summary>Resume the mix once the page can accept player input again.</summary>
-function resume(){suspended=false;mix?.pause(graphicsLost)}
-window.addEventListener('focus',resume)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume()})
+window.addEventListener('gamepaddisconnected',event=>pad.reset(event.gamepad.index))
+/// <summary>Release held controls on blur while letting the simulation and automatic trips continue.</summary>
+function blurGame(){
+ focused=false;releaseCamera();keys={};axis=[0,0,0,0];pad.reset(null,true);save()
+}
+window.addEventListener('blur',blurGame)
+window.addEventListener('focus',()=>{focused=true})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)blurGame()
+ else {focused=document.hasFocus();advanceTo(performance.now(),true)}
+})
 const canvas=document.querySelector('canvas')
 let graphicsLost=false
+canvas.addEventListener('pointerdown',event=>{
+ if(menu||transfer||crossing||tumble||target?.gift||event.button!==0||!event.isPrimary)return
+ canvas.setPointerCapture(event.pointerId)
+ drag={id:event.pointerId,x:event.clientX,y:event.clientY}
+})
+canvas.addEventListener('pointermove',event=>{
+ if(!drag||drag.id!==event.pointerId)return
+ const dx=event.clientX-drag.x,dy=event.clientY-drag.y
+ if(!dx&&!dy)return
+ p.yaw-=dx*5.7*s.sensitivity/canvas.clientWidth
+ p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+dy*6*s.sensitivity/canvas.clientHeight))
+ drag.x=event.clientX;drag.y=event.clientY
+ orbit=true;recenter=false
+})
+canvas.addEventListener('lostpointercapture',event=>{if(drag?.id===event.pointerId)drag=null})
+/// <summary>Keep a dragged view until movement resumes. Blend the pitch back to riding height.</summary>
+function faceForward(moving,dt){
+ if(!drag&&moving&&orbit){
+  orbit=false;recenter=true;p.look=0
+  returnYaw=p.face-Math.PI
+ }
+ if(!recenter)return
+ p.pitch*=Math.exp(-dt*7)
+ const heading=p.bike?p.face-Math.PI:returnYaw
+ p.yaw=turnTo(p.yaw,heading,1-Math.exp(-dt*7))
+ if(Math.abs(p.pitch)<.008&&Math.abs(turnTo(p.yaw,heading,1)-p.yaw)<.01)recenter=false
+}
 canvas.addEventListener('webglcontextlost',event=>{
  event.preventDefault();graphicsLost=true;mix?.pause(true);brake();toast('⏳ Restoring graphics')
 })
 canvas.addEventListener('webglcontextrestored',()=>{
- graphicsLost=false;mix?.pause(suspended);pad.reset(null,true);toast('✅ Graphics restored')
+ graphicsLost=false;mix?.pause(false);pad.reset(null,true);toast('✅ Graphics restored')
 })
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
 /// <summary>Blend guided navigation, physical riding and camera-relative walking.</summary>
@@ -664,16 +837,18 @@ function move(dt){
  p.yaw-=turn*dt*2.6*s.sensitivity
  p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+axis[3]*dt*3*s.sensitivity))
  p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
+ faceForward(x||z||axis[4]||axis[5],dt)
  if(x||z||axis[4]||axis[5]){auto=false;target=null;progress=0}
  if(auto){
   const remaining=distance(p,goal())
-  if(!path.length&&remaining>=4.1){
+  const arrival=goal()===home?.29:4.1
+  if(!path.length&&remaining>=arrival){
    auto=false;stop(p);toast('Walk a few steps and try the guide again.')
    return
   }
-  if(remaining<4.1){
+  if(remaining<arrival){
    auto=false;stop(p)
-   if(goal()===home)return
+   if(goal()===home)return beginGate(false)
    if(goal()===shop){market();return}
    p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;effect('arrive')
    return
@@ -693,7 +868,7 @@ function move(dt){
  }
  if(p.bike&&p.moving&&brush(oldX,oldZ,p))effect('leaves')
  if(tumble)return dismountOnImpact()
- if(p.bike&&!p.look&&p.moving)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
+ if(p.bike&&!p.look&&p.moving&&!orbit&&!drag)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
 }
 /// <summary>Check color at a distance, then check for the treat after coming close enough to sniff.</summary>
 function encounter(dt){
@@ -744,6 +919,7 @@ let hudAt=0,last=performance.now(),repath=0
 function hud(t){
  if(t<hudAt)return
  hudAt=t+95
+ if(p.inside)return indoorHud()
  const a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
  $('guide').hidden=!!target
  if(!target){
@@ -764,29 +940,47 @@ function hud(t){
  $('mount').hidden=!!transfer||action===mount
  $('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
 }
-/// <summary>Advance local play and music with bounded frame deltas.</summary>
-function frame(t){
- let dt=Math.min(.08,(t-last)/1000);last=t
- if(suspended||graphicsLost){requestAnimationFrame(frame);return}
- axis=pad.poll(t)
- if(tumble){getUp(dt);if(!tumble)hud(t)}
+/// <summary>Run one bounded simulation step, with or without a visible canvas.</summary>
+function simulate(t,dt){
+ if(crossing)gateStep(dt)
+ else if(tumble){getUp(dt);if(!tumble)hud(t)}
  else if(target?.gift)share(dt)
  else if(transfer){stepAcross(dt);if(!menu)hud(t)}
  else if(!menu){
-  R.tick(s,dt);move(dt)
-  if(!menu&&!tumble)encounter(dt)
-  if(leaving&&!atCastle())leaving=false
-  // Manual and guided travel use the same arrival check. Never reopen the
-  // castle on an ordinary ride out, or interrupt an unnamed friend's handoff.
-  if(!menu&&!tumble&&atCastle()&&(s.guest?.name||returning))castle()
-  if(!menu&&!tumble){
+  R.tick(s,dt)
+  if(p.inside)stroll(dt)
+  else move(dt)
+  if(!menu&&!p.inside&&!tumble&&!crossing){
+   encounter(dt)
+   if(inGate(p))beginGate(false)
+  }
+  if(!menu&&!tumble&&!crossing){
    hud(t)
-   if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
+   if(!p.inside&&!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
   }
  }
+}
+/// <summary>Browsers may stop animation frames on hidden tabs. Share a clock with a low-frequency timer.</summary>
+function advanceTo(t,background){
+ if(graphicsLost||t<=last)return
+ const seconds=(t-last)/1000
+ last=t
+ axis=focused&&!background?pad.poll(t):[0,0,0,0]
+ const catchUp=background||!focused
+ let remaining=catchUp?Math.min(seconds,60):Math.min(seconds,.08)
+ while(remaining>.00001){
+  const dt=Math.min(.08,remaining)
+  simulate(t,dt);remaining-=dt
+ }
+ if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
- draw(s,p,menu,target,progress,dt,nearby,transfer,tumble)
+ if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing)
+}
+/// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
+function frame(t){
+ if(!document.hidden)advanceTo(t,false)
  requestAnimationFrame(frame)
 }
+setInterval(()=>{if(document.hidden)advanceTo(performance.now(),true)},250)
 $('book').innerHTML=illustrated('Y 📖')
 usePad(false);slots();requestAnimationFrame(frame)

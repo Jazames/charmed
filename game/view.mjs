@@ -4,7 +4,8 @@ import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
-import {sites,valley,flightPoint,openStretch} from './world.mjs'
+import {sites,valley,flightPoint,openStretch,occupiedSites} from './world.mjs'
+import {createHall,rooms} from './hall.mjs'
 import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
@@ -51,6 +52,26 @@ function resize(){
 resize();window.onresize=resize
 const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
+let hall
+const signs=document.getElementById('signs')
+const roomSigns=rooms.map(room=>{
+ const button=document.createElement('button')
+ button.dataset.room=room.id;button.innerHTML=illustrated(room.icon+' '+room.name)
+ signs.append(button)
+ return {button,room}
+})
+/// <summary>Anchor each clickable sign to the floor in front of its workshop.</summary>
+function labelRooms(camera,p){
+ for(const {room,button} of roomSigns){
+  v.set(room.x,room.id==='exit'?.8:1.87,room.z).project(camera)
+  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96
+  const border=button.offsetWidth/2+7
+  button.style.left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))+'px'
+  button.style.top=Math.max(innerHeight*.16,Math.min(innerHeight*.862,(1-v.y)*innerHeight/2))+'px'
+  button.classList.toggle('near',Math.hypot(room.x-p.x,room.z-p.z)<1.8)
+  button.classList.toggle('next',room.id===signs.dataset.next)
+ }
+}
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
@@ -75,6 +96,9 @@ function shadow(g,r){
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
  invalidateView();release(actors);release(yard)
+ if(p.inside){
+  hall??=createHall();hall.sync(s);hall.scene.add(actors)
+ }else scene.add(actors)
  hero=rider(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  passenger=dish=null;reaching=0
@@ -83,14 +107,15 @@ export function rebuild(s,p){
   const size=Math.min(.43,.76/passenger.userData.height)
   passenger.scale.setScalar(size);passenger.rotation.y=-Math.PI*.86
   const seat=Math.max(.958,1.59-size*passenger.userData.height)
+  passenger.userData.seat=seat
   passenger.position.set(0,seat,-.79)
   part(hero.frame,'#efabb4',0,seat-.018,-.782,.299,.069,.234)
  }
- for(let e of entries){if(e.toy&&e.rare!==!!s.rare?.includes(e.a.id)){release(e.toy);e.toy.removeFromParent();e.toy=null}}
- s.pets.slice(-20).forEach((q,i)=>{
-  let m=pet(yard,animals[q.id],q.rare)
-  m.position.set((i%2?1:-1)*(4+i%4*1.4),0,181+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
- })
+ const taken=occupiedSites(s)
+ for(let e of entries){
+  e.adopted=taken.has(e.i)
+  if(e.toy&&(e.adopted||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
+ }
  const garden=group(yard)
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
@@ -237,6 +262,22 @@ function parkBike(p,transfer,seat,y){
  frame.rotation.set(0,turnTo(0,face-viewFace,spare),-.116*spare,'YXZ')
  frame.scale.setScalar(scale)
 }
+/// <summary>Jump down from the parked basket and follow the rider into the hall.</summary>
+function escort(p,c,t){
+ const start=c.riding?.71:0
+ const hop=T.MathUtils.smoothstep(c.time,start,start+.61)
+ const trail=T.MathUtils.smoothstep(c.time,start+.5,start+1.25)
+ const frame=hero.frame
+ v.set(0,passenger.userData.seat,-.79)
+ frame.localToWorld(v)
+ v.x+=(.86-v.x)*hop
+ v.z+=(p.z-.55-v.z)*hop
+ v.y+=(.064-v.y)*hop+(reducedMotion.matches?0:Math.sin(Math.PI*hop)*.68)
+ passenger.position.copy(frame.worldToLocal(v))
+ passenger.rotation.y=turnTo(-Math.PI*.86,-.27,hop)
+ passenger.rotation.z=.116*hop
+ passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
+}
 /// <summary>Roll over the bars, open the legs for landing, then push up from a crouch.</summary>
 function tumblePose(fall){
  const t=fall.time,smooth=T.MathUtils.smoothstep
@@ -253,7 +294,7 @@ function tumblePose(fall){
  }
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -268,7 +309,8 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble){
   if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
   elapsed=frames=0
  }
- const key=(menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
+ signs.hidden=!!menu||!p.inside
+ const key=(p.inside?'hall':menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
  if(!menu||backgroundKey!==key){
   if(menu){
    const ratio=Math.min(.66,900/innerWidth,540/innerHeight)
@@ -277,7 +319,10 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble){
   }
   const fall=tumble?tumblePose(tumble):null
   if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
-  drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall)
+  if(p.inside){
+   bubbleRoot.hidden=true;framing=false
+   hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,cam=>labelRooms(cam,p),onCue)
+  }else drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing)
   if(menu){
    renderer.setRenderTarget(null)
    studio.background=backdrop.texture
@@ -287,7 +332,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble){
  if(menu)drawPreview(menu,t)
 }
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
-function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
+function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
@@ -302,7 +347,11 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
  focusZ+=((target?(target.a.z+target.dz-p.z)*.46:0)-focusZ)*blend
  framing=!title
  if(title){camera.position.set(-10,3,162);camera.lookAt(6,10,195)}
- else{
+ else if(crossing){
+  camera.position.set(-4.15,2.43,185.85)
+  camera.lookAt(.45,1.3,p.z)
+  viewFace=p.face;framing=false
+ }else{
   const spread=Math.hypot(focusX,focusZ)
   const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
@@ -315,7 +364,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
  environment.update(camera,t,dusk,s.lightMode);mills(t,camera)
  camera.updateMatrixWorld()
- trail.visible=!menu&&s.assist!==false&&!target&&!fall
+ trail.visible=!menu&&s.assist!==false&&!target&&!fall&&!crossing
  if(trail.visible)markers.shimmer(t)
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=viewFace
@@ -334,23 +383,18 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
  hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side,fall)
  if(dish)dish.plate.visible=false
  if(passenger){
-  passenger.userData.pose(t,.26,0,true)
+  if(crossing&&!crossing.out)escort(p,crossing,t)
+  else passenger.userData.pose(t,.26,0,true)
  }
  yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
- if(yard.visible)for(let i=0;i<yard.children.length;i++){
-  let data=yard.children[i].userData
-  if(data.pose&&(!data.tick||t>=data.tick)){
-   data.pose(t+i*2.332);data.tick=t+(s.lightMode?.078:.042)
-  }
- }
- bubbleRoot.hidden=!!menu||!!fall
+ bubbleRoot.hidden=!!menu||!!fall||!!crossing
  for(const {vendor,b} of markets){
   b.hidden=true
   if(!menu&&!target&&Math.hypot(vendor.x-p.x,vendor.z-p.z)<32)label(b,vendor.x,3.66,vendor.z-2.2)
  }
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(dist>(s.lightMode?22:28)||title||(s.guest?.site===e.i&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(e.adopted||dist>(s.lightMode?55:86)||title||(s.guest?.site===e.i&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
@@ -382,11 +426,13 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
    const bite=called&&e.gift?Math.sin(Math.PI*T.MathUtils.smoothstep(e.gift,.4,.92)*2)**2:0
    let cue=m.userData.pose(t+e.i*2.734,e.attention,stride,false,bite)
-   if(called&&!menu&&!e.replied&&progress>=.045){
+   if(called&&!menu&&!e.replied&&(progress>=.045||e.escape)){
     e.replied=true;cue='hello'
+   }else if(!target&&!menu&&dist<10&&t>=(e.callAt||0)){
+    cue='call';e.callAt=t+8+e.i%6
    }
    if(cue&&(cue==='hello'||e.lastCue!==cue)&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
-   e.lastCue=cue;e.tick=t+(dist>13?.094:s.lightMode?.041:0)
+   e.lastCue=cue;e.tick=t+(dist>42?.32:dist>13?.105:s.lightMode?.041:0)
   }
   m.visible=true
   if(called&&serving&&reaching>.49)offerDish(e)

@@ -1,12 +1,37 @@
 import {animals,foods,fillings,goods,icon as fallback} from './rules.mjs'
 
-// The order sets the four choices offered after each new friendship.
+// Existing save files and the first friendship keep the original names and badges.
 const nameSymbols={
  Pip:'#3166a4',Maple:'🍁',Daisy:'🌼',Bean:'#94502f',
  Lulu:'#8850ad',Peach:'🍑',Poppy:'#bf3543',Coco:'#885033',
  Mochi:'#b73778',Sunny:'☀️',Fig:'#654291',Pickle:'#307749'
 }
+const badgeColors=['#305094','#8a3678','#196862','#974426','#6a489a','#8a3756','#386535','#465476']
+const moreNames=[
+ 'Yuki','Amina','Ravi','Luz','Kofi','Mei','Niamh','Tala',
+ 'Sora','Mateo','Zuri','Linh','Arjun','Noor','Freya','Hana',
+ 'Chidi','Inés','Anika','Kai','Leila','Eira','Niko','Yara',
+ 'Akira','Esme','Rumi','Júlio','Imani','Sami','Priya','Minh',
+ 'Aiko','Diego','Amara','Dara','Nila','Milo','Aya','Luca',
+ 'Zola','Mina','Hugo','Omar','Maya','Rio','Róisín','Jin',
+ 'Asha','Koa','Nia','Leo','Fatima','Bao','Luna','Mika',
+ 'Zayd','Elio','Aroha','Idris','Suki','Anya','Jaya','Sol',
+ 'Remy','Nuru','Dalia','Téo','Hina','Paz','Bodhi','Saoirse',
+ 'Yuna','Amir','Kavi','Rosa','Binta','Lale','Sven','Tenzin',
+ 'Malik','Ari','Mira','Keiko','Zain','Davi','Joon','Alma',
+ 'Nala','Haru','Tariq','Quinn','Rani','Pia','Cleo','Indra',
+ 'Tavi','Selma','Naoki','Gael','Amani','Sana','Sofia','Lior'
+]
+moreNames.forEach((name,i)=>{nameSymbols[name]=badgeColors[(i*5+name.length)%badgeColors.length]})
 export const petNames=Object.keys(nameSymbols)
+/// <summary>Offer every unused name before recycling one, with a different starting page for each adoption.</summary>
+export function nameChoices(s){
+ const taken=new Set(s.pets.map(p=>p.name))
+ const start=(s.pets.length*11+s.guest.id*7)%petNames.length
+ const rotated=petNames.slice(start).concat(petNames.slice(0,start))
+ const available=rotated.filter(name=>!taken.has(name))
+ return available.length>=4?available:rotated
+}
 /// <summary>Keep a pet's picture tied to its name, independent of its position on the menu.</summary>
 export function nameBadge(name){
  const symbol=nameSymbols[name]

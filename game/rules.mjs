@@ -123,7 +123,7 @@ export function deliver(s){
  let p=s.guest
  if(!p?.name)return []
  const first=!s.pets.some(q=>q.id===p.id)
- s.pets.push(p);s.stock[p.id]++;s.guest=null
+ s.pets.push(p);s.stock[p.id]++;s.guest=null;delete s.goalSite
  s.rare=s.rare?.filter(i=>i!==p.id)
  s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
  return first?[lesson(s,animals[p.id])]:[]
@@ -131,7 +131,8 @@ export function deliver(s){
 /// <summary>Produce each minute of play, with a separate shelf for every material.</summary>
 export function tick(s,dt){
  let old=Math.floor(s.time/60);s.time+=dt
- if(Math.floor(s.time/60)>old)for(let p of s.pets)if(s.stock[p.id]<99)s.stock[p.id]++
+ const harvests=Math.floor(s.time/60)-old
+ if(harvests>0)for(let p of s.pets)if(s.stock[p.id]<99)s.stock[p.id]=Math.min(99,s.stock[p.id]+harvests)
 }
 export const job=id=>['Garden','Spinning room','Pantry','Dye garden'][id%4]
 export const icon=label=>label.split(' ')[0]
