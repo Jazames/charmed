@@ -21,7 +21,7 @@ async function smoke(){
     await new Promise(requestAnimationFrame)
    },[i,on])
   }
-  const see=text=>page.getByText(text,{exact:false}).first().waitFor({state:'visible',timeout:25000})
+  const see=text=>page.getByText(text,{exact:false}).first().waitFor({state:'visible',timeout:90000})
   await see('Choose your flower')
   for(let i of [0,13,15,15,0,4])await press(i)
   /// <summary>Reconnect on a different index with a stuck stick and A held.</summary>

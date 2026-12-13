@@ -5,6 +5,14 @@ import {animals} from './rules.mjs'
 export const home={x:0,z:184},shop={x:56,z:68}
 export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x:x*4,z:z*4}))]
 const blocks=[]
+const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
+const key=(x,z)=>(x+400)*801+z+400
+/// <summary>Remember clearance checks for static scenery on the one-meter grid.</summary>
+function openCell(x,z){
+ let k=key(x,z)
+ if(!passable[k])passable[k]=clear(x,z)?1:2
+ return passable[k]===1
+}
 /// <summary>Keep travelers on land and out of solid scenery.</summary>
 export function clear(x,z){
  return Math.abs(x)<384&&Math.abs(z)<384&&(Math.abs(x-river)>9.4||bridges.some(b=>Math.abs(z-b)<3))&&!blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
@@ -18,7 +26,6 @@ export function advance(p,dx,dz){
 }
 /// <summary>Find a walkable route in two-meter cells for the fairy compass.</summary>
 export function route(from,to){
- const key=(x,z)=>(x+400)*801+z+400
  let heap=[],best=new Map()
  const push=node=>{
   let i=heap.length
@@ -55,13 +62,16 @@ export function route(from,to){
   for(let dx of [-2,0,2])for(let dz of [-2,0,2]){
    if(!dx&&!dz)continue
    let x=p.x+dx,z=p.z+dz,k=key(x,z)
-   if(!clear(x,z)||!clear(x-dx/2,z-dz/2))continue
-   let laneDistance=road(x,z)
-   let surfaceCost=1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
-   let cost=p.cost+Math.hypot(dx,dz)*surfaceCost+(p.prev&&(p.dx!==dx||p.dz!==dz)?.44:0)
+   if(!openCell(x,z)||!openCell(x-dx/2,z-dz/2))continue
+   if(!weights[k]){
+    let laneDistance=road(x,z)
+    weights[k]=1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
+   }
+   let surfaceCost=weights[k]
+   let cost=p.cost+(dx&&dz?2.828427:2)*surfaceCost+(p.prev&&(p.dx!==dx||p.dz!==dz)?.44:0)
    if(cost>=(best.get(k)??Infinity))continue
    best.set(k,cost)
-   push({x,z,dx,dz,prev:p,cost,score:cost+1.18*Math.hypot(x-to.x,z-to.z)})
+   push({x,z,dx,dz,prev:p,cost,score:cost+1.43*Math.hypot(x-to.x,z-to.z)})
   }
  }
  return []
@@ -104,6 +114,7 @@ export function batch(scene,source){
 }
 /// <summary>Build chateaux, a half-timbered village, riverside bridges and a mill.</summary>
 export function valley(scene){
+ blocks.length=0;passable.fill(0);weights.fill(0)
  const g=new T.Group(),ivory='#ffefde',gold='#f2bd64',ink='#253654',wood='#674132',trim='#ddc3a2'
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}

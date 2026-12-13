@@ -14,7 +14,11 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 
 | Action | Standard gamepad | Keyboard |
 |---|---|---|
-| Move or choose a picture | Left stick or D-pad | Arrows or WASD |
+| Pedal / brake | Right / left trigger or stick up / down | W / S or up / down |
+| Steer | Left stick or D-pad left / right | A / D or left / right |
+| Walk or choose a picture | Left stick or D-pad | Arrows or WASD |
+| Toggle cruise | Right bumper | C |
+| Ring bell | Left stick click | F |
 | Look around | Right stick | Q / E |
 | Choose, hop off, whistle, offer food | A | Space or Enter |
 | Toggle bike or go back | B | B |
@@ -23,7 +27,17 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Start or stop guided ride | Left bumper | G |
 | Settings | Menu | Escape |
 
-Choose a flower and a look. Pack a sandwich, then use the left bumper to ride toward the squirrel. Tap A to get off, tap A to whistle and wait for the sandwich button. Tap A again, choose a name and use the left bumper to ride home. In the kitchen choose the pictured food and use B to return. The book can mark a new friend, home or the shop. Manual steering cancels a guided ride.
+Choose a flower and a look. Pack a sandwich, then use the left bumper to ride toward the squirrel. Tap A to get off, tap A to whistle and wait for the sandwich button. Tap A again, choose a name and use the left bumper to ride home. In the kitchen choose the pictured food and use B to return. The book can mark a new friend, home or the shop. Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide prefers roads and automatically slows near its chosen destination.
+
+For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
+
+## Wardrobe
+
+The 30 styles come in 12 colors. Choose the clothing picture during creation or a dye in the sewing room. Browse six designs at a time and use Turn to inspect the back. The small models illustrate cuts in sample colors. The full-size model shows the selected color on the current rider.
+
+The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals.
+
+Older saves retain their inventory, clothing and friendships. The first load on the expanded map moves the rider home.
 
 On controller loss the rider brakes and saves. Reconnect, tap a button if needed, then release the sticks and buttons before using them again. A held input stays blocked until neutral. A keyboard can take over immediately. Switching tabs also stops movement. Guided rides require a fresh command to resume.
 

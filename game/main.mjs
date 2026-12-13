@@ -133,6 +133,19 @@ let returning=false
 const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:animals[s.goal]
 /// <summary>Refresh the route from the current location.</summary>
 function navigate(){path=route(p,goal());pathDots(path)}
+/// <summary>Reuse the remaining route after short detours instead of searching the full valley each second.</summary>
+function refreshRoute(){
+ let closest=-1,best=14
+ for(let i=0;i<Math.min(path.length,26);i++){
+  let d=distance(p,path[i])
+  if(d<best){closest=i;best=d}
+ }
+ if(closest>=0){
+  path=path.slice(closest)
+  if(best>3)path=route(p,path[0]).concat(path.slice(1))
+  pathDots(path)
+ }else navigate()
+}
 /// <summary>Ride home while keeping the selected animal.</summary>
 function returnHome(){returning=true;ride()}
 /// <summary>Select a book destination and show its requirements.</summary>
@@ -443,6 +456,7 @@ function move(dt){
   p.lean+=(Math.max(-.32,Math.min(.32,(last-p.face)/dt*.16))-p.lean)*(1-Math.exp(-dt*5))
   p.moving=p.pedaling=true
   if(!advance(p,dx/len*d,dz/len*d))navigate()
+  if(tickTrail(path.length))pathDots(path)
   p.steps+=d/.4;p.cadence=(p.cadence||0)+d*1.36
  }else if(p.bike){
   cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),advance)
@@ -474,6 +488,9 @@ for(let b of bridges){
  mapPaths.push(path)
 }
 $('roads').setAttribute('d',mapPaths.join(' ')+' M-49 -24V104 M49 -24V104 M-76 73H76 M-76 -7H76')
+let trailSize=-1
+/// <summary>Refresh trail markers only when a waypoint has been reached.</summary>
+function tickTrail(size){if(size===trailSize)return false;trailSize=size;return true}
 let hudAt=0,last=performance.now(),repath=0
 function hud(t){
  if(t<hudAt)return
@@ -495,7 +512,7 @@ function frame(t){
  axis=pad.poll(t)
  if(!menu){
   R.tick(s,dt);move(dt);hud(t)
-  if(!auto&&t>repath&&p.moving){navigate();repath=t+1250}
+  if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
  }
  rolling()
  if(audio&&s.music&&t>nextNote){
