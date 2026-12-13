@@ -1,3 +1,4 @@
+import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots} from './view.mjs'
@@ -5,7 +6,7 @@ import {home,shop,route,advance} from './world.mjs'
 const {animals,foods,colors,styles,goods,shades,icon,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
-const initial=()=>({x:0,z:45,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false})
+const initial=()=>({x:0,z:45,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
 let audio,noticeTimer,lastSpeech='',nextNote=0,beat=0,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -58,7 +59,7 @@ function select(i,read=true){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0){
- $('notice').hidden=true;menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
+ $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=(['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>'
  document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
@@ -79,7 +80,7 @@ function slots(){
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
-   if(d){s=d;p=d.position||initial();if(s.guest&&!s.guest.name)naming();else go()}
+   if(d){s=d;p=d.position||initial();stop(p);if(s.guest&&!s.guest.name)naming();else go()}
    else{create()}
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
@@ -151,7 +152,7 @@ function context(){
 function act(){if(!menu)context()[1]()}
 /// <summary>Switch between walking and riding.</summary>
 function mount(){
- auto=false;target=null;progress=0;p.bike=!p.bike;rebuild(s,p);sound(784,988)
+ auto=false;target=null;progress=0;stop(p);p.bike=!p.bike;rebuild(s,p);sound(784,988)
  if(!p.bike&&nearest()){let a=nearest().a;p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77;speak('Press A to whistle.')}
 }
 /// <summary>Face the chosen animal and begin its approach.</summary>
@@ -316,9 +317,9 @@ $('importer').onchange=async e=>{
 }
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
 function ride(){
- if(auto){auto=false;return}
+ if(auto){auto=false;stop(p);return}
  if(!p.bike)mount()
- navigate();auto=true
+ stop(p);navigate();auto=true
 }
 /// <summary>Open the habitat of the current goal.</summary>
 function openBook(){book(animals[s.goal]?.tier||0)}
@@ -336,9 +337,10 @@ function input(code){
  if(code==='y')openBook()
  if(code==='start')settings()
  if(code==='ride')ride()
+ if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
 $('action').onclick=act;$('mount').onclick=mount;$('help').onclick=hint;$('book').onclick=openBook;$('pause').onclick=()=>settings();$('compass').onclick=ride
-const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride'}
+const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise'}
 const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS:3,KeyW:-3}
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -350,7 +352,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.code]=false
 /// <summary>Brake immediately without closing menus or losing a passenger.</summary>
 function brake(){
- axis=[0,0,0,0];keys={};p.moving=false;auto=false;save()
+ axis=[0,0,0,0];keys={};stop(p);auto=false;save()
 }
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
  if(typeof code==='number'&&!menu)return
@@ -377,38 +379,43 @@ canvas.addEventListener('webglcontextrestored',()=>{
  graphicsLost=false;pad.reset(null,true);toast('✅ Graphics restored')
 })
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
-/// <summary>Interpolate along the shorter arc.</summary>
-function approachAngle(x,y,k){return x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k}
-/// <summary>Move relative to camera, slide along banks, and accept manual steering at any time.</summary>
+/// <summary>Blend guided navigation, physical riding and camera-relative walking.</summary>
 function move(dt){
  let x=axis[0]+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),z=axis[1]+held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
  let turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=turn*dt*2.6*s.sensitivity
- p.pitch=Math.min(4,Math.max(-1,p.pitch+axis[3]*dt*3*s.sensitivity))
- let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw)
- if(x||z){auto=false;target=null;progress=0}
+ p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+axis[3]*dt*3*s.sensitivity))
+ p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
+ if(x||z||axis[4]||axis[5]){auto=false;target=null;progress=0}
  if(auto){
   while(path.length&&distance(p,path[0])<.65)path.shift()
   if(!path.length||distance(p,goal())<(goal()===home?4:4.1)){
-   auto=false
+   auto=false;stop(p)
    if(goal()===home){castle();return}
    if(goal()===shop){market();return}
    p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;speak('Press A to hop off.')
-  }else{
-   dx=path[0].x-p.x;dz=path[0].z-p.z
-   if(!turn)p.yaw=approachAngle(p.yaw,Math.atan2(-dx,-dz)+.49,Math.min(1,dt*4))
+   return
+  }
+  let dx=path[0].x-p.x,dz=path[0].z-p.z,len=Math.hypot(dx,dz)
+  p.speed=Math.min(9,(p.speed||0)+dt*6,Math.max(2,(distance(p,goal())-3)*2))
+  let d=Math.min(len,dt*p.speed),last=p.face
+  p.face=turnTo(last,Math.atan2(dx,dz),1-Math.exp(-dt*8))
+  p.lean+=(Math.max(-.32,Math.min(.32,(last-p.face)/dt*.16))-p.lean)*(1-Math.exp(-dt*5))
+  p.moving=p.pedaling=true
+  if(!advance(p,dx/len*d,dz/len*d))navigate()
+  p.steps+=d/.4;p.cadence=(p.cadence||0)+d*1.36
+ }else if(p.bike){
+  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),s.assist&&!!nearest()&&!s.guest,advance)
+ }else{
+  let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw),len=Math.hypot(dx,dz)
+  p.moving=len>.01
+  if(p.moving){
+   let d=dt*4.2*Math.min(1,len)
+   p.face=turnTo(p.face,Math.atan2(dx,dz),1-Math.exp(-dt*15))
+   advance(p,dx/len*d,dz/len*d);p.steps+=d*2.4
   }
  }
- let len=Math.hypot(dx,dz)
- p.moving=len>.01
- if(p.moving){
-  let speed=(p.bike?9:4.7)*Math.min(1,len*1.5)
-  if(s.assist&&!auto&&nearest()&&!s.guest)speed*=.62
-  let step=speed*dt
-  p.face=approachAngle(p.face,Math.atan2(dx,dz),Math.min(1,dt*14))
-  if(!advance(p,dx/len*step,dz/len*step)&&auto)navigate()
-  p.steps+=step*2.3
- }
+ if(p.bike&&!p.look&&p.moving)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
  if(target&&progress<1){
   let time=Math.min(1,(target.time||0)+dt/(target.a.id===5?3.4:2.3))
   target.time=time;progress=time*time*(3-2*time)

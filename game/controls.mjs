@@ -2,7 +2,7 @@
 function dead(n){
  return Number.isFinite(n)&&Math.abs(n)>.25?Math.max(-1,Math.min(1,n)):0
 }
-const mapping=[[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[9,'start']]
+const mapping=[[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[5,'cruise'],[9,'start']]
 /// <summary>Maintain controller identity and separate release gates for each input.</summary>
 export function controller(read,dispatch,status){
  let active=null,previous=[],blocked=new Set(),hold=[],repeat=0,seen=false
@@ -20,6 +20,10 @@ export function controller(read,dispatch,status){
     if(!pad||pad.connected===false||!pad.buttons?.length)return null
     let buttons=Array.from(pad.buttons,b=>!!b?.pressed||b?.value>.65)
     let axes=[0,1,2,3].map(k=>dead(pad.axes?.[k]))
+    for(let i of [6,7]){
+     let pressure=pad.buttons[i]?.value??Number(!!buttons[i])
+     if(pressure>.08)axes[i-2]=Math.min(1,pressure)
+    }
     return {index:pad.index??i,id:pad.id,buttons,axes}
    }).filter(Boolean)
   }catch{pads=[]}
