@@ -1,0 +1,44 @@
+// Optional smoke test. Supply a local Playwright module or install playwright.
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright')
+const assert=require('node:assert/strict')
+/// <summary>Exercise a controller-only trip against the local static server.</summary>
+async function smoke(){
+ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+ try{
+  const page=await browser.newPage({viewport:{width:1024,height:640}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>{
+   window.pad={buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+   navigator.getGamepads=()=>[window.pad]
+  })
+  await page.goto('http://127.0.0.1:4173/')
+  /// <summary>Hold the button through a complete animation frame.</summary>
+  async function press(i){
+   for(let on of [true,false])await page.evaluate(async([id,value])=>{
+    window.pad.buttons[id].pressed=value
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+   },[i,on])
+  }
+  const see=text=>page.getByText(text,{exact:false}).first().waitFor({state:'visible',timeout:25000})
+  await see('Choose your flower')
+  for(let i of [0,13,15,15,0,4])await press(i)
+  await see('Hop off')
+  await press(0);await press(0)
+  await see('Offer')
+  await press(0);await see('Pick a name')
+  await press(0);await press(4)
+  await see('Pip lives')
+  await press(0);await press(0);await see('Pick a snack')
+  await press(0);await press(1);await press(0)
+  await page.reload();await see('Choose your flower');await press(0)
+  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
+  assert.equal(data.pets[0].name,'Pip')
+  assert.equal(data.bag[0],1)
+  assert.equal(data.goal,1)
+  assert.deepEqual(errors,[])
+  console.log('Controller trip, kitchen and save reload passed')
+ }finally{await browser.close()}
+}
+smoke()

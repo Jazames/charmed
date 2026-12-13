@@ -6,7 +6,7 @@ export const zones=['Bell Town','Clover Fields','Ripple River','Fern Forest','Su
 export const goods=[
 '🍓 Berry','🧶 Yarn','🌾 Wheat','🌸 Petals',
 '🥛 Milk','🧵 Thread','🥕 Carrot','🌻 Sunflower',
-'🍯 Honey','🌿 Flax','🍏 Apple','🪻 Lavender',
+'🍯 Honey','🌿 Flax','🍏 Apple','💐 Lavender',
 '🥭 Mango','🪶 Feather','🍌 Banana','🍊 Tangerine',
 '🌵 Pear','🧣 Cotton','🌽 Corn','💎 Crystal',
 '🫐 Blueberry','☁️ Fleece','🧊 Ice','❄️ Snowflake',
@@ -16,12 +16,12 @@ export const goods=[
 '🍒 Cherry','🌟 Starlight','🍋 Lemon','🌈 Rainbow']
 export const foods=['🥪 PB and J','🥞 Berry pancakes','🍞 Berry bread','🥣 Carrot soup','🧁 Milk muffin','🥧 Apple pie','🍯 Honey apple','🍹 Mango shake','🍌 Banana split','🌮 Corn taco','🍿 Popcorn','🍧 Snow cone','🧊 Berry ice','🍨 Coconut sundae','🍍 Fruit salad','🍙 Rice ball','🍲 Mushroom stew','🍰 Peach cake','🍪 Cookie','🍭 Cherry pop','🍋 Lemonade']
 const rows=[
-['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦‍⬛ Raven',-9,10,'343052'],['🐿️ Chipmunk',11,5,'df883e'],
+['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦 Raven',-9,10,'343052'],['🐿️ Chipmunk',11,5,'df883e'],
 ['🐇 Rabbit',-37,18,'f9eedb'],['🦬 Bison',-55,7,'854528'],['🐑 Sheep',-66,26,'fff6e4'],['🐄 Cow',-44,35,'fffbef'],
 ['🐸 Frog',28,15,'73ca41'],['🦆 Duck',40,29,'309870'],['🦦 Otter',28,-22,'a96236'],['🦫 Beaver',40,-45,'8f5235'],
 ['🦜 Parrot',-40,-34,'ec404b'],['🦉 Owl',-61,-22,'a16d50'],['🦊 Fox',-72,-46,'f97532'],['🦝 Raccoon',-46,-55,'8892a2'],
 ['🐪 Camel',61,0,'e3a960'],['🦊 Fennec',75,16,'f6ca88'],['🦎 Gecko',84,-10,'99d23a'],['🐢 Tortoise',57,-23,'8fb255'],
-['🐧 Penguin',-11,-78,'28385d'],['🐻‍❄️ Polar bear',12,-84,'fffffa'],['🦭 Seal',22,-65,'99b2c9'],['🐺 Arctic wolf',-25,-68,'cdd7ee'],
+['🐧 Penguin',-11,-78,'28385d'],['🐻 Polar bear',12,-84,'fffffa'],['🦭 Seal',22,-65,'99b2c9'],['🐺 Arctic wolf',-25,-68,'cdd7ee'],
 ['🐢 Sea turtle',56,56,'4dafa0'],['🦀 Crab',77,43,'ef5437'],['🦩 Flamingo',87,70,'ff87ab'],['🦜 Macaw',61,82,'267ece'],
 ['🦢 Swan',54,-61,'fffbee'],['🐸 Tree frog',72,-43,'8ae649'],['🐊 Crocodile',85,-78,'49ad78'],['🦆 Mallard',61,-87,'367957'],
 ['🦌 Deer',-48,61,'cc8450'],['🦔 Hedgehog',-72,53,'985530'],['🐼 Panda',-85,79,'fff5de'],['🐈 Kitten',-56,86,'f39a47'],
@@ -34,10 +34,12 @@ export function fresh(){
 }
 /// <summary>Return the favorite shade for this household.</summary>
 export function favorite(s,a){return a.tier?a.tier:s.start}
+// Pantry staples such as sugar and salt are always available.
+const meals=[[],[0,2],[0,2],[4,6],[4,2],[10,2],[8,10],[12,4],[14,4],[16,18],[18],[20,22],[20,22],[24,22],[26,14],[30],[28,30],[32,2,4],[34,2],[36,8],[38,8]]
 /// <summary>Resolve material identifiers for a food or color.</summary>
 export function needs(type,i){
  if(!i)return []
- if(type==='food'){let k=4*Math.floor((i-1)/2);return i%2?[k,k+2]:[k+2]}
+ if(type==='food')return meals[i]
  let k=(i-1)*4
  return i===11?[37,39,35]:[k+1,k+3]
 }

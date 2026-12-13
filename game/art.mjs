@@ -47,6 +47,11 @@ export function pet(parent,a,rare=false){
   part(head,id===7?pink:white,0,-.18,.46,.28,.17,.16)
   part(head,ink,0,-.1,.61,.09,.055,.05)
  }else part(head,ink,0,-.14,.529,.12,.023,.024)
+ if(id===3)for(let j=-1;j<=1;j++)part(head,'#713922',j*.115,.42,.295,.034,.11,.08)
+ if(id===1)part(g,'#40a995',0,.77,.34,.39,.09,.16)
+ if(id===9||id===31)part(head,'#f1b03c',0,-.11,.61,.255,.076,.225)
+ if(id===22)for(let j of [-1,1])part(g,c,j*.31,.21,-.69,.22,.1,.42)
+ if(id===27||id===12)for(let j of [-1,1])part(g,id===27?gold:'#3584dc',j*.55,.48,-.21,.116,.21,.42)
  if(id===39)part(head,gold,0,.62,.26,.14,.37,.14,'cone')
  if(has(/Squirrel|Chipmunk|Fox|Fennec|Raccoon|Kitten|Puppy/)){
   part(g,c,.48,.79,-.63,.34,.69,.32,'ball',-.47)
@@ -86,7 +91,15 @@ export function rider(parent,s,bike){
   arm.rotation.x=bike?-1.12:0;arm.rotation.z=sign*.15
   part(arm,c,0,-.17,0,.117,.235,.124);part(arm,skin,0,-.4,0,.105)
  }
- part(g,'#b34a53',0,1.57,.478,.067,.028,.02)
+ for(let j=-2;j<=2;j++)part(g,'#a2394c',j*.029,1.575+j*j*.007,.477,.018)
+ if(f===5){
+  tube(g,'#ffe2a0',0,.995,0,.354,.043,.266)
+  for(let j=0;j<14;j++)part(g,'#fff5d5',.596*Math.sin(j*.449),.36,.412*Math.cos(j*.449),.085,.054,.074)
+  for(let j=-1;j<=1;j++)part(g,gold,j*.134,2.32,.08,.092,j?.14:.19,.09,'cone')
+ }
+ if(f===4)tube(g,white,0,.99,0,.352,.15,.265)
+ if(f===3)for(let j of [-1,1])tube(g,c,j*.167,.66,0,.175,.16,.21)
+ if(f===6)for(let j=0;j<3;j++)part(g,gold,0,.9+j*.09,.252,.025)
  for(let i=-1;i<=1;i++)part(g,i?c:gold,.34+i*.105,2.13,.373,.09,i?.137:.07,.07,'ball',i*.52)
  if(bike){
   for(let sign of [-1,1]){

@@ -136,8 +136,11 @@ export function draw(s,p,menu,target,progress,dt){
   m.scale.setScalar(scale)
   m.rotation.y=Math.atan2(p.x-a.x,p.z-a.z)
   let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
-  m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*(a.id===5?6:12)))*.19*(r>0&&r<1?1:0),a.z+(p.z-a.z)*k)
-  m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105
+  let walking=r>0&&r<1,pace=[5,7,16,20].includes(a.id)?5:11
+  let hop=[4,8,29,38].includes(a.id)?.47:.16
+  m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*pace))*hop*(walking?1:0),a.z+(p.z-a.z)*k)
+  m.rotation.z=walking?Math.sin(t*pace)*.095:0
+  m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105+(target===e&&r<.18?.22:0)
   if(!menu&&dist<23&&(!target||target===e)){
    label(b,m.position.x,scale*2.5+.35,m.position.z)
    let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])

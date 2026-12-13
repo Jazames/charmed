@@ -29,6 +29,7 @@ function note(hz,len=.24,delay=0,volume=.06,glide=false){
  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.024);g.gain.exponentialRampToValueAtTime(.0001,at+len)
  o.connect(g).connect(audio.destination);o.start(at);o.stop(at+len)
 }
+/// <summary>Play a short sequence when sound effects are enabled.</summary>
 function sound(...notes){if(s.sound)notes.forEach((n,i)=>note(n,.38,i*.115))}
 /// <summary>Read the current hint or focused card using the system English voice.</summary>
 function speak(text){
@@ -38,6 +39,7 @@ function speak(text){
  let msg=new SpeechSynthesisUtterance(text.replace(/[^a-zA-Z0-9 ,.!?'-]/g,' '))
  msg.lang='en-US';msg.rate=.91;speechSynthesis.speak(msg)
 }
+/// <summary>Display and narrate a temporary hint.</summary>
 function toast(text,voice=text){
  $('notice').hidden=false;$('notice').innerHTML=text;clearTimeout(noticeTimer)
  noticeTimer=setTimeout(()=>$('notice').hidden=true,3300);speak(voice)
@@ -45,6 +47,7 @@ function toast(text,voice=text){
 /// <summary>Represent a pictured menu action with its narration and handler.</summary>
 function card(pic,name,fn,cls='',voice=name){return {pic,name,fn,cls,voice}}
 const closeCard=fn=>card('↩️','Back',fn)
+/// <summary>Move the menu highlight and read the selected card.</summary>
 function select(i,read=true){
  let nodes=document.querySelectorAll('.grid button')
  if(!nodes.length)return
@@ -60,14 +63,16 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0){
  document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
  preview(s,q,id==='arrival');select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
+/// <summary>Activate one menu card.</summary>
 function choose(i){sound(660);buttons[i]?.fn()}
+/// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
  menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
  rebuild(s,p);navigate();save()
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
- save();slot=-1;p=initial();s=R.fresh();rebuild(s,p)
+ save();returning=false;slot=-1;p=initial();s=R.fresh();rebuild(s,p)
  let list=['🌷','🌻','🌸'].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
   let d=data?JSON.parse(data):null
@@ -80,6 +85,7 @@ function slots(){
  list.push(card('📂','Import a backup',()=>$('importer').click(),'wide'))
  show('slots','Choose your flower','Pick a flower for your adventure.',list)
 }
+/// <summary>Edit the appearance and pack a starter sandwich.</summary>
 function create(idx=0){
  const cycle=(prop,n,i)=>()=>{s[prop]=(s[prop]+1)%n;create(i)}
  show('create','Your little rider','Choose your look. Take a sandwich when you are ready.',[
@@ -90,10 +96,17 @@ function create(idx=0){
   go();sound(523,659,784);hint()
  },'main'),closeCard(slots)],slots,null,idx)
 }
-const goal=()=>s.guest||s.goal===-1?home:s.goal===-2?shop:animals[s.goal]
+let returning=false
+const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:animals[s.goal]
+/// <summary>Refresh the route from the current location.</summary>
 function navigate(){path=route(p,goal());pathDots(path)}
-function track(id){s.goal=id;go();hint()}
+/// <summary>Ride home while keeping the selected animal.</summary>
+function returnHome(){returning=true;ride()}
+/// <summary>Select a book destination and show its requirements.</summary>
+function track(id){returning=false;s.goal=id;go();hint()}
+/// <summary>Identify empty supply shelves.</summary>
 function missing(list){return list.filter(i=>!s.stock[i])}
+/// <summary>Show picture counts for required supplies.</summary>
 function ingredients(list){return list.map(i=>icon(goods[i])+' ×'+s.stock[i]).join(' ')||'🌱'}
 /// <summary>Point to the earliest missing friend or a castle station.</summary>
 function hint(){
@@ -109,59 +122,68 @@ function hint(){
  }
  toast('🧚 '+icon(a.label)+' '+dot(c)+' '+icon(foods[a.food]),'Follow the gold trail to the '+word(a.label)+'. Press A nearby. Left bumper rides for you.')
 }
+/// <summary>Browse four species at a time by habitat.</summary>
 function book(n=0){
  page=(n+10)%10
  let list=animals.slice(page*4,page*4+4).map(a=>{
   let count=s.pets.filter(q=>q.id===a.id).length
   return card(icon(a.label)+' '+dot(favorite(s,a))+' '+icon(foods[a.food]),word(a.label)+(count?' ♥ '+count:'')+'<small>'+icon(goods[a.id])+' '+word(goods[a.id])+'</small>',()=>track(a.id),'',word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'. Gives '+word(goods[a.id]))
  })
- list.push(card('◀','Previous',()=>book(page-1)),card('▶','Next',()=>book(page+1)),card('🏰','Home',()=>track(-1)),card('🛍️','Shop',()=>track(-2)),closeCard(go))
+ list.push(card('◀','Previous',()=>book(page-1)),card('▶','Next',()=>book(page+1)),card('🏰','Home',()=>{go();returnHome()}),card('🛍️','Shop',()=>track(-2)),closeCard(go))
  show('book','📖 '+R.zones[page]+' · '+(page+1)+'/10','Choose a friend to light the trail.',list,go)
 }
 /// <summary>Stop, dismount, whistle and present the automatic matching snack.</summary>
+/// <summary>Prefer the selected animal among nearby candidates.</summary>
 function nearest(){
  return entries.filter(e=>distance(p,e.a)<7.8).sort((a,b)=>(b.a.id===s.goal)-(a.a.id===s.goal)||distance(p,a.a)-distance(p,b.a))[0]
 }
+/// <summary>Resolve the primary action from the current surroundings.</summary>
 function context(){
  if(distance(p,home)<6)return ['🏰 Castle',castle]
- if(s.guest)return ['🏰 Home',ride]
+ if(s.guest||returning)return ['🏰 Home',ride]
  if(distance(p,shop)<4.8&&(!nearest()||s.goal===-2))return ['🛍️ Shop',market]
  if(target)return progress<1?['🎵 …',()=>{}]:[icon(foods[target.a.food])+' Offer',feed]
  if(nearest())return p.bike?['👟 Hop off',mount]:['🎵 Whistle',whistle]
  return ['🧚 Guide',ride]
 }
+/// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
+/// <summary>Switch between walking and riding.</summary>
 function mount(){
  auto=false;target=null;progress=0;p.bike=!p.bike;rebuild(s,p);sound(784,988)
  if(!p.bike&&nearest()){let a=nearest().a;p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77;speak('Press A to whistle.')}
 }
+/// <summary>Face the chosen animal and begin its approach.</summary>
 function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
  p.yaw=p.face-Math.PI+1.15;target.time=0
  if(s.sound){note(880,.4,0,.07,true);note(1020,.32,.36,.05,true)}
 }
+/// <summary>Offer a snack or explain missing requirements.</summary>
 function feed(){
- let a=target.a,c=favorite(s,a)
+ let a=target.a,c=favorite(s,a);s.goal=a.id
  if(!R.offer(s,a)){
   show('oops',a.label,'I like '+shades[c]+' and '+word(foods[a.food])+'.',[
-   card(dot(c)+' '+icon(foods[a.food]),'🏰 Go home',()=>{track(-1);ride()},'main'),card('📖','Book',()=>book(a.tier)),closeCard(go)],go,a)
+   card(dot(c)+' '+icon(foods[a.food]),'🏰 Go home',()=>{go();returnHome()},'main'),card('📖','Book',()=>book(a.tier)),closeCard(go)],go,a)
   return
  }
  sound(523,659,784,1047);save();naming()
 }
 const names=['Pip','Maple','Daisy','Bean','Lulu','Peach','Poppy','Coco','Mochi','Sunny','Fig','Pickle']
+/// <summary>Present four spoken pet names.</summary>
 function naming(){
  let a=animals[s.guest.id]
  show('name','💕 '+word(a.label),'A new friend! Pick a name.',Array.from({length:4},(_,i)=>{
   let name=names[(a.id*3+i+s.pets.length)%names.length]
   return card(['🌼','🍎','🌙','⭐'][i],name,()=>{
-   s.guest.name=name;go();toast('💕 '+name+' 🚲 🏰','Take '+name+' home to the castle.')
+   s.guest.name=name;p.bike=true;go();toast('💕 '+name+' 🚲 🏰','Take '+name+' home to the castle.')
   })
  }),null,s.guest)
 }
 /// <summary>Celebrate first production before showing newly unlocked recipes.</summary>
 function castle(){
+ returning=false
  if(s.guest){
   let q=s.guest,unlocks=R.deliver(s)
   save();sound(523,659,784,1047)
@@ -170,11 +192,15 @@ function castle(){
   return
  }
  let count=new Set(s.pets.map(q=>q.id)).size
- show('castle',count===40?'👑 Friendship champion!':'🏰 Home sweet home','Choose a room or take your bike.',[
- card('🚲','Ride out',()=>{p=initial();go();hint()},'main'),card('🍳','Kitchen',()=>kitchen()),card('🧵','Sewing',()=>sewing()),
+ let next=animals[s.goal],snack=next?.food??0,dye=next?favorite(s,next):s.color
+ let needSnack=next&&!s.bag[snack],needColor=dye!==s.color
+ let tip=needSnack?'Pack '+word(foods[snack])+' in the kitchen.':needColor?'Choose '+shades[dye]+' in sewing.':'Choose a room or take your bike.'
+ show('castle',count===40?'👑 Friendship champion!':'🏰 Home sweet home',tip,[
+ card('🚲','Ride out',()=>{p=initial();go();hint()},'main'),card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>kitchen(snack-snack%6,snack%6)),card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>sewing()),
  card('👗','Closet',()=>closet()),card('💰 '+s.coins,'Sell',()=>sell()),card('🌷','Decorate',()=>decor()),
- card('📖','Book',()=>book()),card('🐾 '+s.pets.length,'Friends',()=>friends()),card('🌱','Garden',()=>{s.bag[0]++;save();toast('🥪 +1','A fresh sandwich!')})],go)
+ card('📖','Book',()=>book()),card('🐾 '+s.pets.length,'Friends',()=>friends()),card('🌱','Garden',()=>{s.bag[0]++;save();toast('🥪 +1','A fresh sandwich!')})],go,null,needSnack?1:needColor?2:0)
 }
+/// <summary>Browse castle residents and replay their arrival.</summary>
 function friends(n=0){
  let list=s.pets.slice(n,n+6).map(q=>card(icon(animals[q.id].label)+(q.rare?'✨':''),q.name+' '+icon(goods[q.id]),()=>{
   preview(s,q,true);speak(q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id]))
@@ -183,12 +209,14 @@ function friends(n=0){
  if(s.pets.length>n+6)list.push(card('▶','Next',()=>friends(n+6)))
  show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(castle)],castle)
 }
+/// <summary>Explain how to get a missing material.</summary>
 function unavailable(list){
  let i=missing(list)[0]
  if(i==null)return
  if(!known(s,[i]))toast(icon(animals[i].label)+' → '+icon(goods[i]),'Find the '+word(animals[i].label)+' for '+word(goods[i]))
  else toast('⏳ '+icon(goods[i]),'Your friend will make more while you ride. Or visit the shop.')
 }
+/// <summary>Cook one snack from shared supplies.</summary>
 function kitchen(n=0,idx=0){
  let list=foods.slice(n,n+6).map((f,j)=>{
   let i=n+j,req=needs('food',i)
@@ -201,12 +229,14 @@ function kitchen(n=0,idx=0){
  if(n+6<foods.length)list.push(card('▶','Next',()=>kitchen(n+6)))
  show('kitchen','🍳 Kitchen','Pick a snack to pack it.',[...list,closeCard(castle)],castle,null,idx)
 }
+/// <summary>Choose a dye for the wardrobe preview.</summary>
 function sewing(){
  show('sew','🧵 Sewing room','Choose a color to try on.',[...shades.map((c,i)=>{
   let req=needs('cloth',i)
   return card(dot(i),c+'<small>'+ingredients(req)+'</small>',()=>{choice=i;fitting(s.style)},ready(s,req)?'':'lock',c)
- }),closeCard(castle)],castle)
+ }),closeCard(castle)],castle,null,animals[s.goal]?favorite(s,animals[s.goal]):s.color)
 }
+/// <summary>Try on a garment before spending any materials.</summary>
 function fitting(i){
  style=i
  let owned=s.closet.includes(choice*10+i),list=needs('cloth',choice)
@@ -218,6 +248,7 @@ function fitting(i){
  },'',owned?'Wear':'Sew and wear'),closeCard(sewing)],sewing,null,i)
  preview({...s,color:choice,style:i})
 }
+/// <summary>Equip a previously sewn outfit.</summary>
 function closet(n=0){
  let list=s.closet.slice(n,n+9).map(k=>card(dot(Math.floor(k/10))+' '+R.styleIcons[k%10],styles[k%10],()=>{
   R.make(s,'cloth',Math.floor(k/10),k%10);save();castle()
@@ -226,6 +257,7 @@ function closet(n=0){
  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
  show('closet','👗 Closet','Choose clothes to wear.',[...list,closeCard(castle)],castle)
 }
+/// <summary>Purchase a permanent courtyard decoration.</summary>
 function decor(){
  show('decor','🌷 Royal garden · 💰 '+s.coins,'Decorate the castle with colorful sculptures.',[...shades.map((c,i)=>card(dot(i),s.decor.includes(i)?'✅':'💰 4',()=>{
   if(s.coins<4||s.decor.includes(i))return
@@ -249,8 +281,11 @@ function trade(buy,n=0){
  if(buy)list.push(card('🥪','Sandwich · 💰 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market()}}))
  show('trade',(buy?'🛍️ Shop':'💰 Sell')+' · 💰 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
 }
+/// <summary>Open the castle sell counter.</summary>
 function sell(){trade(false)}
+/// <summary>Open the town shop.</summary>
 function market(){trade(true)}
+/// <summary>Control audio and assistance or export a save.</summary>
 function settings(idx=0){
  let list=['music','sound','voice','assist'].map((k,i)=>card(['🎶','🔔','🗣️','🧚'][i]+(s[k]?' ✅':' ❌'),['Music','Sounds','Voice','Steering'][i],()=>{
   s[k]=!s[k];window.speechSynthesis?.cancel();settings(i)
@@ -259,7 +294,7 @@ function settings(idx=0){
  card('💾','Export',()=>{
   save();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(key(slot))],{type:'application/json'}))
   a.download='Charmed-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
- }),card('🌷','Riders',slots),card('🏰','Home',()=>{track(-1);ride()}),closeCard(go))
+ }),card('🌷','Riders',slots),card('🏰','Home',()=>{go();returnHome()}),closeCard(go))
  show('settings','⚙️ Settings','Move with arrows. A or Space chooses. B or Escape goes back.',list,go,null,idx)
 }
 $('importer').onchange=async e=>{
@@ -284,7 +319,9 @@ function ride(){
  if(!p.bike)mount()
  navigate();auto=true
 }
+/// <summary>Open the habitat of the current goal.</summary>
 function openBook(){book(animals[s.goal]?.tier||0)}
+/// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
  if(menu){
   if(code==='a')choose(focus)
@@ -326,6 +363,7 @@ function poll(t){
  prev=b
 }
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
+/// <summary>Interpolate along the shorter arc.</summary>
 function approachAngle(x,y,k){return x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k}
 /// <summary>Move relative to camera, slide along banks, and accept manual steering at any time.</summary>
 function move(dt){
