@@ -87,6 +87,15 @@ export function pet(parent,a,rare=false){
  if(rare)for(let i=-1;i<=1;i++)part(head,gold,i*.18,.63,.1,.12,.17,.12,'cone')
  return g
 }
+const shared=new Set(Object.values(geo))
+/// <summary>Release per-outfit GPU buffers while keeping the shared meshes and palette.</summary>
+export function release(g){
+ g.traverse(m=>{
+  if(!m.isMesh||shared.has(m.geometry))return
+  m.geometry.dispose();m.material.dispose()
+ })
+ g.clear()
+}
 const up=new T.Vector3(0,1,0),vec=new T.Vector3(),tau=2*Math.PI
 /// <summary>Orient a bone or frame member between two joints.</summary>
 function span(m,a,b){
@@ -133,7 +142,7 @@ function silk(){
  return embroidery
 }
 /// <summary>Anchor fabric at the shoulders and lift the free edge with air speed.</summary>
-function mantle(g,c,bike){
+function mantle(g,c,bike,guest){
  let geo=new T.PlaneGeometry(1,1,16,20),v=geo.attributes.position
  let mat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.49,map:silk()})
  mat.onBeforeCompile=shader=>{
@@ -150,6 +159,7 @@ function mantle(g,c,bike){
    let x=u*(.185+.247*k)+tail*((bike?.59:0)+Math.sin(t*2.7)*.08+(p.lean||0)*.75)
    let y=1.47-k*(bike?.42:.98)+tail*(lift*.39+.05*u*u+wave)
    let z=-.112-k*(bike?.87+lift*.43:.41)+k*.04*Math.cos(11*u)+tail*(wave-.07*(1-u*u))
+   if(guest&&bike){x+=.84*k-.27*u*k;z+=k*(.58+.26*lift)}
    v.setXYZ(i,x,y,z)
   }
   v.needsUpdate=true;geo.computeVertexNormals()
@@ -241,7 +251,7 @@ export function rider(parent,s,bike){
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
   rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.064,.065,.064)
   let pants=[1,7].includes(f)?denim:c
-  let thigh=tube(root,dress?white:pants,0,0,0,f===2?.12:.084,1,.094)
+  let thigh=tube(root,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
   let calf=tube(root,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
   let shoe=group(root)
   part(shoe,c,0,0,.044,.078,.061,.139)
@@ -260,7 +270,7 @@ export function rider(parent,s,bike){
   part(crown,i%2?'#1f96bd':'#db2877',1.13*x,.013,z*1.13,.027,.038,.026)
  }
  let bikeParts=bike?bicycle(root):null
- let flutter=mantle(g,c,bike)
+ let flutter=mantle(g,c,bike,s.guest)
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
  function animate(t,p){
   flutter(t,p)

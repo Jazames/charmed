@@ -1,13 +1,13 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
-import {road} from './paths.mjs'
+import {road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
-export const home={x:0,z:46},shop={x:14,z:17}
-export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x,z}))]
-const blocks=[],bridges=[-72,-32,5,34,72]
+export const home={x:0,z:184},shop={x:56,z:68}
+export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x:x*4,z:z*4}))]
+const blocks=[]
 /// <summary>Keep travelers on land and out of solid scenery.</summary>
 export function clear(x,z){
- return Math.abs(x)<96&&Math.abs(z)<96&&(Math.abs(x-34)>4.6||bridges.some(b=>Math.abs(z-b)<3))&&!blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
+ return Math.abs(x)<384&&Math.abs(z)<384&&(Math.abs(x-river)>9.4||bridges.some(b=>Math.abs(z-b)<3))&&!blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
 }
 /// <summary>Slide along a shoreline or building when one axis is blocked.</summary>
 export function advance(p,dx,dz){
@@ -18,7 +18,7 @@ export function advance(p,dx,dz){
 }
 /// <summary>Find a walkable route in two-meter cells for the fairy compass.</summary>
 export function route(from,to){
- const key=(x,z)=>(x+100)*201+z+100
+ const key=(x,z)=>(x+400)*801+z+400
  let heap=[],best=new Map()
  const push=node=>{
   let i=heap.length
@@ -57,11 +57,11 @@ export function route(from,to){
    let x=p.x+dx,z=p.z+dz,k=key(x,z)
    if(!clear(x,z)||!clear(x-dx/2,z-dz/2))continue
    let laneDistance=road(x,z)
-   let surfaceCost=1+Math.min(1.24,.18*laneDistance+.54*Math.max(0,laneDistance-1.42))
+   let surfaceCost=1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
    let cost=p.cost+Math.hypot(dx,dz)*surfaceCost+(p.prev&&(p.dx!==dx||p.dz!==dz)?.44:0)
    if(cost>=(best.get(k)??Infinity))continue
    best.set(k,cost)
-   push({x,z,dx,dz,prev:p,cost,score:cost+Math.hypot(x-to.x,z-to.z)})
+   push({x,z,dx,dz,prev:p,cost,score:cost+1.18*Math.hypot(x-to.x,z-to.z)})
   }
  }
  return []
@@ -108,11 +108,11 @@ export function valley(scene){
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}
  for(let z of bridges){
-  for(let i=-12;i<=12;i++)box(g,i%3?'#b58359':'#a77850',34+i*.52,.05,z,.254,.09,3.5).userData.tile=3
+  for(let i=-20;i<=20;i++)box(g,i%3?'#b58359':'#a77850',river+i*.52,.05,z,.254,.09,3.5).userData.tile=3
   for(let s of [-1,1]){
-   box(g,wood,34,.84,z+s*3.5,6,.072,.07)
-   box(g,wood,34,.39,z+s*3.5,6,.054,.05)
-   for(let x=28;x<=40;x+=2){tube(g,wood,x,.48,z+s*3.5,.108,.57,.108);part(g,gold,x,1.07,z+s*3.5,.12)}
+   box(g,wood,river,.84,z+s*3.5,10,.072,.07)
+   box(g,wood,river,.39,z+s*3.5,10,.054,.05)
+   for(let x=126;x<=146;x+=2){tube(g,wood,x,.48,z+s*3.5,.108,.57,.108);part(g,gold,x,1.07,z+s*3.5,.12)}
   }
  }
  /// <summary>Frame a lancet window with mullions and a stone sill.</summary>
@@ -161,8 +161,8 @@ export function valley(scene){
   part(g,gold,0,3.4,z-.88,.94,.94,.08,'ring')
   for(let s of [-1,1])part(g,gold,s*.35,2.55,z-.98,.15)
  }
- palace(55);palace(-91)
- blocks.push([0,62,10],[-9,60,8],[9,60,8],[0,-88,8],[-9,-91,4],[9,-91,4])
+ palace(194);palace(-375)
+ blocks.push([0,201,10],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
  function house(x,z,c,market=false){
   blocks.push([x,z,5.6])
   stone(x,2.51,z,3.65,2.51,3.34)
@@ -191,10 +191,11 @@ export function valley(scene){
   stone(x+2,6.98,z+.77,.36,1.42,.36)
   box(g,wood,x+2,8.48,z+.77,.48,.14,.5)
  }
- house(16,10,'#f57259',true);house(-16,18,'#acd1e4');house(-11,-4,'#ffb285');house(11,-6,'#d3b5ec');house(20,27,'#c9ecdc');house(-21,30,'#ff9671')
- for(let z of [31,36,41,50])for(let side of [-1,1]){
+ house(57,60,'#f57259',true);house(-59,65,'#acd1e4');house(-46,-17,'#ffb285');house(41,-25,'#d3b5ec');house(77,109,'#c9ecdc');house(-79,112,'#ff9671')
+ for(let [x,z] of [[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])house(x,z,['#ffc4a1','#acc3ef','#ddbac9'][Math.abs(x)%3])
+ for(let z of [108,122,139,154,169,181,189])for(let side of [-1,1]){
   let first=g.children.length
-  let x=z>40?side*6.3:3.6*Math.sin((z-45)*.123)+1.55*Math.sin((z-45)*.29)+side*3.92
+  let x=z>177?side*8.1:lane(z)+side*4.32
   tube(g,ink,x,1.67,z,.071,1.67,.071);tube(g,ink,x,.28,z,.19,.28,.19)
   for(let y of [.56,2.72,3.16])tube(g,gold,x,y,z,.127,.061,.127)
   part(g,'#ffdf94',x,3.51,z,.224,.351,.224)
@@ -209,10 +210,10 @@ export function valley(scene){
   for(let m of g.children.slice(first))m.userData.post=[x,z]
  }
  let sails=[]
- for(let [x,z] of [[-30,12],[23,-35],[-75,38]]){
-  let base=part(g,ivory,x,4.2,z,3.24,6.6,3.24,'skirt');base.userData.tile=1
-  slate(x,12,z,2.48,1.8,2.48)
-  let rotor=new T.Group();scene.add(rotor);rotor.position.set(x,9,z+2.8);sails.push(rotor)
+ for(let [x,z] of [[-120,48],[92,-140],[-300,152],[-32,127]]){
+  let baseY=height(x,z),base=part(g,ivory,x,4.2+baseY,z,3.24,6.6,3.24,'skirt');base.userData.tile=1
+  slate(x,12+baseY,z,2.48,1.8,2.48)
+  let rotor=new T.Group();scene.add(rotor);rotor.position.set(x,9+baseY,z+2.8);sails.push(rotor)
   for(let i=0;i<4;i++){
    let arm=new T.Group();rotor.add(arm);arm.rotation.z=i*Math.PI/2
    box(arm,wood,0,3.61,0,.11,3.74,.09)

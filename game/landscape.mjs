@@ -15,14 +15,14 @@ export function landscape(scene){
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  let skyMap=texture('sky.png')
  skyMap.wrapS=T.MirroredRepeatWrapping;skyMap.repeat.x=2
- const sky=new T.Mesh(new T.CylinderGeometry(170,170,217,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
+ const sky=new T.Mesh(new T.CylinderGeometry(245,245,314,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
  sky.renderOrder=-10;sky.rotation.y=.61;scene.add(sky)
- let ground=new T.PlaneGeometry(250,250,206,206).rotateX(-Math.PI/2)
+ let ground=new T.PlaneGeometry(1000,1000,400,400).rotateX(-Math.PI/2)
  let vertices=ground.attributes.position,attrs=[]
  for(let i=0;i<vertices.count;i++){
   let x=vertices.getX(i),z=vertices.getZ(i)
   vertices.setY(i,height(x,z))
-  attrs.push(road(x,z),clamp((-z-50)/12)*clamp((36-abs(x))/9),clamp((x-44)/11)*clamp((z+37)/12))
+  attrs.push(0,clamp((-z-200)/48)*clamp((144-abs(x))/36),clamp((x-176)/44)*clamp((z+148)/48))
  }
  ground.setAttribute('field',new T.Float32BufferAttribute(attrs,3));ground.computeVertexNormals()
  let paving=texture('paving.png'),atlas=texture('land.png'),ao=document.createElement('canvas')
@@ -30,7 +30,7 @@ export function landscape(scene){
  let pen=ao.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,1024,1024)
  /// <summary>Bake soft contact and directional shadows once.</summary>
  function shade(x,z,w,h,strength){
-  pen.save();pen.translate(512+x*4.096,512+z*4.096);pen.scale(w*4.096,h*4.096)
+  pen.save();pen.translate(512+x*1.024,512+z*1.024);pen.scale(w*1.024,h*1.024)
   let gr=pen.createRadialGradient(0,0,0,0,0,1)
   gr.addColorStop(0,'rgba(5,20,48,'+strength+')');gr.addColorStop(.64,'rgba(10,26,49,'+strength*.66+')');gr.addColorStop(1,'rgba(12,28,55,0)')
   pen.fillStyle=gr;pen.fillRect(-1,-1,2,2);pen.restore()
@@ -45,29 +45,38 @@ export function landscape(scene){
    vec2 tileUV=.008+.482*abs(fract(uv)*2.-1.);
    vec3 green=texture2D(paint,tileUV+vec2(0.,.5)).rgb;
    vec3 sand=texture2D(paint,tileUV+.5).rgb;
-   float d=f.x+.14*sin(7.*pos.x+pos.z)+.13*sin(8.*pos.z)+.72*(green.g-.22);
+   float x=pos.x,z=pos.z;
+   float r=z-9.*sin((x-136.)*.032)*clamp((abs(x-136.)-12.)/21.,0.,1.);
+   float avenue=abs(x-7.*sin((z-180.)*.027)-3.*sin((z-180.)*.071));
+   float dist=min(avenue,min(abs(x+188.-13.*sin(z*.038)),abs(x-216.-10.*sin(z*.033))));
+   dist=min(dist,min(min(abs(r+288.),abs(r+128.)),min(abs(r-20.),min(abs(r-136.),abs(r-288.)))));
+   float district=max(abs(x)-76.,abs(z-40.)-65.);
+   dist=min(dist,max(district,min(abs(abs(x)-49.),min(abs(z-73.),abs(z+7.)))));
+   dist=min(dist,length(pos.xz-vec2(56.,68.))-4.);
+   dist=min(dist,max(abs(x)-4.,abs(z-191.)-7.));
+   float d=dist+.14*sin(7.*pos.x+pos.z)+.13*sin(8.*pos.z)+.72*(green.g-.22);
    vec3 grass=green*vec3(.79,1.,1.42)*(.90+.12*sin(pos.x*.6+pos.z*.32)+.1*cos(pos.z*.81));
    grass=mix(grass,vec3(.86,.91,1.)*(.8+.3*green.g),f.y);
    grass=mix(grass,sand*vec3(1.2,1.4,1.26),f.z*.89);
    float ruts=1.-.14*exp(-pow(abs(d-.97)*3.,2.));
    float verge=smoothstep(1.56,2.32,d);
    vec3 path=sand*vec3(1.,1.04,1.15)*ruts;
-   float town=max(abs(pos.x)-21.,abs(pos.z-10.)-18.);
-   float royal=max(abs(pos.x)-9.,abs(pos.z-42.)-14.);
-   vec2 court=pos.xz-vec2(0.,46.);
+   float town=max(abs(pos.x)-84.,abs(pos.z-40.)-72.);
+   float royal=max(abs(pos.x)-36.,abs(pos.z-163.)-51.);
+   vec2 court=pos.xz-vec2(0.,184.);
    float paved=1.-smoothstep(0.,.68,min(royal,town));
    vec2 slab=.008+.482*fract(pos.xz*.22);
    vec3 stones=texture2D(paving,slab+vec2(0.,.5)).rgb;
    vec3 brick=texture2D(paving,slab+.5).rgb;
    vec3 tiles=mix(stones,brick*1.22,1.-smoothstep(.0,.15,town));
-   float edge=mix(f.x,abs(pos.x-3.6*sin((pos.z-45.)*.123)-1.55*sin((pos.z-45.)*.29)),step(28.5,pos.z)*step(pos.z,42.)*step(abs(pos.x),7.));
-   float pavingEdge=1.-smoothstep(2.15,2.32,edge);
+   float edge=dist;
+   float pavingEdge=1.-smoothstep(2.3,2.43,edge);
    path=mix(path,tiles,paved);
-   if(edge>1.91&&paved>.5) path=stones*.78;
+   if(edge>2.12&&paved>.5) path=stones*.78;
    vec3 base=mix(path,grass,mix(verge,1.-pavingEdge,paved));
-   if(length(court)<5.8)base=stones;
-   if(length(court)<4.65)base=texture2D(paving,.25+court*.051).rgb;
-   diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.004,-.004)).rgb;
+   if(length(court)<7.4)base=stones;
+   if(length(court)<6.35)base=texture2D(paving,.25+court*.0375).rgb;
+   diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.001,-.001)).rgb;
   `)
  }
  let terrain=new T.Mesh(ground,mat);terrain.receiveShadow=true;scene.add(terrain)
@@ -80,25 +89,30 @@ export function landscape(scene){
   if(type<2){shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)}
   else if(h>.56)shade(x,z,.63*h,.37*h,.42)
  }
- for(let i=0;i<850;i++){
-  let x=rnd()*214-107,z=rnd()*214-107
-  if(abs(x-34)<6||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<15&&z>33&&z<76||abs(x)<23&&z>-10&&z<32||x>44&&z>-36)continue
-  plant(x,z,4+rnd()*6,z>47&&x<0||rnd()<.12?1:0)
+ for(let i=0;i<5200;i++){
+  let x=rnd()*766-383,z=rnd()*766-383
+  if(abs(x-136)<12||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<18&&z>171&&z<215||abs(x)<84&&z>-34&&z<115||x>172&&z>-144)continue
+  plant(x,z,6+rnd()*9,z>186&&x<0||rnd()<.085?1:0)
  }
- for(let [x,z] of [[-10,38],[8,32],[-10,25],[13,33],[-15,8],[6,-3],[12,47],[-13,49],[21,19],[-4,55]])plant(x,z,6+rnd()*3,z>24?1:0)
- for(let i=0;i<6200;i++){
-  let x=rnd()*193-96,z=rnd()*193-96,d=road(x,z)
-  if(Math.hypot(x,z-46)<6||d<2.55||abs(x-34)<5||z<-57&&abs(x)<30||x>45&&z>-32||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
-  let field=x<-25&&z>0&&z<45
+ for(let z=-32;z<184;z+=14){
+  for(let side of [-1,1]){
+   let x=lane(z)+side*(7+rnd()*3)
+   if(clear(x,z)&&road(x,z)>3.6&&!sites.some(a=>Math.hypot(x-a.x,z-a.z)<5))plant(x,z,6+rnd()*4,z>86||rnd()<.42?1:0)
+  }
+ }
+ for(let i=0;i<14500;i++){
+  let x=rnd()*768-384,z=rnd()*768-384,d=road(x,z)
+  if(d<2.7||abs(x-136)<10||z<-228&&abs(x)<120||x>180&&z>-128||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
+  let field=x<-100&&z>0&&z<180
   plant(x,z,(field?.75:.24)+rnd()*(field?.84:.48),field&&rnd()<.8?2:3)
  }
- for(let j=0;j<1200;j++){
-  let z=rnd()*35+12,dist=2.6+rnd()**2*7,x=lane(z)+(rnd()<.5?-1:1)*dist
-  if(Math.hypot(x,z-46)<6||Math.abs(x)<4.2&&z>26||road(x,z)<2.55||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2.4))continue
-  let tall=dist>3.65&&rnd()>.26&&z>26
-  plant(x,z,tall?.95+rnd()*.83:.22+rnd()*.43,tall?2:3)
+ for(let j=0;j<5200;j++){
+  let z=rnd()*224-42,dist=2.69+rnd()**2*8,x=lane(z)+(rnd()<.5?-1:1)*dist
+  if(road(x,z)<2.61||sites.some(a=>Math.hypot(x-a.x,z-a.z)<3.2))continue
+  let tall=dist>4&&rnd()>.33&&z>106&&z<172
+  plant(x,z,tall?.87+rnd()*.84:.22+rnd()*.45,tall?2:3)
  }
- for(let [x,z] of [[16,10],[-16,18],[-11,-4],[11,-6],[20,27],[-21,30],[0,56]])shade(x+1,z,8,6,.61)
+ for(let [x,z] of [[57,60],[-59,65],[-46,-17],[41,-25],[77,109],[-79,112],[0,194],[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])shade(x+1,z,8,6,.61)
  aoMap.needsUpdate=true
  let foliage=new T.MeshBasicMaterial({map:trees,alphaTest:.43,side:T.DoubleSide})
  foliage.onBeforeCompile=shader=>{
@@ -130,25 +144,25 @@ export function landscape(scene){
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
   scene.add(mesh);groups.push([mesh,plants[0].type<2?96:42])
  }
- let water=new T.Mesh(new T.PlaneGeometry(9.3,220).rotateX(-Math.PI/2),new T.ShaderMaterial({
+ let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},
   vertexShader:'varying vec3 p; void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
   fragmentShader:`uniform float t;uniform vec3 haze;varying vec3 p;
   void main(){
     float d=length(cameraPosition-p);
     float wave=sin(p.x*6.+t+sin(p.z*12.-t))+sin(p.z*23.+t*2.+sin(p.x*8.));
-    float edge=smoothstep(2.,4.6,abs(p.x-34.)+wave*.16);
+    float edge=smoothstep(5.,9.3,abs(p.x-136.)+wave*.16);
     vec3 c=mix(vec3(.018,.34,.39),vec3(.27,.71,.58),edge)+.052*wave;
     c+=smoothstep(1.7,2.,wave)*.52+pow(1.-abs(normalize(cameraPosition-p).y),5.)*vec3(.26,.29,.38);
     gl_FragColor=vec4(mix(c,haze,smoothstep(35.,106.,d)),1.);
     #include <colorspace_fragment>
   }`
  }))
- water.position.set(34,-.16,0);scene.add(water)
- return (camera,t,dusk)=>{
-  sky.position.copy(camera.position);sky.position.y+=43
+ water.position.set(136,-.16,0);scene.add(water)
+ return (camera,t,dusk,lite)=>{
+  sky.position.copy(camera.position);sky.position.y+=62
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
   water.material.uniforms.t.value=t
-  for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r
+  for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r*(lite?.58:1)
  }
 }

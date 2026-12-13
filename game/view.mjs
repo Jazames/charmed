@@ -1,16 +1,16 @@
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
-import {part,group,pet,rider,box,tube} from './art.mjs'
+import {part,group,pet,rider,box,tube,release} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {animals,icon,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
-const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,275),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
+const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,382),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
 const sky=new T.Color('#faeeda'),night=new T.Color('#898bdc')
-scene.background=sky.clone();scene.fog=new T.FogExp2(new T.Color('#c7dbea'),.0084)
+scene.background=sky.clone();scene.fog=new T.FogExp2(new T.Color('#c7dbea'),.0073)
 /// <summary>Use soft hemisphere fill and a single warm directional key.</summary>
 function light(g){
  let sun=new T.DirectionalLight('#fff0cf',2)
@@ -60,40 +60,56 @@ function shadow(g,r){
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
- actors.clear();yard.clear()
+ release(actors);yard.clear()
  hero=rider(actors,s,p.bike);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.77)
  passenger=null
  if(s.guest){
   passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
-  passenger.scale.setScalar(.43);passenger.position.set(0,p.bike?1.1:.1,-.82)
+  passenger.scale.setScalar(.37);passenger.rotation.y=Math.PI*.86;passenger.position.set(0,p.bike?1.1:.1,-.82)
  }
- for(let e of entries){e.toy?.removeFromParent();e.toy=null}
+ for(let e of entries){if(e.toy){release(e.toy);e.toy.removeFromParent();e.toy=null}}
  s.pets.slice(-20).forEach((q,i)=>{
   let m=pet(yard,animals[q.id],q.rare)
-  m.position.set((i%2?1:-1)*(4+i%4*1.4),0,43+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
+  m.position.set((i%2?1:-1)*(4+i%4*1.4),0,181+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
  })
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
-  tube(yard,'#fff2bb',x,.82,49, .42,.84,.42)
-  part(yard,colors[i],x,2.24,49,.86,.86,.86,['ball','rock','cone'][i%3])
-  part(yard,'#ffcf45',x,3.15,49,.19)
+  tube(yard,'#fff2bb',x,.82,187, .42,.84,.42)
+  part(yard,colors[i],x,2.24,187,.86,.86,.86,['ball','rock','cone'][i%3])
+  part(yard,'#ffcf45',x,3.15,187,.19)
  })
 }
 /// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
 export function preview(s,q=null,arrival=false){
- model.clear();showPet=null;start=performance.now()/1000
+ release(model);showPet=null;start=performance.now()/1000
  pose=arrival?1:0
- tube(model,'#d6898a',0,-.2,0,1.72,.14,1.34)
- tube(model,'#ffeea8',0,-.05,0,1.79,.09,1.39)
+ tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
+ tube(model,'#f5bd66',0,-.196,0,1.36,.024,1.08)
+ tube(model,'#ffce77',0,-.044,0,1.39,.025,1.11)
+ tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
+ for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
  if(q){
-  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(1.46)
+  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(arrival?1.13:1.4)
   if(arrival){
    let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
-   box(model,'#fff4d2',0,1.08,-.74,1.31,1.09,.59)
-   part(model,c,0,2.45,-.74,1.94,.72,1.38,'cone')
-   part(model,'#834f57',0,.98,-.13,.75,1,.04)
-   for(let j of [-1,1])part(model,c,j*1.16,.53,.04,.39)
+   box(model,'#fff1d8',0,.91,-.64,1.02,.91,.52)
+   for(let side of [-1,1]){
+    box(model,'#834d38',.94*side,.93,-.11,.061,.93,.07)
+    box(model,c,.59*side,2.13,-.64,.736,.087,.69).rotation.z=-side*.57
+    box(model,'#ce9856',.59*side,2.11,.041,.736,.061,.044).rotation.z=-side*.57
+    box(model,'#683749',.775*side,1.12,-.055,.116,.291,.066)
+    box(model,'#ffde86',.775*side,1.12,.026,.085,.22,.026)
+    for(let j=0;j<6;j++){
+     let x=side*(.86+j*.063)
+     part(model,'#438358',x,.188,.153,.141,.234,.161)
+     part(model,j%2?'#f692b3':'#ffe392',x,.38+Math.sin(j)*.079,.233,.087)
+    }
+   }
+   for(let j=0;j<10;j++)box(model,'#fff1d8',0,1.82+j*.066,-.49,.994-j*.096,.041,.391)
+   box(model,'#633749',0,.56,-.081,.53,.56,.038)
+   part(model,'#633749',0,1.08,-.08,.53,.53,.039)
+   part(model,'#e8ac53',0,2.08,-.05,.139,.139,.046,'ring')
   }
  }else rider(model,s,false).root.scale.setScalar(1.24)
 }
@@ -106,11 +122,16 @@ function label(b,x,y,z){
 /// <summary>Mark the chosen route with gold stepping stones.</summary>
 export function pathDots(path){
  trail.clear()
- path.forEach((p,i)=>{if(i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
+ path.forEach((p,i)=>{if(i<20&&i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
 export function draw(s,p,menu,target,progress,dt){
  let t=performance.now()/1000
+ if(!!s.lightMode===renderer.shadowMap.enabled){
+  renderer.shadowMap.enabled=!s.lightMode
+  quality=s.lightMode?.64:.92;resize()
+  scene.traverse(m=>{if(m.receiveShadow)m.material.needsUpdate=true})
+ }
  elapsed+=dt;frames++
  if(elapsed>1.6){
   if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
@@ -120,7 +141,7 @@ export function draw(s,p,menu,target,progress,dt){
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
  let y=surface(p.x,p.z)
- if(title){camera.position.set(-10,3,23);camera.lookAt(6,10,56)}
+ if(title){camera.position.set(-10,3,162);camera.lookAt(6,10,195)}
  else{
   let dir=p.yaw,dist=target?4.65:p.bike?5.85:5.35
   let offset=p.bike?1.23:0,x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
@@ -130,7 +151,7 @@ export function draw(s,p,menu,target,progress,dt){
  }
  camera.fov=54+Math.min(6,(p.speed||0)*.62);camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
- environment(camera,t,dusk);mills(t)
+ environment(camera,t,dusk,s.lightMode);mills(t)
  camera.updateMatrixWorld()
  fairy.visible=!menu&&s.assist&&!target
  let point=trail.children.find(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)>3&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<7)
@@ -146,12 +167,12 @@ export function draw(s,p,menu,target,progress,dt){
  hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
  hero.root.rotation.z=p.bike?p.lean||0:0
  hero.animate(t,p)
- if(passenger)passenger.position.y=(p.bike?1.18:.12)+Math.sin(t*4)*.05
+ if(passenger)passenger.position.y=(p.bike?.966:.09)+Math.sin(t*4)*.015
  bubbleRoot.hidden=!!menu
- if(!menu)label(market,shop.x,3,shop.z)
+ market.hidden=true;if(!menu&&Math.hypot(shop.x-p.x,shop.z-p.z)<58)label(market,shop.x,3,shop.z)
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(dist>28||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(dist>(s.lightMode?22:28)||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
    e.toy=pet(scene,a,s.rare?.includes(a.id));e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }

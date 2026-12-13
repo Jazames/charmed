@@ -1,4 +1,4 @@
-import {lane,road} from './paths.mjs'
+import {lane,road,offRoad,bridges} from './paths.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
@@ -7,7 +7,7 @@ import {home,shop,route,advance} from './world.mjs'
 const {animals,foods,colors,styles,goods,shades,icon,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
-const initial=()=>({x:0,z:45,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
+const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
 let audio,noticeTimer,lastSpeech='',nextNote=0,beat=0,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -50,7 +50,7 @@ function rolling(){
  }
  let v=menu||suspended||!s.sound||!p.bike?0:(p.speed||0)/10
  let now=audio.currentTime,onRoad=road(p.x,p.z)<2.32
- let cobbles=onRoad&&p.z>28&&p.z<52&&Math.abs(p.x)<9
+ let cobbles=onRoad&&p.z>112&&p.z<208&&Math.abs(p.x)<36
  wind.gain.setTargetAtTime(v*v*.117,now,.16)
  filter.frequency.setTargetAtTime((cobbles?172:onRoad?340:810)+v*170,now,.035)
  roll.gain.setTargetAtTime(v*(cobbles?.153+.054*Math.sin(p.steps*7):.078),now,.022)
@@ -109,7 +109,7 @@ function slots(){
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
-   if(d){s=d;p=d.position||initial();stop(p);if(s.guest&&!s.guest.name)naming();else go()}
+   if(d){s=d;p=d.position||initial();if(s.mapVersion!==2){p=initial();s.mapVersion=2}stop(p);if(s.guest&&!s.guest.name)naming();else go()}
    else{create()}
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
@@ -326,6 +326,7 @@ function settings(idx=0){
   save();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem(key(slot))],{type:'application/json'}))
   a.download='Charmed-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }),card('🌷','Riders',slots),card('🏰','Home',()=>{go();returnHome()}),closeCard(go))
+ list.push(card(s.lightMode?'🌿':'🌄',s.lightMode?'Light graphics':'Full graphics',()=>{s.lightMode=!s.lightMode;save();settings(9)}))
  show('settings','⚙️ Settings','Move with arrows. A or Space chooses. B or Escape goes back.',list,go,null,idx)
 }
 $('importer').onchange=async e=>{
@@ -428,7 +429,7 @@ function move(dt){
   }
   let dx=path[0].x-p.x,dz=path[0].z-p.z,len=Math.hypot(dx,dz)
   let ahead=path[1]||path[0]
-  p.speed=Math.min(9,(p.speed||0)+dt*6,Math.max(2,(distance(p,goal())-3)*2))
+  p.speed=Math.min(offRoad(p.x,p.z)?8.8:11.8,(p.speed||0)+dt*6,Math.max(2,(distance(p,goal())-3)*2))
   let d=Math.min(len,dt*p.speed),last=p.face
   p.face=turnTo(last,Math.atan2(dx+ahead.x-p.x,dz+ahead.z-p.z),1-Math.exp(-dt*8))
   p.lean+=(Math.max(-.32,Math.min(.32,(last-p.face)/dt*.16))-p.lean)*(1-Math.exp(-dt*5))
@@ -436,7 +437,7 @@ function move(dt){
   if(!advance(p,dx/len*d,dz/len*d))navigate()
   p.steps+=d/.4;p.cadence=(p.cadence||0)+d*1.36
  }else if(p.bike){
-  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),s.assist&&!!nearest()&&!s.guest,advance)
+  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),advance)
  }else{
   let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw),len=Math.hypot(dx,dz)
   p.moving=len>.01
@@ -456,21 +457,21 @@ function move(dt){
 const mapPaths=[]
 for(let i=0;i<3;i++){
  let path=''
- for(let z=-96;z<=96;z+=2)path+=(path?'L':'M')+[lane(z),-47+4*Math.sin(z*.15),54+3*Math.sin(z*.13)][i]+' '+z
+ for(let z=-384;z<=384;z+=3)path+=(path?'L':'M')+[lane(z),-188+13*Math.sin(z*.038),216+10*Math.sin(z*.033)][i]+' '+z
  mapPaths.push(path)
 }
-for(let b of [-72,-32,5,34,72]){
+for(let b of bridges){
  let path=''
- for(let x=-96;x<=96;x+=2)path+=(path?'L':'M')+x+' '+(b+3.2*Math.sin((x-34)*.12)*Math.max(0,Math.min(1,(Math.abs(x-34)-6)/10)))
+ for(let x=-384;x<=384;x+=3)path+=(path?'L':'M')+x+' '+(b+9*Math.sin((x-136)*.032)*Math.max(0,Math.min(1,(Math.abs(x-136)-12)/21)))
  mapPaths.push(path)
 }
-$('roads').setAttribute('d',mapPaths.join(' '))
+$('roads').setAttribute('d',mapPaths.join(' ')+' M-49 -24V104 M49 -24V104 M-76 73H76 M-76 -7H76')
 let hudAt=0,last=performance.now(),repath=0
 function hud(t){
  if(t<hudAt)return
  hudAt=t+95
  let a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
- $('valleyMap').setAttribute('transform','rotate('+p.yaw*180/Math.PI+') translate('+(-p.x)+' '+(-p.z)+')')
+ $('valleyMap').setAttribute('transform','scale(.43) rotate('+p.yaw*180/Math.PI+') translate('+(-p.x)+' '+(-p.z)+')')
  $('pointer').setAttribute('transform','rotate('+((Math.PI-p.face+p.yaw)*180/Math.PI)+')')
  $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
  $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))

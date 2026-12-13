@@ -27,10 +27,10 @@ const rows=[
 ['🦌 Deer',-48,61,'cc8450'],['🦔 Hedgehog',-72,53,'985530'],['🐼 Panda',-85,79,'fff5de'],['🐈 Kitten',-56,86,'f39a47'],
 ['🐴 Pony',-13,-29,'b97552'],['🐕 Puppy',10,-37,'cd7540'],['🐇 Moon bunny',-6,-49,'d4b7fb'],['🦄 Unicorn',20,-52,'fff6fc']]
 /// <summary>Every four friends supply the next two recipes and dye. Starter preferences match the first outfit.</summary>
-export const animals=rows.map(([label,x,z,tint],id)=>({id,label,x,z,tint:'#'+tint,tier:Math.floor(id/4),food:id<4?0:Math.floor(id/4)*2-1+id%2}))
+export const animals=rows.map(([label,x,z,tint],id)=>({id,label,x:x*4,z:z*4,tint:'#'+tint,tier:Math.floor(id/4),food:id<4?0:Math.floor(id/4)*2-1+id%2}))
 /// <summary>Create an independent household.</summary>
 export function fresh(){
- return {color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,voice:true,assist:true,sensitivity:1,time:0,goal:0}
+ return {mapVersion:2,color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,voice:true,assist:true,sensitivity:1,time:0,goal:0}
 }
 /// <summary>Return the favorite shade for this household.</summary>
 export function favorite(s,a){return a.tier?a.tier:s.start}

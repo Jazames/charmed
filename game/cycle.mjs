@@ -10,7 +10,7 @@ export function cycle(p,dt,steering,pedal,brake,slow,advance){
  let speed=p.speed||0
  if(brake>.02)p.cruise=false
  let effort=Math.max(pedal,p.cruise?.78:0)
- let limit=slow?4.6:9.6
+ let limit=slow?8.6:11.8
  p.pedaling=effort>0&&brake<.02
  if(brake>0)speed=Math.max(0,speed-dt*(2+12*brake))
  else if(effort>0)speed+=(limit*effort-speed)*ease(speed>limit?2.8:1.02)
