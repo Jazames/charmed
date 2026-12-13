@@ -65,7 +65,11 @@ export function rebuild(s,p){
  passenger=null
  if(s.guest){
   passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
-  passenger.scale.setScalar(.37);passenger.rotation.y=Math.PI*.86;passenger.position.set(0,p.bike?1.1:.1,-.82)
+  const size=Math.min(.43,.76/passenger.userData.height)
+  passenger.scale.setScalar(size);passenger.rotation.y=-Math.PI*.86
+  const seat=Math.max(.958,1.59-size*passenger.userData.height)
+  passenger.position.set(0,p.bike?seat:.025,-.79)
+  if(p.bike)part(hero.root,'#efabb4',0,seat-.018,-.782,.299,.069,.234)
  }
  for(let e of entries){if(e.toy&&e.rare!==!!s.rare?.includes(e.a.id)){release(e.toy);e.toy.removeFromParent();e.toy=null}}
  s.pets.slice(-20).forEach((q,i)=>{
@@ -74,7 +78,7 @@ export function rebuild(s,p){
  })
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
-  ornament(yard,x,187,colors[i],i)
+  ornament(yard,x,191.5-Math.max(0,Math.abs(x)-8)*.45,colors[i],i)
  })
 }
 /// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
@@ -167,7 +171,6 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  reaching+=((target?progress:0)-reaching)*(1-Math.exp(-dt*8))
  hero.animate(t,p,reaching)
  if(passenger){
-  passenger.position.y=(p.bike?.966:.09)+Math.sin(t*4)*.015
   passenger.userData.pose(t,.26,0,true)
  }
  yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
@@ -210,11 +213,10 @@ export function draw(s,p,menu,target,progress,dt,onCue){
   m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
    let cue=m.userData.pose(t+e.i*2.734,e.attention,stride)
-   if(!called||progress<.01)e.replied=false
-   if(called&&!e.replied&&progress>=.045){
+   if(called&&!menu&&!e.replied&&progress>=.045){
     e.replied=true;cue='hello'
    }
-   if(cue&&e.lastCue!==cue&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
+   if(cue&&(cue==='hello'||e.lastCue!==cue)&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
    e.lastCue=cue;e.tick=t+(dist>13?.094:s.lightMode?.041:0)
   }
   m.visible=true

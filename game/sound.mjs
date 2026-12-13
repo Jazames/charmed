@@ -102,9 +102,10 @@ export function soundscape(ctx){
  }
  /// <summary>Trigger nearby sounds on the corresponding motion, with distance falloff and gaps.</summary>
  function animal(cue,id,distance,pan){
-  if(ctx.currentTime<nextCreature||distance>=12)return
-  const strength=(1-distance/12)**1.25
-  const fx=(from,to,amp,len,delay=0,kind='noise')=>voice(outside,from,to,amp*strength,len,delay,kind,pan)
+  if(distance>=12||(cue!=='hello'&&ctx.currentTime<nextCreature))return
+  const greeting=cue==='hello'
+  const strength=max(greeting?.57:0,(1-distance/12)**1.25)
+  const fx=(from,to,amp,len,delay=0,kind='noise')=>voice(greeting?effects:outside,from,to,amp*strength,len,delay,kind,pan)
   nextCreature=ctx.currentTime+.22
   if(cue==='hello'){reply(id,fx);nextCreature+=.41;return}
   switch(cue){

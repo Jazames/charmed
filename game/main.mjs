@@ -36,7 +36,7 @@ function sound(...notes){if(s.sound)mix?.chime(...notes)}
 function effect(name){if(s.sound)mix?.action(name)}
 /// <summary>Pan each animal by its position relative to the camera.</summary>
 function nearby(cue,id,distance,x,z){
- if(s.sound&&!window.speechSynthesis?.speaking)mix?.animal(cue,id,distance,(x*Math.cos(p.yaw)-z*Math.sin(p.yaw))/10)
+ if(s.sound&&(cue==='hello'||!window.speechSynthesis?.speaking))mix?.animal(cue,id,distance,(x*Math.cos(p.yaw)-z*Math.sin(p.yaw))/10)
 }
 /// <summary>Read the current hint or focused card using the system English voice.</summary>
 function speak(text){
@@ -152,7 +152,6 @@ function book(n=0){
  list.push(card('◀','Previous',()=>book(page-1)),card('▶','Next',()=>book(page+1)),card('🏰','Home',()=>{go();returnHome()}),card('🛍️','Shop',()=>track(-2)),closeCard(go))
  show('book','📖 '+R.zones[page]+' · '+(page+1)+'/10','Choose a friend to light the trail.',list,go)
 }
-/// <summary>Stop, dismount, whistle and present the automatic matching snack.</summary>
 /// <summary>Prefer the selected animal among nearby candidates.</summary>
 function nearest(){
  return entries.filter(e=>distance(p,e.a)<7.8).sort((a,b)=>(b.a.id===s.goal)-(a.a.id===s.goal)||distance(p,a.a)-distance(p,b.a))[0]
@@ -177,7 +176,8 @@ function mount(){
 function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
- p.yaw=p.face-Math.PI+1.15;target.time=-.17
+ p.yaw=p.face-Math.PI+1.15;target.time=-.17;target.replied=false
+ if(s.voice)window.speechSynthesis?.cancel()
  effect('whistle')
 }
 /// <summary>Offer a snack or explain missing requirements.</summary>
