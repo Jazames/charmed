@@ -88,10 +88,11 @@ function swatch(pattern,base){
 /// <summary>Fit shaped panels, gathers and overskirts around the waist. Gather the fabric when riding.</summary>
 export function skirt(g,c,f,bike){
  let [width,length,lift,pleats,pattern]=cut[f]
- if(bike){width=Math.min(width,.405);length=.33+lift}
+ const skirts=[]
  let layers=([5,11,8,17,24,25].includes(f)?3:[12,13,23,27].includes(f)?2:1)
  for(let j=0;j<layers;j++){
-  let geo=new T.PlaneGeometry(1,1,96,18),v=geo.attributes.position
+  let geo=new T.PlaneGeometry(1,1,80,16),v=geo.attributes.position
+  const seated=bike?v.clone():null
   let short=j*(f===8?.19:f===11?.148:.108)
   let textile=j===0||j===2&&[5,17,24].includes(f)?pattern:f===11?'roses':f===8?'pearls':f===25?'cloud':'sprig'
   let material=new T.MeshStandardMaterial({side:T.DoubleSide,map:swatch(textile,j===1&&f!==25?cream:c),roughness:f===5||f===24?.39:.72})
@@ -102,15 +103,27 @@ export function skirt(g,c,f,bike){
    let t=u*(1-short)
    if(j&&!apron)t*=1-(.5+.5*swag)*(f===8?.04:.128)
    if(apron&&front<.52)t*=.18
-   let r=.157+(width-.157)*Math.pow(t,[5,11,16].includes(f)?.57:.83)+(.013+t*.012)*Math.cos(pleats*a)+j*(.009+.014*t)
+   const flare=Math.pow(t,[5,11,16].includes(f)?.57:.83)
+   let r=.157+(width-.157)*flare+(.013+t*.012)*Math.cos(pleats*a)+j*(.009+.014*t)
    if(f===14||f===26||f===28||f===29)r=Math.max(r,.204)
-   let y=.995+lift-length*t+.009*t*Math.sin(pleats*a)+(bike?.167*t*front:0)
+   let y=.995+lift-length*t+.009*t*Math.sin(pleats*a)
    if(f===20)y+=.064*t*Math.cos(11*a)
-   v.setXYZ(i,r*Math.sin(a),y,r*front*.87+(bike?.174*t:0))
+   v.setXYZ(i,r*Math.sin(a),y,r*front*.87)
+   if(seated){
+    const q=r-Math.max(0,width-.405)*flare
+    seated.setXYZ(i,q*Math.sin(a),y+(length-.33-lift+.167*front)*t,q*front*.87+.174*t)
+   }
+  }
+  if(seated){
+   geo.setAttribute('position',seated);geo.computeVertexNormals()
+   geo.morphAttributes.normal=[geo.attributes.normal.clone()]
+   geo.morphAttributes.position=[seated];geo.setAttribute('position',v)
   }
   geo.computeVertexNormals()
-  g.add(new T.Mesh(geo,material))
+  const mesh=new T.Mesh(geo,material)
+  g.add(mesh);skirts.push(mesh)
  }
+ return amount=>{if(bike)for(const skirt of skirts)skirt.morphTargetInfluences[0]=amount}
 }
 /// <summary>Coordinate jewelry, tailored collars, period hats, draped sashes and hair flowers.</summary>
 export function tailor(body,head,g,c,f,bike,{part,tube,box,rod}){

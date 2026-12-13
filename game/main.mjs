@@ -14,6 +14,7 @@ const garmentPicture=i=>'<img class="look" alt="" src="./wardrobe/'+i+'.webp">'
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
+let transfer=null
 let audio,mix,noticeTimer,lastSpeech='',axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -81,7 +82,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
 function choose(i){if(menu==='book')effect('page');else sound(660);buttons[i]?.fn()}
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
- menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
+ transfer=null;menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
  rebuild(s,p);navigate();save()
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
@@ -92,7 +93,7 @@ function slots(){
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
-   if(d){s=d;R.upgrade(s);p=d.position||initial();if(s.mapVersion!==2||!clear(p.x,p.z)){p=initial();s.mapVersion=2}stop(p);if(s.guest&&!s.guest.name)naming();else go()}
+   if(d){s=d;R.upgrade(s);p=d.position||initial();if(s.mapVersion!==2||!clear(p.x,p.z)){p=initial();s.mapVersion=2}stop(p);if(!p.bike&&!p.park)p.park=alongside();if(s.guest&&!s.guest.name)naming();else go()}
    else{create()}
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
@@ -178,10 +179,38 @@ function context(){
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
-/// <summary>Switch between walking and riding.</summary>
-function mount(){
- auto=false;target=null;progress=0;stop(p);p.bike=!p.bike;rebuild(s,p);effect('bike')
- if(!p.bike&&nearest()){let a=nearest().a;p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77;speak('Press A to whistle.')}
+/// <summary>Keep the parked bicycle on the rider's left, behind the space for a snack.</summary>
+function alongside(){
+ const dx=.78*Math.cos(p.face)-.81*Math.sin(p.face)
+ const dz=-.78*Math.sin(p.face)-.81*Math.cos(p.face)
+ return {x:p.x+dx,z:p.z+dz,face:p.face}
+}
+/// <summary>Roll the bicycle alongside the rider. Keep parked coordinates on foot and save only the destination pose.</summary>
+function mount(next=null){
+ if(transfer)return
+ auto=false;target=null;progress=0;stop(p)
+ const beside=alongside()
+ const parked=p.park||beside
+ p.bike=!p.bike
+ transfer={time:0,rising:p.bike,parked,beside,next,seat:p.bike?0:1}
+ if(p.bike)delete p.park
+ else{
+  p.park=beside
+  const a=nearest()?.a
+  if(a)p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77
+ }
+ effect('bike')
+}
+/// <summary>Finish the step before accepting movement. Keep one early whistle or guided-ride request.</summary>
+function stepAcross(dt){
+ const step=transfer
+ step.time=Math.min(1,step.time+dt/.98)
+ step.seat=step.rising?Math.max(0,(step.time-.17)/.83):1-step.time
+ if(step.time===1){
+  transfer=null;save()
+  if(step.next)input(step.next)
+  else if(!p.bike&&nearest())speak('Press A to whistle.')
+ }
 }
 /// <summary>Face the chosen animal and begin its approach.</summary>
 function whistle(){
@@ -221,7 +250,7 @@ function naming(){
  show('name','💕 '+word(a.label),'A new friend! Pick a name.',Array.from({length:4},(_,i)=>{
   let name=names[(a.id*3+i+s.pets.length)%names.length]
   return card(['🌼','🍎','🌙','⭐'][i],name,()=>{
-   s.guest.name=name;p.bike=true;go();toast('💕 '+name+' 🚲 🏰','Take '+name+' home to the castle.')
+   s.guest.name=name;go();if(!p.bike)mount();toast('💕 '+name+' 🚲 🏰','Take '+name+' home to the castle.')
   })
  }),null,s.guest)
 }
@@ -376,7 +405,7 @@ $('importer').onchange=async e=>{
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
 function ride(){
  if(auto){auto=false;stop(p);return}
- if(!p.bike)mount()
+ if(!p.bike){mount('ride');return}
  stop(p);navigate();auto=true
 }
 /// <summary>Open the habitat of the current goal.</summary>
@@ -384,6 +413,10 @@ function openBook(){book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
  if(target?.gift)return
+ if(transfer){
+  if(code==='ride'||code==='a'&&!transfer.rising)transfer.next=code
+  return
+ }
  if(menu){
   if(code==='a')choose(focus)
   else if(code==='b')back?.()
@@ -414,6 +447,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.code]=false
 /// <summary>Brake immediately without closing menus or losing a passenger.</summary>
 function brake(){
+ if(transfer)transfer.next=null
  axis=[0,0,0,0];keys={};stop(p);auto=false;save()
 }
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
@@ -514,7 +548,7 @@ function hud(t){
  $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
  $('speed').innerHTML=p.bike?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed||0)*3.6)+' <small>KM/H</small>'):''
  $('stats').innerHTML=illustrated('💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0]))
- $('action').innerHTML=illustrated('A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
+ $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):'A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
  $('compass').innerHTML=illustrated((auto?'⏸️':'🧭')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')
 }
 /// <summary>Advance local play and music with bounded frame deltas.</summary>
@@ -523,12 +557,13 @@ function frame(t){
  if(suspended||graphicsLost){requestAnimationFrame(frame);return}
  axis=pad.poll(t)
  if(target?.gift)share(dt)
+ else if(transfer){stepAcross(dt);if(!menu)hud(t)}
  else if(!menu){
   R.tick(s,dt);move(dt);hud(t)
   if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
  }
  mix?.update(s,p,menu,!!window.speechSynthesis?.speaking)
- draw(s,p,menu,target,progress,dt,nearby)
+ draw(s,p,menu,target,progress,dt,nearby,transfer)
  requestAnimationFrame(frame)
 }
 $('book').innerHTML=illustrated('Y 📖')

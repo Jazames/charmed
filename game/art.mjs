@@ -97,7 +97,7 @@ function silk(){
  return embroidery
 }
 /// <summary>Anchor fabric at the shoulders and lift the free edge with air speed.</summary>
-function mantle(g,c,bike,guest){
+function mantle(g,c,guest){
  let geo=new T.PlaneGeometry(1,1,16,20),v=geo.attributes.position
  let mat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.49,map:silk()})
  mat.onBeforeCompile=shader=>{
@@ -105,16 +105,16 @@ function mantle(g,c,bike,guest){
   shader.fragmentShader='uniform vec3 fabric;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(1.,.68,.23),fabric,diffuseColor.r);')
  }
  let m=new T.Mesh(geo,mat);m.frustumCulled=false;g.add(m)
- return (t,p)=>{
+ return (t,p,seat)=>{
   let lift=Math.min(1,Math.max(0,p.speed||0)*.128)
   for(let i=0;i<v.count;i++){
    let u=i%17/8-1,k=Math.floor(i/17)/20
    let wave=Math.sin(k*7-t*5+u*1.9)*(.028+lift*.09)
    let tail=k*k
-   let x=u*(.185+.247*k)+tail*((bike?.59:0)+Math.sin(t*2.7)*.08+(p.lean||0)*.75)
-   let y=1.47-k*(bike?.42:.98)+tail*(lift*.39+.05*u*u+wave)
-   let z=-.112-k*(bike?.87+lift*.43:.41)+k*.04*Math.cos(11*u)+tail*(wave-.07*(1-u*u))
-   if(guest&&bike){x+=.84*k-.27*u*k;z+=k*(.58+.26*lift)}
+   let x=u*(.185+.247*k)+tail*(.53*seat+Math.sin(t*2.7)*.08+(p.lean||0)*.75)
+   let y=1.47-k*(.98-.56*seat)+tail*(lift*.39+.05*u*u+wave)
+   let z=-.112-k*(.41+seat*(.46+lift*.43))+k*.04*Math.cos(11*u)+tail*(wave-.07*(1-u*u))
+   if(guest){x+=seat*(.84*k-.27*u*k);z+=seat*k*(.58+.26*lift)}
    v.setXYZ(i,x,y,z)
   }
   v.needsUpdate=true;geo.computeVertexNormals()
@@ -195,7 +195,8 @@ function bicycle(root){
 }
 /// <summary>Create a jointed rider in a fitted outfit and crown.</summary>
 export function rider(parent,s,bike){
- let root=group(parent),g=group(root,0,bike?.16:0,bike?-.16:0),c=colors[s.color],f=s.style
+ let root=group(parent),g=group(root),c=colors[s.color],f=s.style
+ const frame=bike?group(root):null
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
  let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
@@ -208,7 +209,7 @@ export function rider(parent,s,bike){
  if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
  tube(body,gold,0,.005,0,.163,.025,.132)
  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
- if(dress)skirt(g,c,f,bike)
+ const gather=dress?skirt(g,c,f,bike):null
  part(head,skin,0,0,0,.272,.305,.255,'portrait')
  part(head,hair,0,.065,-.047,.299,.323,.27)
  let gleam=new T.Color(hair).lerp(new T.Color('#ffbc68'),.09)
@@ -235,7 +236,7 @@ export function rider(parent,s,bike){
   part(eye,ink,sign*.051,.046,.013,.032,.008,.011,'ball',sign*.36)
   part(socket,'#eb907c',sign*.041,-.081,-.012,.054,.02,.014)
   let arm=group(body,sign*.196,.419,0);arms.push(arm)
-  let elbow=[sign*.106,-.245,bike?.026:0],hand=[sign*.126,bike?-.25:-.443,bike?.376:.105]
+  let elbow=[sign*.106,-.245,0],hand=[sign*.126,-.443,.105]
   part(arm,c,0,-.04,0,.098,.118,.105)
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
   rod(arm,white,.049,elbow,hand);palms.push(part(arm,white,...hand,.058,.069,.058))
@@ -244,12 +245,12 @@ export function rider(parent,s,bike){
   let pants=[1,7,18].includes(f)?denim:c
   if([25,26,29].includes(f)){
    let sleeve=part(arm,c,sign*.067,-.245,.03,.131,.247,.15,'box',sign*.15)
-   sleeve.rotation.x=bike?-.74:0
+   sleeve.rotation.x=0
    for(let j=0;j<3;j++)for(let k=0;k<5;k++){
     let a=k*tau/5
     part(sleeve,j%2?gold:white,.42*Math.sin(j*2)+.156*Math.cos(a),.44-j*.461+.082*Math.sin(a),1.013,.115,.062,.022)
    }
-   part(arm,gold,sign*.067,-.433,bike?.228:.03,.135,.018,.157,'box',sign*.15)
+   part(arm,gold,sign*.067,-.433,.03,.135,.018,.157,'box',sign*.15)
   }else if([0,5,10,11,13,16,17,24].includes(f)){
    for(let j=0;j<8;j++)part(arm,j%2?c:new T.Color(c).lerp(new T.Color(white),.14),.067*Math.cos(j*tau/8),-.056,.068*Math.sin(j*tau/8),.045,.099,.045)
    tube(arm,gold,sign*.05,-.142,.012,.08,.014,.077)
@@ -273,44 +274,55 @@ export function rider(parent,s,bike){
   part(shoe,c,0,0,.044,.078,.061,.139)
   part(shoe,gold,0,-.043,.045,.077,.021,.14)
   part(shoe,gold,0,.046,.117,.044,.022,.03)
-  legs.push({sign,thigh,calf,shoe,crank:bike?tube(root,gold,0,0,0,.017,1,.017):null})
+  legs.push({sign,thigh,calf,shoe,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
  }
  part(head,skin,0,-.079,.241,.025,.023,.025)
  for(let j=-3;j<=3;j++)part(head,'#ad4b50',j*.015,-.14+j*j*.002,.223,.011,.009,.009)
  tailor(body,head,g,c,f,bike,{part,tube,box,rod})
- let bikeParts=bike?bicycle(root):null
- let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,bike,s.guest):null
+ let bikeParts=bike?bicycle(frame):null
+ let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
- function animate(t,p,attention=0){
-  flutter?.(t,p)
+ function animate(t,p,attention=0,boarding=bike?1:0,whistle=0){
+  const step=T.MathUtils.smoothstep(boarding,.09,.89)
+  const settle=T.MathUtils.smoothstep(boarding,.37,1)
+  const lift=Math.sin(Math.PI*step)
+  const bob=.011*step*Math.cos((p.cadence||0)*2)
+  g.position.set(-lift*.112,.16*settle+.119*lift+bob,-.16*step+.084*lift)
+  body.rotation.set(.29*step+.206*lift,-.19*lift,.099*lift)
+  gather?.(T.MathUtils.smoothstep(boarding,.01,.59))
+  flutter?.(t,p,step)
   let blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10)
   for(let eye of eyes)eye.scale.y=1-.937*blink
-  let stride=!bike&&p.moving?Math.sin(p.steps):0
+  let stride=!p.bike&&p.moving?Math.sin(p.steps):0
   head.rotation.y=(p.steer||0)*-.23+.078*Math.sin(t*1.17)*(1-attention)
-  head.rotation.x=(bike?-.26:0)+.026*Math.sin(t*1.93)+attention*.301
+  head.rotation.x=-.26*step+.026*Math.sin(t*1.93)+attention*.301+.128*lift-.09*whistle
   head.rotation.z=(p.lean||0)*-.44+.027*Math.sin(t*.98)
   body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)
-  if(!bike){
-   arms[0].rotation.x=stride*.44-attention*1.04
-   arms[1].rotation.x=-stride*.44-attention*1.04
-   for(let j=0;j<2;j++){
-    arms[j].rotation.order='YXZ'
-    arms[j].rotation.y=(j?-.49:.49)*attention
-   }
+  for(let j=0;j<2;j++){
+   const side=j?1:-1,grip=T.MathUtils.smoothstep(boarding,j?.02:.21,j?.59:.75)
+   const call=j?whistle:0
+   arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34,
+    -side*.49*attention-.72*call+.28*lift,side*lift*.14,'YXZ')
   }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
    for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps
   }
   for(let {sign,thigh,calf,shoe,crank} of legs){
-   let a=(bike?p.cadence||0:p.steps)+(sign===1?0:Math.PI)
-   let hip=new T.Vector3(sign*(bike?.154:.095),bike?1.05:.92,bike?-.16:0)
-   let foot=shoe.position
+   const a=(p.cadence||0)+(sign===1?0:Math.PI)
+   const hip=new T.Vector3(sign*(.095+.059*step),.92-.03*step,0).add(g.position)
+   const foot=shoe.position
+   foot.set(sign*.103,.082+(p.moving&&!p.bike?.18*Math.max(0,sign*Math.cos(p.steps)):0),sign*.322*stride)
    if(bike){
-    foot.set(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))
-    span(crank,new T.Vector3(sign*.126,.425,.014),new T.Vector3(foot.x,foot.y-.077,foot.z))
-   }else{
-    foot.set(sign*.103,.082+(p.moving?.18*Math.max(0,Math.cos(a)):0),p.moving?.322*Math.sin(a):0)
+    const pedal=new T.Vector3(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))
+    span(crank,new T.Vector3(sign*.126,.425,.014),new T.Vector3(pedal.x,pedal.y-.077,pedal.z))
+    const u=sign>0?T.MathUtils.smoothstep(boarding,.12,.78):T.MathUtils.smoothstep(boarding,.44,.99)
+    const arc=Math.sin(u*Math.PI)
+    foot.lerp(pedal,u)
+    foot.x+=arc*(sign>0?.38:-.09)
+    foot.y+=arc*(sign>0?.51:.125)
+    foot.z+=arc*(sign>0?.19:-.071)
+    shoe.rotation.x=.19*arc
    }
    let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,.435**2-leg.lengthSq()*.25))
    let knee=hip.clone().lerp(foot,.5).addScaledVector(new T.Vector3(0,-leg.z,leg.y).normalize(),bend)
@@ -318,5 +330,5 @@ export function rider(parent,s,bike){
   }
  }
  animate(0,{steps:0})
- return {root,animate,palms}
+ return {root,animate,palms,frame}
 }

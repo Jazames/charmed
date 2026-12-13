@@ -1,3 +1,4 @@
+import {turnTo} from './cycle.mjs'
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
@@ -63,16 +64,16 @@ function shadow(g,r){
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
  release(actors);release(yard)
- hero=rider(actors,s,p.bike);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
- shadow(hero.root,.77)
+ hero=rider(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ shadow(hero.root,.49);shadow(hero.frame,.58)
  passenger=dish=null;reaching=0
  if(s.guest){
-  passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
+  passenger=pet(hero.frame,animals[s.guest.id],s.guest.rare)
   const size=Math.min(.43,.76/passenger.userData.height)
   passenger.scale.setScalar(size);passenger.rotation.y=-Math.PI*.86
   const seat=Math.max(.958,1.59-size*passenger.userData.height)
-  passenger.position.set(0,p.bike?seat:.025,-.79)
-  if(p.bike)part(hero.root,'#efabb4',0,seat-.018,-.782,.299,.069,.234)
+  passenger.position.set(0,seat,-.79)
+  part(hero.frame,'#efabb4',0,seat-.018,-.782,.299,.069,.234)
  }
  for(let e of entries){if(e.toy&&e.rare!==!!s.rare?.includes(e.a.id)){release(e.toy);e.toy.removeFromParent();e.toy=null}}
  s.pets.slice(-20).forEach((q,i)=>{
@@ -163,8 +164,32 @@ function offerDish(target){
  }
  food.scale.setScalar(1-T.MathUtils.smoothstep(gift,.38,.69))
 }
+let viewYaw=0,viewFace=0,viewPitch=0,closeup=0,framing=false
+/// <summary>Leave the frame in world space on foot, and bring it to the rider before she steps on.</summary>
+function parkBike(p,transfer,seat,y){
+ const frame=hero.frame,spot=transfer?.beside||p.park
+ if(!spot||seat===1){
+  frame.position.set(0,0,0);frame.rotation.set(0,0,0);frame.scale.setScalar(1);return
+ }
+ let {x,z,face}=spot,scale=1
+ if(transfer?.rising&&transfer.time<.17){
+  const from=transfer.parked,u=T.MathUtils.smoothstep(transfer.time,0,.17)
+  if(Math.hypot(from.x-x,from.z-z)<3){
+   x+=(from.x-x)*(1-u);z+=(from.z-z)*(1-u);face=turnTo(from.face,face,u)
+  }else{
+   scale=.08+.92*u
+   x-=Math.sin(face)*2*(1-u);z-=Math.cos(face)*2*(1-u)
+  }
+ }
+ const dx=x-p.x,dz=z-p.z,c=Math.cos(viewFace),s=Math.sin(viewFace)
+ const spare=1-T.MathUtils.smoothstep(seat,.1,.79)
+ const roll=1-T.MathUtils.smoothstep(seat,0,.53)
+ frame.position.set((dx*c-dz*s)*spare,(surface(x,z)-y)*spare,(dx*s+dz*c)*roll)
+ frame.rotation.set(0,turnTo(0,face-viewFace,spare),-.116*spare,'YXZ')
+ frame.scale.setScalar(scale)
+}
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -180,28 +205,37 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
  let y=surface(p.x,p.z)
+ const seat=transfer?.seat??Number(p.bike),mounted=T.MathUtils.smoothstep(seat,0,1)
+ const blend=framing?1-Math.exp(-dt*(target||transfer?5.7:10)):1
+ viewYaw=turnTo(viewYaw,p.yaw,blend)
+ viewPitch+=((target?0:p.pitch)-viewPitch)*blend
+ viewFace=turnTo(viewFace,p.face,framing?1-Math.exp(-dt*(target?6:19)):1)
+ closeup+=(Number(!!target)-closeup)*blend
+ framing=!title
  if(title){camera.position.set(-10,3,162);camera.lookAt(6,10,195)}
  else{
-  let dir=p.yaw,dist=target?4.65:p.bike?5.85:5.35
-  let offset=p.bike?1.23:0,x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
-  let cameraY=Math.max(surface(x,z)+1.12,y+(target?1.84:2.34)+p.pitch)
+  const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup,offset=1.23*mounted
+  const x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
+  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x-(p.bike?.33:0)*Math.cos(dir),y+(target?1.04:1.67),p.z+(p.bike?.33:0)*Math.sin(dir))
+  camera.lookAt(p.x-.33*mounted*Math.cos(dir),y+1.67-.63*closeup,p.z+.33*mounted*Math.sin(dir))
  }
- camera.fov=54+Math.min(6,(p.speed||0)*.62);camera.updateProjectionMatrix()
+ camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
  environment(camera,t,dusk,s.lightMode);mills(t)
  camera.updateMatrixWorld()
  trail.visible=!menu&&s.assist!==false&&!target
  hero.root.visible=!menu
- hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
+ hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=viewFace
  hero.root.rotation.order='YXZ'
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
- hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
+ hero.root.rotation.x=-mounted*Math.atan(slope/1.36)
  hero.root.rotation.z=p.bike?p.lean||0:0
  const serving=target&&!menu&&(target.gift||s.bag[target.a.food]>0)
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
- hero.animate(t,p,reaching)
+ const whistle=target&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
+ parkBike(p,transfer,seat,y)
+ hero.animate(t,p,reaching,seat,whistle)
  if(dish)dish.plate.visible=false
  if(passenger){
   passenger.userData.pose(t,.26,0,true)
