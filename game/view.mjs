@@ -8,7 +8,7 @@ import {sites,valley} from './world.mjs'
 import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
-import {animals,foods,favorite,colors} from './rules.mjs'
+import {animals,foods,favorite,colors,teacher} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
 renderer.shadowMap.enabled=true
@@ -362,7 +362,8 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
    label(b,m.position.x,m.position.y+scale*m.userData.height+.26,m.position.z)
    const happy=called&&e.gift>=.6
    b.classList.toggle('happy',happy)
-   let html=happy?illustrated('💕'):Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
+   const showColor=Math.floor(t/2)%2||teacher(s,'food',a.food)
+   let html=happy?illustrated('💕'):showColor?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true
  }

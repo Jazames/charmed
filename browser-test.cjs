@@ -57,7 +57,7 @@ async function smoke(){
   await press(0);await press(4)
   await see('Pip lives')
   await press(0);await press(0);await see('Pick a snack')
-  await press(0);await press(1);await press(0)
+  await press(0);await see('Ride out');await press(0)
   await page.reload();await see('Choose your flower');await press(0)
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
   assert.equal(data.pets[0].name,'Pip')

@@ -86,6 +86,20 @@ export function teacher(s,type,i){
  const a=animals.find(a=>a.lesson===key)
  return s.pets.some(q=>q.id===a.id)?null:a
 }
+/// <summary>Show only friends the rider can prepare for with the lessons already learned.</summary>
+export function canPrepare(s,a){
+ return !teacher(s,'cloth',favorite(s,a))&&!teacher(s,'food',a.food)
+}
+/// <summary>Walk back through missing lessons until there is an attainable friend.</summary>
+export function firstFriend(s,a){
+ let next
+ while((next=teacher(s,'cloth',favorite(s,a))||teacher(s,'food',a.food)))a=next
+ return a
+}
+/// <summary>Check both preferences before prompting the player to share a snack.</summary>
+export function ready(s,a){
+ return s.color===favorite(s,a)&&s.bag[a.food]>0
+}
 /// <summary>The castle provides the supplies. Learning the recipe or pattern once is enough.</summary>
 export function make(s,type,i,style=0){
  if(teacher(s,type,i))return false
@@ -99,7 +113,7 @@ export function make(s,type,i,style=0){
 }
 /// <summary>Consume one matching meal only on successful friendship.</summary>
 export function offer(s,a){
- if(s.color!==favorite(s,a)||!s.bag[a.food]||s.guest)return false
+ if(s.guest||!ready(s,a))return false
  s.bag[a.food]--
  s.guest={id:a.id,rare:!!s.rare?.includes(a.id)}
  return true
