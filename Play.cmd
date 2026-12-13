@@ -1,0 +1,7 @@
+@echo off
+cd /d "%~dp0"
+echo Charmed is at http://127.0.0.1:4173/
+echo Keep this window open during play. Press Ctrl+C to stop.
+start "" "http://127.0.0.1:4173/"
+python -m http.server 4173 --bind 127.0.0.1 --directory game
+if errorlevel 1 pause
