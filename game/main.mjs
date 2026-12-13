@@ -123,7 +123,12 @@ function slots(){
    slot=i
    if(!d)return create()
    s=d;R.upgrade(s)
-   if(animals[s.goal])s.goal=R.firstFriend(s,animals[s.goal]).id
+   if(animals[s.goal]){
+    const selected=chosenFriend()
+    const next=R.firstFriend(s,selected)
+    if(next!==selected)delete s.goalSite
+    s.goal=next.id
+   }
    p=d.position||initial()
    if(s.mapVersion!==2||!clear(p.x,p.z)){p=initial();s.mapVersion=2}
    stop(p)
@@ -151,7 +156,12 @@ function depart(){
  p=initial();leaving=true;go();hint()
 }
 let returning=false
-const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:animals[s.goal]
+/// <summary>Remember the actual encounter when a regional squirrel wants a different lunch.</summary>
+function chosenFriend(){
+ const site=Number.isInteger(s.goalSite)?entries[s.goalSite]?.a:null
+ return site?.id===s.goal?site:animals[s.goal]
+}
+const goal=()=>returning||s.guest||s.goal===-1?home:s.goal===-2?shop:chosenFriend()
 /// <summary>Refresh the route from the current location.</summary>
 function navigate(){path=route(p,goal());pathDots(path)}
 /// <summary>Reuse the remaining route after short detours instead of searching the full valley each second.</summary>
@@ -177,8 +187,9 @@ function returnHome(){
 /// <summary>Take the rider to the room they need before pointing to a distant animal.</summary>
 function track(id){
  const a=animals[id]
+ delete s.goalSite
  s.goal=id;returning=!!a&&!R.ready(s,a)
- if(returning&&atCastle())return castle()
+ if(returning&&atCastle()){save();return castle()}
  if(atCastle())return depart()
  go();hint()
 }
@@ -238,7 +249,7 @@ function nearest(){
 function context(){
  if(auto)return ['⏸ Stop',ride]
  if(atCastle()&&(!leaving||!p.bike))return ['🏰 Castle',castle]
- if(s.guest)return ['🏰 Home',ride]
+ if(s.guest||returning&&nearest()?.a===chosenFriend())return ['🏰 Home',ride]
  const vendor=shops.find(v=>distance(p,v)<5.2)
  if(vendor&&(!nearest()||s.goal===-2))return [vendor.icon+' '+vendor.name,()=>market(vendor)]
  if(target){
@@ -316,9 +327,10 @@ function feed(){
    ],go,first)
    return
   }
-  s.goal=a.id;go();returnHome();return
+  s.goal=a.id;s.goalSite=target.i
+  go();returnHome();return
  }
- s.goal=a.id
+ s.goal=a.id;delete s.goalSite
  // The unnamed guest is already recoverable if the tab closes during the handoff.
  save();stop(p);keys={};target.gift=.001
  $('hud').hidden=true;$('notice').hidden=true
@@ -357,7 +369,7 @@ function castle(){
   ],castle,q)
   return
  }
- const next=animals[s.goal],snack=next?.food??0,dye=next?favorite(s,next):s.color
+ const next=chosenFriend(),snack=next?.food??0,dye=next?favorite(s,next):s.color
  const needSnack=next&&!s.bag[snack],needColor=dye!==s.color
  const tip=needSnack?'Pack '+word(foods[snack])+'.':needColor?'Wear '+shades[dye]+'.':next?'Ready for the '+word(next.label)+'!':'Choose a room.'
  const list=[
@@ -394,7 +406,7 @@ function kitchen(preferred){
  const list=known.slice(start,start+6).map(i=>{
   const f=foods[i]
   const item=card(icon(f)+(s.bag[i]?' ×'+s.bag[i]:''),word(f),()=>{
-   const needed=animals[s.goal]?.food===i&&!s.bag[i]
+   const needed=chosenFriend()?.food===i&&!s.bag[i]
    if(!R.make(s,'food',i))return
    save();effect('kitchen')
    if(needed)return castle()
