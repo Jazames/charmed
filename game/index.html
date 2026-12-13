@@ -84,10 +84,10 @@ button b:has(.friend) i{width:.93em;height:.93em}
 @media(max-width:930px){button b:has(.friend){font-size:1.83vw}}
 #panel.entering{animation:openPage .26s cubic-bezier(.16,.84,.31,1) both}
 #hud:not([hidden]),#notice:not([hidden]){animation:appear .26s ease-out both}
-.bubble:not([hidden]){animation:wish .24s ease-out both}
+.bubble:not([hidden]){transform-origin:0 0;animation:wish .24s ease-out both}
 @keyframes openPage{from{opacity:.15;transform:translate(1em,-48%) scale(.974)}}
 @keyframes appear{from{opacity:0}}
-@keyframes wish{from{opacity:0;transform:translate(-50%,-66%) scale(.68)}}
+@keyframes wish{from{opacity:0;scale:.76}}
 #menu[data-screen="slots"] .grid button:not(.wide){padding:.86em .35em 1em}
 #menu[data-screen="slots"] .grid button:not(.wide) .picture{width:clamp(50px,7vw,105px);height:clamp(50px,7vw,105px);margin:.18em 0;transition:transform .18s}
 #menu[data-screen="slots"] .focus .picture{transform:scale(1.12) rotate(-6deg)}

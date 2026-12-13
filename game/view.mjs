@@ -142,11 +142,45 @@ function label(b,x,y,z){
  b.hidden=v.z>1||v.z<0||Math.abs(v.x)>1||Math.abs(v.y)>1
  if(!b.hidden)b.style.transform='translate(-50%,-100%) translate('+Math.round((v.x+1)*innerWidth/2)+'px,'+Math.round((1-v.y)*innerHeight/2)+'px)'
 }
-/// <summary>Mark the chosen route with gold stepping stones.</summary>
-export function pathDots(path){
- trail.clear()
- path.forEach((p,i)=>{if(i<20&&i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
+/// <summary>Carry the embroidered cape star into the paving, with a slow pulse in the direction of travel.</summary>
+function trailStars(){
+ const outline=new T.Shape()
+ for(let i=0;i<16;i++){
+  const angle=i*Math.PI/8,r=i%2?.285:i%4?.61:1
+  const point=[r*Math.sin(angle),r*Math.cos(angle)]
+  if(!i)outline.moveTo(...point)
+  else outline.lineTo(...point)
+ }
+ outline.closePath()
+ const stamp=new T.ExtrudeGeometry(outline,{bevelSegments:1,bevelSize:.047,bevelThickness:.064,depth:.066})
+ const stars=new T.InstancedMesh(stamp,new T.MeshPhongMaterial({color:'#ffe285',emissive:'#da8212'}),12)
+ stars.frustumCulled=false;stars.count=0;trail.add(stars)
+ const stampPose=new T.Object3D()
+ stampPose.rotation.x=-Math.PI*.5
+ const points=[]
+ /// <summary>Anchor the markers to alternating route cells as the head of the path advances.</summary>
+ function position(path){
+  points.length=0
+  for(let i=path.length%2;i<Math.min(24,path.length);i+=2){
+   const {x,z}=path[i]
+   points.push({x,z,y:surface(x,z)+.087,index:path.length-i})
+  }
+  stars.count=points.length
+ }
+ /// <summary>Use a traveling swell to point along the path even when stopped.</summary>
+ function shimmer(time){
+  points.forEach(({x,y,z,index},i)=>{
+   const phase=reducedMotion.matches?0:Math.max(0,Math.sin(time*3+index*.61))**4
+   stampPose.position.set(x,y+.073*phase,z)
+   stampPose.scale.setScalar(.228+phase*.095)
+   stampPose.updateMatrix();stars.setMatrixAt(i,stampPose.matrix)
+  })
+  stars.instanceMatrix.needsUpdate=true
+ }
+ return {position,shimmer}
 }
+const markers=trailStars()
+export const pathDots=markers.position
 /// <summary>Balance the plate on both gloves and arc the snack to the moving beak or muzzle.</summary>
 function offerDish(target){
  const id=target.a.food
@@ -253,9 +287,10 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  }
  camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
- environment(camera,t,dusk,s.lightMode);mills(t)
+ environment(camera,t,dusk,s.lightMode);mills(t,camera)
  camera.updateMatrixWorld()
  trail.visible=!menu&&s.assist!==false&&!target
+ if(trail.visible)markers.shimmer(t)
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=viewFace
  hero.root.rotation.order='YXZ'
@@ -266,7 +301,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
  const whistle=target&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
  parkBike(p,transfer,seat,y)
- hero.animate(t,p,reaching,seat,whistle)
+ hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side)
  if(dish)dish.plate.visible=false
  if(passenger){
   passenger.userData.pose(t,.26,0,true)

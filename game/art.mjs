@@ -323,7 +323,9 @@ export function rider(parent,s,bike){
   let elbow=[sign*.106,-.245,0],hand=[sign*.126,-.443,.105]
   part(arm,c,0,-.04,0,.098,.118,.105)
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
-  rod(arm,white,.049,elbow,hand);palms.push(part(arm,white,...hand,.058,.069,.058))
+  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.058,.069,.058)
+  // Preserve the grip joint after batching removes the individual glove meshes.
+  palms.push(group(arm,...hand))
   part(arm,white,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
   part(arm,gold,...elbow,.063,.023,.063)
   let pants=[1,7,18].includes(f)?denim:c
@@ -369,13 +371,13 @@ export function rider(parent,s,bike){
  let bikeParts=bike?bicycle(frame):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
- function animate(t,p,attention=0,boarding=bike?1:0,whistle=0){
+ function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1){
   const step=T.MathUtils.smoothstep(boarding,.09,.89)
   const settle=T.MathUtils.smoothstep(boarding,.37,1)
   const lift=Math.sin(Math.PI*step)
   const bob=.011*step*Math.cos((p.cadence||0)*2)
-  g.position.set(-lift*.112,.16*settle+.119*lift+bob,-.16*step+.084*lift)
-  body.rotation.set(.29*step+.206*lift,-.19*lift,.099*lift)
+  g.position.set(-sideStep*lift*.112,.16*settle+.119*lift+bob,-.16*step+.084*lift)
+  body.rotation.set(.29*step+.206*lift,-sideStep*.19*lift,sideStep*.099*lift)
   gather?.(T.MathUtils.smoothstep(boarding,.01,.59))
   flutter?.(t,p,step)
   let blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10)
@@ -386,7 +388,7 @@ export function rider(parent,s,bike){
   head.rotation.z=(p.lean||0)*-.44+.027*Math.sin(t*.98)
   body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)
   for(let j=0;j<2;j++){
-   const side=j?1:-1,grip=T.MathUtils.smoothstep(boarding,j?.02:.21,j?.59:.75)
+   const side=j?1:-1,lead=side===sideStep,grip=T.MathUtils.smoothstep(boarding,lead?.02:.21,lead?.59:.75)
    const call=j?whistle:0
    arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34,
     -side*.49*attention-.72*call+.28*lift,side*lift*.14,'YXZ')
@@ -403,12 +405,12 @@ export function rider(parent,s,bike){
    if(bike){
     const pedal=new T.Vector3(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))
     span(crank,new T.Vector3(sign*.126,.425,.014),new T.Vector3(pedal.x,pedal.y-.077,pedal.z))
-    const u=sign>0?T.MathUtils.smoothstep(boarding,.12,.78):T.MathUtils.smoothstep(boarding,.44,.99)
+    const u=sign===sideStep?T.MathUtils.smoothstep(boarding,.12,.78):T.MathUtils.smoothstep(boarding,.44,.99)
     const arc=Math.sin(u*Math.PI)
     foot.lerp(pedal,u)
-    foot.x+=arc*(sign>0?.38:-.09)
-    foot.y+=arc*(sign>0?.51:.125)
-    foot.z+=arc*(sign>0?.19:-.071)
+    foot.x+=arc*sideStep*(sign===sideStep?.38:-.09)
+    foot.y+=arc*(sign===sideStep?.51:.125)
+    foot.z+=arc*(sign===sideStep?.19:-.071)
     shoe.rotation.x=.19*arc
    }
    let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,.435**2-leg.lengthSq()*.25))

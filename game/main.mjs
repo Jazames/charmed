@@ -186,25 +186,36 @@ function context(){
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
-/// <summary>Keep the parked bicycle on the rider's left, behind the space for a snack.</summary>
-function alongside(){
- const dx=.78*Math.cos(p.face)-.81*Math.sin(p.face)
- const dz=-.78*Math.sin(p.face)-.81*Math.cos(p.face)
- return {x:p.x+dx,z:p.z+dz,face:p.face}
+/// <summary>Park on the side away from the animal, even when approaching it in reverse.</summary>
+function alongside(a){
+ const c=Math.cos(p.face),s=Math.sin(p.face)
+ let side=1,along=-.81
+ if(a){
+  const angle=Math.atan2(a.x-p.x,a.z-p.z)-p.face
+  if(Math.sin(angle)>.11)side=-1
+  if(Math.cos(angle)<0)along=.81
+ }else if(p.park&&(p.park.x-p.x)*c-(p.park.z-p.z)*s<0)side=-1
+ return {x:p.x+.86*side*c+along*s,z:p.z-.86*side*s+along*c,face:p.face,side}
+}
+/// <summary>Choose the open side of the pair for the camera when a bike is parked nearby.</summary>
+function meetingAngle(a,angle){
+ const face=Math.atan2(a.x-p.x,a.z-p.z)
+ const dx=p.park.x-p.x,dz=p.park.z-p.z
+ return face-Math.PI+(dx*Math.cos(face)-dz*Math.sin(face)<0?-angle:angle)
 }
 /// <summary>Roll the bicycle alongside the rider. Keep parked coordinates on foot and save only the destination pose.</summary>
 function mount(next=null){
  if(transfer)return
  auto=false;target=null;progress=0;stop(p)
- const beside=alongside()
+ const a=p.bike&&!s.guest?nearest()?.a:null
+ const beside=alongside(a)
  const parked=p.park||beside
  p.bike=!p.bike
  transfer={time:0,rising:p.bike,parked,beside,next,seat:p.bike?0:1}
  if(p.bike)delete p.park
  else{
   p.park=beside
-  const a=nearest()?.a
-  if(a)p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77
+  if(a)p.yaw=meetingAngle(a,.77)
  }
  effect('bike')
 }
@@ -223,7 +234,7 @@ function stepAcross(dt){
 function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
- p.yaw=p.face-Math.PI+1.15;target.time=-.17;target.replied=false
+ p.yaw=meetingAngle(target.a,1.15);target.time=-.17;target.replied=false
  if(s.voice)window.speechSynthesis?.cancel()
  effect('whistle')
 }
