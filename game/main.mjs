@@ -1,3 +1,4 @@
+import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots} from './view.mjs'
 import {home,shop,route,advance} from './world.mjs'
@@ -6,7 +7,7 @@ const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:45,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
-let audio,noticeTimer,lastSpeech='',nextNote=0,beat=0,prev=[],axis=[0,0,0,0],repeat=0
+let audio,noticeTimer,lastSpeech='',nextNote=0,beat=0,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
 function save(){
@@ -347,21 +348,34 @@ window.onkeydown=e=>{
  if(!e.repeat)input(menu&&k==='Escape'?'b':bindings[k]||dirs[k])
 }
 window.onkeyup=e=>keys[e.code]=false
-window.onblur=()=>{keys={};auto=false}
-const dead=n=>Math.abs(n||0)>.22?n:0
-/// <summary>Use standard browser gamepad mapping, edge-trigger buttons and repeat menu directions.</summary>
-function poll(t){
- let pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
- if(!pad){prev=[];axis=[0,0,0,0];return}
- let b=pad.buttons.map(o=>o.pressed)
- axis=[0,1,2,3].map(i=>dead(pad.axes[i]))
- axis[0]||=Number(!!b[15])-Number(!!b[14]);axis[1]||=Number(!!b[13])-Number(!!b[12])
- for(let [i,k] of [[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[9,'start']])if(b[i]&&!prev[i]){wake();input(k)}
- if(menu&&(axis[0]||axis[1])){
-  if(t>repeat){input(Math.abs(axis[0])>Math.abs(axis[1])?Math.sign(axis[0]):3*Math.sign(axis[1]));repeat=t+280}
- }else repeat=0
- prev=b
+/// <summary>Brake immediately without closing menus or losing a passenger.</summary>
+function brake(){
+ axis=[0,0,0,0];keys={};p.moving=false;auto=false;save()
 }
+const pad=controller(()=>navigator.getGamepads?.(),code=>{
+ if(typeof code==='number'&&!menu)return
+ wake();input(code)
+},connected=>{
+ if(!connected)brake()
+ toast(connected?'🎮 ✅':'🎮 🔌 ⌨️',connected?'Controller ready.':'Controller unplugged. Plug it in and tap a button. You can also use the keyboard.')
+})
+let suspended=false
+window.addEventListener('gamepaddisconnected',event=>pad.reset(event.gamepad.index))
+/// <summary>Clear latched keys and stick positions when the browser loses focus.</summary>
+function suspend(){
+ suspended=true;pad.reset(null,true);brake()
+}
+window.addEventListener('blur',suspend)
+window.addEventListener('focus',()=>{suspended=false})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else suspended=false})
+const canvas=document.querySelector('canvas')
+let graphicsLost=false
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();graphicsLost=true;brake();toast('⏳ Restoring graphics')
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false;pad.reset(null,true);toast('✅ Graphics restored')
+})
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
 /// <summary>Interpolate along the shorter arc.</summary>
 function approachAngle(x,y,k){return x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k}
@@ -413,7 +427,8 @@ function hud(t){
 /// <summary>Advance local play and music with bounded frame deltas.</summary>
 function frame(t){
  let dt=Math.min(.08,(t-last)/1000);last=t
- poll(t)
+ if(suspended||graphicsLost){requestAnimationFrame(frame);return}
+ axis=pad.poll(t)
  if(!menu){
   R.tick(s,dt);move(dt);hud(t)
   if(!auto&&t>repath&&p.moving){navigate();repath=t+1250}
