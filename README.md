@@ -20,14 +20,20 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Toggle cruise | Right bumper | C |
 | Ring bell | Left stick click | F |
 | Look around | Right stick | Q / E |
-| Choose, hop off, whistle, offer food | A | Space or Enter |
-| Toggle bike or go back | B | B |
+| Choose, follow the trail, hop off, whistle, offer food | A | Space or Enter |
+| Toggle bike or go back | B | B (Escape also goes back in menus) |
 | Spoken hint | X | X |
 | Friendship book | Y | Y |
 | Start or stop guided ride | Left bumper | G |
 | Settings | Menu | Escape |
 
-Choose a flower and a look. Pack a sandwich, then use the left bumper to ride toward the squirrel. Tap A to get off, tap A to whistle and wait for the sandwich button. Tap A again, choose a name and use the left bumper to ride home. In the kitchen choose the pictured food and use B to return. The book can mark a new friend, home or the shop. Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guided ride prefers roads and slows near the destination. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press A for a ride home or steer there yourself.
+
+A named passenger moves into the castle automatically when you reach the courtyard, including on foot. The castle highlights the room, snack or color needed for the next friend. Packing that snack returns you to the castle screen with the next step selected. Pack extra snacks in the kitchen whenever you like. Press B to leave a room. Directions held through a screen change must be released before they count again.
+
+The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
+
+Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guided ride prefers roads and slows near the destination. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 
 Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, the sweet shop carries the other snacks, and the florist sells courtyard decorations. The castle buys materials from your pets.
 
@@ -35,7 +41,7 @@ For older graphics hardware, use Settings → Full graphics to toggle Light grap
 
 ## Wardrobe
 
-The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. The small models illustrate cuts in sample colors. The full-size model shows the selected color on the current rider.
+The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. All the thumbnails show the chosen color. Highlight a style to see it on the current rider and press A once to wear it. Go back to cancel. The closet shows each outfit in its saved color.
 
 The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals.
 
@@ -49,9 +55,9 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 The intended pace is 40 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
-The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. Choose a locked item to see which friend to meet first.
+The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
 
-The thought bubble alternates between the required color and food. The book shows both together, followed by the lesson. Only Bell Town's squirrel and pigeon require the starting color. Both take PB and J. The raven takes PB and J with the color taught by the pigeon. The chipmunk needs the raven's color and the squirrel's strawberry sandwich. Other squirrels share their local habitat's tastes.
+The thought bubble shows an outfit color, alternating with the food once you know the recipe. The book shows both together. A heart marks a species already living at the castle. Only Bell Town's squirrel and pigeon require the starting color. Both take PB and J. The raven takes PB and J with the color taught by the pigeon. The chipmunk needs the raven's color and the squirrel's strawberry sandwich. Other squirrels share their local habitat's tastes.
 
 This table assumes a Rose start. If you pick another starting color, exchange Rose with that color throughout the table.
 
@@ -98,9 +104,11 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Star Meadow | Moon bunny | Lilac | Cherry pop | Lemonade | Lemon |
 | Star Meadow | Unicorn | Cherry | Lemonade | Rainbow sandwich | Rainbow |
 
-Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute outdoors up to 99 per shelf. Duplicate friends also work. The courtyard shows the newest 20, and the Friends menu keeps the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. The castle garden also gives free PB and J.
+Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute outdoors up to 99 per shelf. Duplicate friends also work. The courtyard shows the newest 20, and the Friends menu keeps the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 
 ## Development and release
+
+Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
 
 The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. The test simulates a gamepad, including disconnects during movement and naming.
 

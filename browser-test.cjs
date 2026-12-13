@@ -23,7 +23,7 @@ async function smoke(){
   }
   const see=text=>page.getByText(text,{exact:false}).first().waitFor({state:'visible',timeout:90000})
   await see('Choose your flower')
-  for(let i of [0,13,15,15,0,4])await press(i)
+  for(let i of [0,13,15,15,0,0])await press(i)
   /// <summary>Reconnect on a different index with a stuck stick and A held.</summary>
   async function reconnect(){
    await page.evaluate(()=>window.detached=true)
@@ -54,9 +54,10 @@ async function smoke(){
   await see('Offer')
   await press(0);await see('Pick a name')
   await reconnect();await see('Pick a name')
-  await press(0);await press(4)
+  await press(0);await press(0)
   await see('Pip lives')
   await press(0);await press(0);await see('Pick a snack')
+  assert.equal(await page.locator('.grid button').count(),3) // Two learned recipes and Back.
   await press(0);await see('Ride out');await press(0)
   await page.reload();await see('Choose your flower');await press(0)
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))

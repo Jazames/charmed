@@ -68,7 +68,7 @@ function select(i,read=true){
  if(buttons[focus].outfit)preview({...s,...buttons[focus].outfit})
  if(buttons[focus].recipe!=null)preview(s,null,false,buttons[focus].recipe)
  const friend=buttons[focus].friend
- if(friend)preview(s,{id:friend.id,rare:s.rare?.includes(friend.id)})
+ if(friend)preview(s,{id:friend.id,rare:friend.rare??s.rare?.includes(friend.id)})
  if(read)speak(buttons[focus].voice)
 }
 /// <summary>Follow the visible grid, including short rows and full-width buttons.</summary>
@@ -99,6 +99,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0){
  $('menu').dataset.screen=id
  document.querySelectorAll('.grid button').forEach((b,i)=>{
   b.onclick=()=>choose(i)
+  b.onfocus=()=>{if(i!==focus)select(i)}
   b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
  if(list[idx].recipe==null&&!list[idx].friend&&!list[idx].outfit)preview(s,q,id==='arrival')
@@ -193,8 +194,8 @@ function hint(){
   if(R.ready(s,friend))return toast(icon(foods[friend.food]),'Press '+primaryKey()+' to share.')
   return toast('🏰','Press '+primaryKey()+' to ride home.')
  }
- if(a===home)return toast('🏰','Press '+primaryKey()+' to ride home.')
- if(a===shop)return toast('🛍️','Follow the stars to the shop.')
+ if(a===home)return toast('🏰',auto?'Riding home.':'Press '+primaryKey()+' to ride home.')
+ if(a===shop)return toast('🛍️',s.assist?'Follow the stars to the shop.':'Find the shop in town.')
  if(!R.ready(s,a)){
   const hungry=!s.bag[a.food]
   return toast('🏰 '+(hungry?'🍳 '+icon(foods[a.food]):'🧵 '+dot(favorite(s,a))),hungry?'Pack '+word(foods[a.food])+' at home.':'Wear '+shades[favorite(s,a)]+' at home.')
@@ -364,9 +365,9 @@ function castle(){
   card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>kitchen(snack)),
   card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>sewing(dye)),
   card('📖','Book',()=>book(undefined,castle)),
-  card('👗','Closet',()=>closet()),
-  card('🌷','Decorate',()=>decor())
+  card('👗','Closet',()=>closet())
  ]
+ if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>decor()))
  if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>friends()))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',sell))
  const complete=new Set(s.pets.map(q=>q.id)).size===animals.length
@@ -374,9 +375,14 @@ function castle(){
 }
 /// <summary>Browse castle residents and replay their arrival.</summary>
 function friends(n=0){
- let list=s.pets.slice(n,n+6).map(q=>card(icon(animals[q.id].label)+(q.rare?'✨':''),q.name+' '+icon(goods[q.id]),()=>{
-  preview(s,q,true);speak(q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id]))
- }))
+ const list=s.pets.slice(n,n+6).map(q=>{
+  const voice=q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id])
+  const item=card(icon(animals[q.id].label)+(q.rare?'✨':''),q.name+' '+icon(goods[q.id]),()=>{
+   preview(s,q,true);speak(voice)
+  },'',voice)
+  item.friend=q
+  return item
+ })
  if(n)list.push(card('◀','Previous',()=>friends(n-6)))
  if(s.pets.length>n+6)list.push(card('▶','Next',()=>friends(n+6)))
  show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(castle)],castle)
@@ -441,32 +447,42 @@ function closet(n=0){
  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
  show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(castle)],castle)
 }
-/// <summary>Purchase a permanent courtyard decoration.</summary>
+/// <summary>Only offer decorations that still have a place in the courtyard.</summary>
 function decor(inTown=false){
  const exit=inTown?go:castle
- show('decor',(inTown?'🌷 Flower shop':'🌷 Royal garden')+' · 💰 '+s.coins,'Decorate the castle with colorful sculptures.',[...shades.map((c,i)=>card(dot(i),s.decor.includes(i)?'✅':'💰 4',()=>{
-  if(s.coins<4||s.decor.includes(i))return
-  s.decor.push(i);s.coins-=4;save();rebuild(s,p);decor(inTown)
- },'',c)),closeCard(exit)],exit)
+ const list=shades.flatMap((c,i)=>s.decor.includes(i)?[]:[card(dot(i),c,()=>{
+  if(s.coins<4)return toast('💰 4','You need four coins.')
+  s.decor.push(i);s.coins-=4;save();effect('coin');rebuild(s,p);decor(inTown)
+ },'',c+' decoration, four coins')])
+ const title=(inTown?'🌷 Flower shop':'🌷 Royal garden')+' · 💰 '+s.coins
+ show('decor',title,list.length?'Pick a decoration for 4 coins.':'Your garden is complete!',[...list,closeCard(exit)],exit)
 }
-/// <summary>Buy ready-made food in town or sell the harvest from working pets. Free crafts cannot be resold.</summary>
-function trade(buy,n=0,vendor=shop){
+/// <summary>Show learned snacks or goods actually in stock. Keep the same selection after trading.</summary>
+function trade(buy,n=0,vendor=shop,selected=0){
  const baked=[1,2,4,5,9,15,16,17,18]
- const items=buy?foods.map((f,i)=>({f,i,bag:s.bag})).filter(({i})=>
-  i&&!teacher(s,'food',i)&&(vendor===shop||(baked.includes(i)||i>=21)===(vendor===shops[1]))
- ):goods.map((f,i)=>({f,i,bag:s.stock})).filter(({i})=>s.pets.some(q=>q.id===i))
- let list=items.slice(n,n+6).map(({f,i,bag})=>{
-  let cost=2
-  return card(icon(f)+' ×'+bag[i],word(f)+'<small>💰 '+(buy?cost:cost/2)+'</small>',()=>{
-   if(buy?s.coins<cost:!bag[i])return toast('💰','You need more to trade.')
-   s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();effect('coin');trade(buy,n,vendor)
-  },'',word(f))
+ const items=buy?foods.map((_,i)=>i).filter(i=>
+  !teacher(s,'food',i)&&(!i||vendor===shop||(baked.includes(i)||i>=21)===(vendor===shops[1]))
+ ):goods.map((_,i)=>i).filter(i=>s.stock[i]>0)
+ if(!items.length)return castle()
+ const start=Math.min(n,Math.floor((items.length-1)/6)*6)
+ const exit=buy?go:castle,bag=buy?s.bag:s.stock
+ const list=items.slice(start,start+6).map((i,j)=>{
+  const label=(buy?foods:goods)[i],cost=buy&&i!==0?2:1
+  const name=word(label),count=bag[i]?' ×'+bag[i]:''
+  const voice=(buy?'Buy ':'Sell ')+name+' for '+cost+(cost===1?' coin':' coins')
+  return card(icon(label)+count,name+'<small>💰 '+cost+'</small>',()=>{
+   if(buy&&s.coins<cost)return toast('💰 '+cost,'You need more coins.')
+   s.coins+=buy?-cost:cost;bag[i]+=buy?1:-1
+   save();effect('coin')
+   trade(buy,start,vendor,!buy&&!bag[i]?null:j)
+  },'',voice)
  })
- if(n)list.push(card('◀','Previous',()=>trade(buy,n-6,vendor)))
- if(n+6<items.length)list.push(card('▶','Next',()=>trade(buy,n+6,vendor)))
- let exit=buy?go:castle
- if(buy)list.push(card('🥪','Sandwich · 💰 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market(vendor)}}))
- show('trade',(buy?vendor.icon+' '+vendor.name:'💰 Sell')+' · 💰 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
+ // Leave focus on Back if selling the last unit removes the selected tile.
+ const idx=selected==null?null:Math.min(selected,list.length-1)
+ if(start)list.push(card('◀','Previous',()=>trade(buy,start-6,vendor)))
+ if(start+6<items.length)list.push(card('▶','Next',()=>trade(buy,start+6,vendor)))
+ const title=(buy?vendor.icon+' '+vendor.name:'💰 Sell')+' · 💰 '+s.coins
+ show('trade',title,buy?'Pick a snack to buy.':'Pick something to sell.',[...list,closeCard(exit)],exit,null,idx??list.length)
 }
 /// <summary>Open the castle sell counter.</summary>
 function sell(){trade(false)}
