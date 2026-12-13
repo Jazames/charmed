@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {animate,behavior} from './behavior.mjs'
+import {creature} from './creatures.mjs'
 
 const cream='#fff1d4',ink='#211b2a',nose='#3e2631',peach='#f39784',amber='#ffb643',snow='#fffdfa'
 const sides=[-1,1]
@@ -45,6 +46,7 @@ function skeleton(parent){
 }
 /// <summary>Build each species in a neutral stance with separate joints for expressive movement.</summary>
 export function pet(parent,a,rare=false){
+ if([8,14,17,23,26,28,29].includes(a.id))return creature(parent,a,rare,skeleton,joint)
  const {root,rig,shape,finish}=skeleton(parent)
  const id=a.id,c=rare?'#f5a4c4':a.tint,is=(...list)=>list.includes(id)
  const light=new T.Color(c).lerp(new T.Color(cream),.31),dark=new T.Color(c).multiplyScalar(.52)

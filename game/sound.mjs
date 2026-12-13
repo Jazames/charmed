@@ -1,4 +1,6 @@
 import {river,road,bridges} from './paths.mjs'
+import {bank} from './pools.mjs'
+import {reply} from './animal-voices.mjs'
 
 const {max,min,abs,sin,random}=Math
 const melody=[
@@ -104,6 +106,7 @@ export function soundscape(ctx){
   const strength=(1-distance/12)**1.25
   const fx=(from,to,amp,len,delay=0,kind='noise')=>voice(outside,from,to,amp*strength,len,delay,kind,pan)
   nextCreature=ctx.currentTime+.22
+  if(cue==='hello'){reply(id,fx);nextCreature+=.41;return}
   switch(cue){
    case 'croak':
     const pitch=id===8?213:362
@@ -158,9 +161,9 @@ export function soundscape(ctx){
   const cobbles=onRoad&&p.z>112&&p.z<214&&abs(p.x)<36
   const town=onRoad&&abs(p.x)<84&&abs(p.z-40)<72
   const stream=max(0,1-abs(p.x-river)/32)
-  const shore=p.x>193&&(p.z>144||p.z< -152)
+  const shore=max(0,1-max(0,bank(p.x,p.z))/14)
   breeze(.006+v*v*.072,660+80*sin(now*.66),.22)
-  water(stream*.046+(shore?.018+.007*sin(now):0),1050+249*sin(now*.81),.31)
+  water(stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
   tires(v*(wood?.136:cobbles?.113+.036*sin(p.steps*7):town?.078:.069),(wood?121:cobbles?172:town?304:onRoad?390:810)+v*140,.033)
   if(!p.bike&&p.moving&&now>=nextFoot&&abs(p.steps-lastStep)>2.28){
    voice(outside,1060,onRoad?263:584,.069,.169,0,'noise')
