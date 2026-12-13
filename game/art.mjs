@@ -14,85 +14,12 @@ export function part(g,c,x,y,z,w,h=w,d=w,shape='ball',tilt=0){
 export const box=(...args)=>part(...args,'box')
 export const tube=(...args)=>part(...args,'tube')
 const white='#fff9ec',ink='#291d39',pink='#ff8c95',gold='#ffbf35'
-/// <summary>Build a rounded toy animal facing positive Z, with species-specific silhouettes.</summary>
-export function pet(parent,a,rare=false){
- let g=group(parent),id=a.id,c=rare?'#ffb7e6':a.tint,n=word(a.label),has=re=>re.test(n)
- let bird=has(/Pigeon|Raven|Duck|Parrot|Owl|Penguin|Flamingo|Macaw|Swan|Mallard/),frog=has(/frog/i),shell=has(/turtle|tortoise/i),long=has(/Swan|Flamingo|Camel|Pony|Unicorn/),horn=has(/Bison|Cow|Deer/),low=shell||has(/Gecko|Crocodile|Crab/),ears=has(/Rabbit|bunny/),point=has(/Fox|Fennec|wolf|Kitten|Raccoon|Pony|Unicorn/),flat=has(/Seal|Otter|Beaver/)
- let h=low?.54:long?1.55:1.05
- part(g,c,0,.59,-.1,.52,.52,.65)
- part(g,white,0,.54,.26,.39,.4,.32)
- if(long)part(g,c,0,1,.31,.23,.58,.23)
- if(shell||has(/Hedgehog|Bison|Camel/))part(g,shell?'#387754':c,0,.85,-.34,.63,.57,.63,'rock')
- let head=group(g,0,h,low?.49:.29)
- g.userData.head=head
- part(head,c,0,0,0,.64,.55,.54)
- for(let s of [-1,1]){
-  if(!bird&&!frog&&!low&&!flat){
-   let b=has(/Panda/)?ink:c
-   part(head,b,.42*s,ears?.76:.44,0,.2,ears?.56:point?.34:.23,.17,point?'cone':'ball',-s*.24)
-   part(head,pink,.42*s,ears?.76:.43,.105,.1,ears?.39:.12,.07,'ball',-s*.24)
-  }
-  if(horn)part(head,white,s*.53,.53,.07,.12,id===32?.4:.23,.12,'cone',-s*.55)
-  if(has(/Panda|Raccoon|Owl/)||frog)part(head,frog?c:id===13?white:ink,s*.26,frog?.39:.08,.37,.25,.24,.17)
-  let y=frog?.42:.06
-  part(head,'#603735',s*.25,y,.484,.119,.146,.072)
-  part(head,ink,s*.25,y,.51,.095,.128,.069)
-  part(head,'white',s*.25-.023,y+.046,.57,.038)
-  part(head,'white',s*.25+.035,y-.04,.573,.015)
-  part(head,pink,s*.39,-.09,.427,.094,.047,.055)
-  part(g,bird?(id===12?'#3dc0a4':c):c,s*.46,.56,0,.17,.31,bird?.47:.19,'ball',s*.29)
-  for(let z of (bird?[0]:[-.39,.35]))part(g,bird?gold:c,s*.29,.2,z,.18,.2,.24)
-  if(id===25)part(g,c,s*.8,.61,.25,.27,.27,.16)
-  if(id===6)part(head,white,s*.23,.43,.23,.28)
-  if(id===7)part(g,ink,s*.47,.66,-.24,.1,.18,.23)
- }
- if(bird)part(head,gold,0,-.1,.57,.18,.105,.2)
- else if(!frog){
-  part(head,id===7?pink:white,0,-.18,.46,.28,.17,.16)
-  part(head,ink,0,-.1,.61,.09,.055,.05)
- }else part(head,ink,0,-.14,.529,.12,.023,.024)
- if(id===3)for(let j=-1;j<=1;j++)part(head,'#713922',j*.115,.42,.295,.034,.11,.08)
- if(id===1)part(g,'#40a995',0,.77,.34,.39,.09,.16)
- if(id===9||id===31)part(head,'#f1b03c',0,-.11,.61,.255,.076,.225)
- if(id===22)for(let j of [-1,1])part(g,c,j*.31,.21,-.69,.22,.1,.42)
- if(id===27||id===12)for(let j of [-1,1])part(g,id===27?gold:'#3584dc',j*.55,.48,-.21,.116,.21,.42)
- if(id===39)part(head,gold,0,.62,.26,.14,.37,.14,'cone')
- if(id===0||id===3){
-  let tail=group(g,.22,.24,-.48);g.userData.tail=tail
-  for(let i=0;i<11;i++){
-   let u=i/10,a=u*2.92,r=.105+.232*Math.sin(u*2.81)
-   let x=.23*Math.sin(u*2.08),y=1.42*u,z=-.47*Math.sin(a)
-   part(tail,c,x,y,z,r,r*1.12,r)
-   part(tail,id===0?'#f7ae6b':'#ffe5b0',x+r*.64,y,z-.095,r*.39,r*.81,r*.79)
-  }
-  for(let side of [-1,1]){
-   part(head,'#f7d2a1',side*.155,-.18,.456,.196,.143,.121)
-   part(head,c,side*.446,.6,-.041,.123,.181,.082,'cone',-side*.31)
-   part(g,c,side*.319,.624,.414,.112,.211,.118,'ball',side*.65)
-   part(g,'#ffdaa8',side*.195,.494,.475,.083,.077,.076)
-  }
-  part(g,'#914d25',0,.526,.543,.155,.174,.136)
-  part(g,'#5b331a',0,.627,.537,.182,.091,.141)
- }else if(has(/Fox|Fennec|Raccoon|Kitten|Puppy/)){
-  part(g,c,.48,.79,-.63,.34,.69,.32,'ball',-.47)
-  part(g,id<4?c:white,.68,1.27,-.62,.36)
- }
- if(bird)for(let side of [-1,1]){
-  for(let i=0;i<4;i++){
-   let plume=id===12||id===27?['#f9c142','#1b9f8f','#2688cd','#20447b'][i]:id===1?['#7a81a1','#525d7c','#838faf','#474e69'][i]:c
-   part(g,plume,side*.541,.7-i*.085,-.081-i*.067,.116,.132,.414).rotation.x=.3
-  }
- }
- if(id===5)for(let i=0;i<8;i++)part(head,'#543029',.48*Math.cos(i*.79),.39*Math.sin(i*.79),.198,.18,.202,.168)
- if(id===36||id===39)for(let i=0;i<7;i++)part(g,id===39?['#ffa5cc','#b6a1e9','#6fc6df'][i%3]:'#60382e',.064*Math.sin(i),1.93-i*.182,-.181,.168,.247,.179)
- if(bird)part(g,id===12?'#4086db':c,0,.64,-.75,.18,.12,.51)
- if(rare)for(let i=-1;i<=1;i++)part(head,gold,i*.18,.63,.1,.12,.17,.12,'cone')
- return g
-}
+export {pet} from './wildlife.mjs'
 const shared=new Set(Object.values(geo))
 /// <summary>Release per-outfit GPU buffers while keeping the shared meshes and palette.</summary>
 export function release(g){
  g.traverse(m=>{
+  if(m.isInstancedMesh){m.dispose();return}
   if(!m.isMesh||shared.has(m.geometry))return
   m.geometry.dispose();m.material.dispose()
  })

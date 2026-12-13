@@ -1,0 +1,248 @@
+import * as T from './vendor/three.module.js'
+import {animate,behavior} from './behavior.mjs'
+
+const cream='#fff1d4',ink='#211b2a',nose='#3e2631',peach='#f39784',amber='#ffb643',snow='#fffdfa'
+const sides=[-1,1]
+const round=new T.SphereGeometry(1,14,10),detail=new T.SphereGeometry(1,9,6),tip=new T.CylinderGeometry(.018,1,2,10)
+const coat=new T.MeshStandardMaterial({roughness:.76})
+const gloss=new T.MeshStandardMaterial({roughness:.21})
+/// <summary>Place an independently movable joint in the local skeleton.</summary>
+function joint(parent,x=0,y=0,z=0){
+ const node=new T.Object3D()
+ parent.add(node);node.position.set(x,y,z)
+ return node
+}
+/// <summary>Batch the articulated shapes into a few draw calls per animal.</summary>
+function skeleton(parent){
+ const root=joint(parent),rig=new T.Object3D(),parts=new Map()
+ /// <summary>Register a colored shape on a bone without adding a separate draw call.</summary>
+ function shape(parent,color,x,y,z,w,h=w,d=w,roll=0,pitch=0,geometry=Math.max(w,h,d)>.27?round:detail,material=coat){
+  const node=joint(parent,x,y,z)
+  node.scale.set(w,h,d);node.rotation.set(pitch,0,roll)
+  const key=geometry.id+':'+material.id
+  if(!parts.has(key))parts.set(key,{geometry,material,nodes:[]})
+  parts.get(key).nodes.push([node,new T.Color(color)])
+  return node
+ }
+ /// <summary>Allocate the shared geometry batches and return their pose uploader.</summary>
+ function finish(){
+  for(const part of parts.values()){
+   let mesh=new T.InstancedMesh(part.geometry,part.material,part.nodes.length)
+   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.7)
+   part.nodes.forEach(([,color],i)=>mesh.setColorAt(i,color))
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   root.add(mesh);part.mesh=mesh
+  }
+  return ()=>{
+   rig.updateMatrixWorld()
+   for(let {nodes,mesh} of parts.values()){
+    for(let i=0;i<nodes.length;i++)mesh.setMatrixAt(i,nodes[i][0].matrixWorld)
+    mesh.instanceMatrix.needsUpdate=true
+   }
+  }
+ }
+ return {root,rig,shape,finish}
+}
+/// <summary>Build each species in a neutral stance with separate joints for expressive movement.</summary>
+export function pet(parent,a,rare=false){
+ const {root,rig,shape,finish}=skeleton(parent)
+ const id=a.id,c=rare?'#f5a4c4':a.tint,is=(...list)=>list.includes(id)
+ const light=new T.Color(c).lerp(new T.Color(cream),.31),dark=new T.Color(c).multiplyScalar(.52)
+ const bird=is(1,2,9,12,13,20,26,27,28,31),duck=is(9,31),parrot=is(12,27),wader=is(26,28)
+ const frog=is(8,29),shell=is(19,24),reptile=is(18,30),crab=id===25,flat=frog||shell||reptile||crab
+ const hooves=is(5,6,7,16,32,36,39),pony=is(36,39),bunny=is(4,38),small=is(0,3),paws=is(0,3,10,11,15,34)
+ const canine=is(14,17,23,37),bear=is(21,34),cat=id===35,seal=id===22
+ const tall=is(16,26,28,32,36,39),quad=hooves||canine||cat||id===21
+ const bodyY=flat?.39:hooves?.88:id===26?.93:quad?.66:seal?.39:.59
+ const headY=flat?.56:seal?.81:tall?1.67:hooves?1.23:quad?1.02:1.19
+ const headZ=crab?0:flat?.54:hooves?.696:quad?.56:bird?.22:.29
+ const headSize=hooves?.88:wader?.66:bird?.81:flat?.85:1
+ const body=joint(rig),chest=joint(body,0,bodyY,-.09),neck=joint(body,0,bodyY+.08,headZ*.58)
+ const head=joint(neck,0,headY-bodyY-.08,headZ*.42);head.scale.setScalar(headSize)
+ const tail=joint(body,0,bodyY-.01,quad?-.72:-.53)
+ const eyes=[],ears=[],feet=[],wings=[],arms=[],claws=[]
+ const hands=joint(body,0,.605,.546),jaw=joint(head,0,-.211,.43)
+ const r={id,action:behavior[id],rig,body,chest,neck,head,tail,hands,jaw,eyes,ears,feet,wings,arms,claws,bodyY,headY,headZ,headSize,quad,bird,hooves,frog,bunny,small,flat}
+ const depth=hooves?.91:quad||reptile||seal?.776:small?.426:.593
+ const width=crab?.68:bear||id===5?.582:small?.385:.46
+ const height=flat?.303:seal?.349:small?.518:.487
+ shape(chest,c,0,0,0,width,height,depth)
+ if(!flat&&!hooves)shape(chest,is(2,13)?light:cream,0,-.046,depth*.536,width*.79,height*.843,depth*.535)
+ if(tall||hooves){
+  shape(neck,c,0,(headY-bodyY)*.43,.061,wader?.123:.274,(headY-bodyY)*.68+.092,wader?.14:.274,0,.26)
+ }
+ if(!crab){
+  shape(head,c,0,0,0,.562,frog?.405:.504,.514)
+  if(!bird&&!frog&&!shell&&!reptile){
+   shape(head,hooves?light:cream,0,-.163,.433,hooves?.306:.243,.172,hooves?.291:.164)
+   shape(head,nose,0,-.099,hooves?.658:.574,hooves?.124:.084,.054,.055,0,0,detail,gloss)
+   for(let s of sides){
+    shape(head,hooves?dark:cream,s*.116,-.17,.47,.146,.107,.117)
+    if(hooves)shape(head,nose,.118*s,-.158,.684,.033,.044,.016)
+    if(cat||is(10,21,22,11,4,38))for(let k=-1;k<=1;k++)shape(head,'#b48c6f',s*.299,-.17+k*.048,.542,.157,.006,.006,s*k*.132)
+   }
+   shape(jaw,hooves?dark:cream,0,-.077,hooves?.136:.047,hooves?.229:.134,.078,hooves?.174:.092)
+   if(is(0,3,11,4,38))for(let s of sides)shape(jaw,snow,.037*s,-.058,.129,.034,.051,.026)
+   if(id===37)r.tongue=shape(jaw,peach,0,-.11,.097,.074,.101,.046)
+  }
+ }
+ for(let s of sides){
+  if(frog||crab)shape(head,c,s*.298,.286,.298,.214,.216,.179)
+  if(is(13,15,34))shape(head,id===13?cream:ink,s*.238,.055,.396,.239,.244,.101,-s*.312)
+  if(parrot)shape(head,cream,s*.246,.006,.387,.207,.198,.101)
+  let eye=joint(head,s*(frog||crab?.318:.233),frog||crab?.302:.058,frog||crab?.44:is(13,15,34,12,27)?.458:.446)
+  eye.rotation.y=s*.354;eyes.push(eye)
+  let iris=is(35,23,38,39)?'#408497':is(2,13,14,17)?'#d9912e':'#69402e'
+  shape(eye,ink,0,0,0,.109,.135,.059)
+  shape(eye,iris,0,-.009,.018,.101,.116,.052)
+  shape(eye,'#140e1d',0,.012,.037,.079,.094,.048,0,0,round,gloss)
+  shape(eye,snow,-.031,.056,.079,.026,.029,.013)
+  shape(eye,cream,.039,-.039,.07,.012)
+  if(!flat&&!bird&&!hooves)shape(head,light,.364*s,-.109,.36,.09,.038,.047,s*.19)
+  if(!flat&&!bird&&!seal){
+   const pointed=cat||is(14,17,23,36,39,32,13)
+   let ear=joint(head,s*.346,.347,-.032);ears.push(ear)
+   let ew=id===17?.285:hooves?.134:.163,eh=bunny?.46:id===17?.394:pointed?.25:.169
+   let y=bunny?.342:pointed?.157:.08
+   shape(ear,is(34,15,5)?ink:c,0,y,0,ew,eh,.143,0,0,pointed?tip:round)
+   shape(ear,hooves?dark:peach,0,y-.01,.093,ew*.57,eh*.72,.054,0,0,pointed?tip:detail)
+  }
+  if(bird){
+   let w=joint(body,s*.374,bodyY+.129,-.092);wings.push(w)
+   let palette=id===12?['#ec4937','#ffbc29','#3ca574','#3683ce']:id===27?['#f4bf26','#44b9ae','#2467cd','#273f89']:id===1?['#798eae','#35496e','#9cadcf','#44567d']:[c,light,c,dark]
+   shape(w,palette[0],s*.071,-.104,-.03,.157,.278,.421,0,-.26)
+   for(let j=0;j<4;j++)shape(w,palette[j],s*.145,-.041-j*.064,-.153-j*.086,.07,.098,.338,0,-.36)
+  }
+  if(crab){
+   let claw=joint(body,s*.526,.391,.162);claws.push(claw)
+   shape(claw,c,s*.197,.13,0,.091,.29,.087,-s*.91)
+   shape(claw,c,s*.438,.265,0,.211,.176,.151)
+   shape(claw,c,s*.534,.382,0,.087,.174,.088,-s*.31)
+   shape(claw,light,s*.353,.375,0,.084,.145,.078,s*.33)
+  }
+  if(frog)shape(body,c,s*.391,.298,-.171,.186,.271,.306,s*.413)
+  if(seal){
+   let flipper=joint(body,s*.307,.197,.111);wings.push(flipper)
+   shape(flipper,c,s*.145,-.017,.056,.163,.085,.384,0,.15).rotation.y=s*.7
+  }
+  if(!seal){
+   let count=crab?3:bird||paws||bunny?1:2
+   for(let j=0;j<count;j++){
+    let z=crab?(j-1)*.245:count===1?-.052:j?depth*.59:-depth*.664
+    let leg=joint(body,s*(crab?.548:width*.62),bodyY-.07,z)
+    let dy=bodyY-.07
+    feet.push({leg,s,j})
+    if(crab){
+     shape(leg,dark,s*.126,-dy*.48,0,.047,.232,.048,s*.72)
+     shape(leg,c,s*.27,-dy*.78,0,.036,.093,.054)
+    }else if(bird){
+     shape(leg,id===26?peach:amber,0,-dy*.54,0,.041,dy*.46,.04)
+     for(let k=-1;k<=1;k++)shape(leg,id===2?ink:amber,k*.056,-dy+.051,.095,.043,.045,.158).rotation.y=k*.32
+    }else{
+     let legColor=is(34,15)?ink:c
+     shape(leg,legColor,0,-dy*.4,0,hooves?.119:.131,dy*.51,.148)
+     if((small||bunny)&&!j)shape(leg,c,.045*s,-.159,-.074,.201,.247,.24)
+     shape(leg,hooves?nose:bunny||cat||canine?cream:legColor,0,-dy+.094,.061,.139,.104,bunny?.292:.179)
+     if(flat&&!shell)for(let k=-1;k<=1;k++)shape(leg,light,k*.076,-dy+.044,.214,.044,.039,.099)
+    }
+   }
+  }
+  if(paws||bunny){
+   let arm=joint(hands,s*.174,0,0);arms.push(arm)
+   shape(arm,id===34?ink:c,s*.115,.004,-.162,.104,.117,.247).rotation.y=-s*.61
+   shape(arm,id===34?ink:light,0,0,.018,.094,.102,.095)
+   for(let j=-1;j<=1;j++)shape(arm,id===34?dark:cream,s*.01+j*.039,.008,.094,.021,.035,.032)
+  }
+ }
+ if(bird){
+  let bill=duck||wader
+  let color=id===2||parrot?ink:id===26?peach:amber
+  shape(head,color,0,-.105,.511,bill?.187:.145,bill?.071:.115,bill?.263:.177,0,.12)
+  shape(jaw,id===2?ink:'#d4762b',0,.009,.107,bill?.173:.127,.048,bill?.219:.127)
+  if(parrot||id===26)shape(head,ink,0,-.151,bill?.718:.626,.088,.103,.085,0,.46,tip)
+  for(let j=-2;j<=2;j++)shape(tail,id===12?'#2565a5':dark,j*.07,.014,-.245,.063,.077,parrot?.542:.324,0,.25).rotation.y=-j*.1
+  if(id===1)for(let i=0;i<3;i++)shape(body,['#416578','#388988','#625395'][i],0,.857+i*.048,.228,.36,.128,.293)
+  if(id===2||id===13)for(let s of sides)shape(head,c,.36*s,.397,0,.138,.228,.131,-s*.5,0,tip)
+  if(id===31)shape(body,snow,0,.858,.181,.359,.063,.274)
+ }
+ if(small){
+  for(let i=0;i<14;i++){
+   let u=i/13,size=.121+.219*Math.sin(u*3.01)
+   let x=.475*Math.sin(u*1.78),y=-.265+1.447*u,z=-.451*Math.sin(u*3.01)
+   shape(tail,c,x,y,z,size,size*1.21,size)
+   shape(tail,light,x+size*.627,y,z-.092,size*.404,size*.87,size*.807)
+  }
+  if(id===3)for(let i=-1;i<=1;i++)shape(head,dark,i*.114,.392,.292,.04,.094,.068)
+  shape(hands,'#bd7135',0,-.019,.064,.147,.174,.141)
+  shape(hands,'#67341d',0,.089,.061,.173,.092,.168)
+  shape(hands,'#5a3b2f',.026,.177,.061,.017,.049,.017,-.5)
+  shape(hands,'#74ac43',-.056,.161,.063,.078,.031,.051,-.51)
+ }else if(id===10)shape(hands,'#778495',0,.016,.077,.151,.108,.103)
+ else if(id===11||id===34){
+  shape(hands,id===34?'#86ad3c':'#754329',0,.042,.133,.052,.504,.049,-1.195)
+  for(let i=0;i<3;i++)shape(hands,'#5c9e42',-.354+.072*i,-.07-i*.078,.128,.144,.036,.044,i*.49)
+ }else if(id===15)shape(hands,'#cf374d',0,0,.034,.093,.114,.09)
+ if(id===11)shape(tail,dark,0,-.247,-.352,.265,.081,.564,0,-.32)
+ if(bunny||id===32)shape(tail,snow,0,.032,-.136,.194)
+ if(canine||cat||id===15||pony||reptile||id===7){
+  for(let i=0;i<=8;i++){
+   let u=i/8,fluff=cat||id===7?.075:reptile?.201*(1-u)+.05:.108+.081*Math.sin(u*3.14)
+   let color=id===15?i%3?dark:light:pony?id===39?['#ffacd0','#bb93ea','#93d3fb'][i%3]:dark:i>6&&!reptile?cream:c
+   shape(tail,color,u*.267,cat?.789*u:pony||id===7?-.52*u:reptile?-.158*u:.22*u,-u*(reptile?1.15:.76),fluff,fluff*1.26,fluff*1.36)
+  }
+ }
+ if(id===5||id===7){
+  for(let s of sides)shape(head,cream,s*.48,.416,.054,.108,.278,.096,-s*.84,0,tip)
+  if(id===5){
+   shape(chest,dark,0,.26,.228,.629,.578,.578)
+   for(let j=0;j<12;j++)shape(head,dark,.474*Math.cos(j*.524),.405*Math.sin(j*.524),.152,.132,.158,.14)
+  }else for(let s of sides)for(let j=0;j<3;j++)shape(chest,ink,s*.417,(j-1)*.13,.166-j*.233,.08,.139,.183)
+ }
+ if(id===6)for(let j=0;j<22;j++){
+  let a=j*2.4
+  shape(chest,snow,.39*Math.cos(a),.23+.139*Math.sin(j*4),.63*Math.sin(a),.174,.196,.202)
+ }
+ if(id===16)shape(chest,c,0,.446,-.172,.334,.402,.369)
+ if(id===32)for(let s of sides){
+  shape(head,dark,s*.451,.589,.024,.05,.338,.055,-s*.38)
+  shape(head,dark,s*.326,.642,.033,.043,.172,.052,s*.246)
+  for(let j=0;j<4;j++)shape(chest,cream,s*.413,.188+.094*Math.sin(j),-.44+j*.198,.043,.048,.059)
+ }
+ if(pony){
+  if(id===39)shape(head,amber,0,.626,.194,.107,.381,.103,0,.19,tip)
+  for(let i=0;i<8;i++)shape(neck,id===39?['#f89ad6','#86bfe7','#b28cec'][i%3]:'#633428',-.107,.84-i*.111,-.094,.164,.165,.14)
+ }
+ if(id===33)for(let j=0;j<48;j++){
+  let a=j*2.4,b=.081*j
+  shape(chest,j%2?dark:c,.438*Math.cos(a),.367*Math.sin(b),-.452*Math.sin(a)-.18,.085,.216,.092,-Math.cos(a),-.76,tip)
+ }
+ if(frog){
+  r.throat=shape(head,cream,0,-.246,.194,.353,.177,.264)
+  shape(head,ink,0,-.112,.49,.159,.018,.019)
+ }
+ if(shell){
+  shape(chest,'#32664c',0,.14,-.057,.611,.488,.632)
+  shape(chest,'#c6b96a',0,.022,-.057,.621,.118,.658)
+  for(let j=0;j<7;j++)shape(chest,j%2?'#7d9c46':'#567a3c',Math.cos(j)*.382,.424,Math.sin(j)*.372-.04,.196,.127,.202)
+  shape(chest,'#88a656',0,.562,-.053,.222,.096,.216)
+ }
+ if(reptile){
+  if(id===18)r.tongue=shape(jaw,peach,0,.034,.241,.035,.021,.275)
+  else{
+   shape(head,c,0,-.079,.484,.309,.139,.48)
+   shape(jaw,light,0,.011,.183,.288,.074,.353)
+   for(let j=0;j<7;j++)shape(chest,dark,0,.311,j*.184-.724,.102,.107,.092,0,-.415,tip)
+  }
+ }
+ if(seal)for(let s of sides)shape(tail,c,s*.137,-.094,-.369,.125,.076,.309).rotation.y=-s*.499
+ if(rare)for(let i=-1;i<=1;i++)shape(head,amber,i*.134,.584,.103,.094,.152,.094,0,0,tip)
+ const upload=finish()
+ root.userData.height=headY+headSize*(bunny?1.185:id===39?1.05:.732)
+ root.userData.pose=(t,attention=0,stride=0,quiet=false)=>{
+  let cue=animate(r,t,attention,stride,quiet)
+  upload()
+  return cue
+ }
+ root.userData.pose(0,1)
+ return root
+}

@@ -45,13 +45,13 @@ for(let side of [-1,1]){
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
- return {a,b,i}
+ return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
 })
 let market=document.createElement('div');market.className='bubble';market.textContent='🛍️';bubbleRoot.append(market)
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let hero,passenger,showPet,start=0,pose=0
+let hero,passenger,showRider,showPet,start=0,pose=0
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -63,7 +63,7 @@ function shadow(g,r){
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
- release(actors);yard.clear()
+ release(actors);release(yard)
  hero=rider(actors,s,p.bike);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.77)
  passenger=null
@@ -71,7 +71,7 @@ export function rebuild(s,p){
   passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
   passenger.scale.setScalar(.37);passenger.rotation.y=Math.PI*.86;passenger.position.set(0,p.bike?1.1:.1,-.82)
  }
- for(let e of entries){if(e.toy){release(e.toy);e.toy.removeFromParent();e.toy=null}}
+ for(let e of entries){if(e.toy&&e.rare!==!!s.rare?.includes(e.a.id)){release(e.toy);e.toy.removeFromParent();e.toy=null}}
  s.pets.slice(-20).forEach((q,i)=>{
   let m=pet(yard,animals[q.id],q.rare)
   m.position.set((i%2?1:-1)*(4+i%4*1.4),0,181+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
@@ -85,7 +85,7 @@ export function rebuild(s,p){
 }
 /// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
 export function preview(s,q=null,arrival=false){
- release(model);spinStart=-10;showPet=null;start=performance.now()/1000
+ release(model);spinStart=-10;showRider=showPet=null;start=performance.now()/1000
  pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
  tube(model,'#f5bd66',0,-.196,0,1.36,.024,1.08)
@@ -114,7 +114,7 @@ export function preview(s,q=null,arrival=false){
    part(model,'#633749',0,1.08,-.08,.53,.53,.039)
    part(model,'#e8ac53',0,2.08,-.05,.139,.139,.046,'ring')
   }
- }else rider(model,s,false).root.scale.setScalar(1.32)
+ }else{showRider=rider(model,s,false);showRider.root.scale.setScalar(1.32)}
 }
 /// <summary>Project a bubble above a visible friend.</summary>
 function label(b,x,y,z){
@@ -128,7 +128,7 @@ export function pathDots(path){
  path.forEach((p,i)=>{if(i<20&&i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt){
+export function draw(s,p,menu,target,progress,dt,onCue){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -170,30 +170,56 @@ export function draw(s,p,menu,target,progress,dt){
  hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
  hero.root.rotation.z=p.bike?p.lean||0:0
  hero.animate(t,p)
- if(passenger)passenger.position.y=(p.bike?.966:.09)+Math.sin(t*4)*.015
+ if(passenger){
+  passenger.position.y=(p.bike?.966:.09)+Math.sin(t*4)*.015
+  passenger.userData.pose(t,.26,0,true)
+ }
+ yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
+ if(yard.visible)for(let i=0;i<yard.children.length;i++){
+  let data=yard.children[i].userData
+  if(data.pose&&(!data.tick||t>=data.tick)){
+   data.pose(t+i*2.332);data.tick=t+(s.lightMode?.078:.042)
+  }
+ }
  bubbleRoot.hidden=!!menu
  market.hidden=true;if(!menu&&Math.hypot(shop.x-p.x,shop.z-p.z)<58)label(market,shop.x,3,shop.z)
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
   if(dist>(s.lightMode?22:28)||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
-   e.toy=pet(scene,a,s.rare?.includes(a.id));e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
+   e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
-  let m=e.toy,r=e===target?progress:0
+  let m=e.toy,called=e===target
+  let scale=[5,7,16,20,21,30,32,36,39].includes(a.id)?1.09:.79
+  let idleAngle=e.i===0?.7:Math.sin(e.i*23)*2.4
+  let angle=idleAngle+.18*Math.sin(t*.56+e.i)
+  let stride=0
+  if(called){
+   angle=Math.atan2(p.x-a.x,p.z-a.z)
+   let k=progress*Math.max(0,1-1.75/Math.max(.1,dist))
+   e.dx=(p.x-a.x)*k;e.dz=(p.z-a.z)*k
+   stride=Math.min(1,progress*14,(1-progress)*12,Math.max(0,dist-1.75))
+  }else{
+   let offset=Math.hypot(e.dx,e.dz)
+   if(offset>.001){
+    angle=Math.atan2(-e.dx,-e.dz)
+    let step=Math.min(1,dt*1.82/offset)
+    e.dx*=1-step;e.dz*=1-step;stride=Math.min(1,offset*4)
+   }
+  }
+  e.attention+=((called||stride?1:0)-e.attention)*(1-Math.exp(-dt*7))
+  let diff=angle-e.heading
+  e.heading+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*6))
+  m.rotation.y=e.heading;m.scale.setScalar(scale)
+  m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
+  if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
+   let cue=m.userData.pose(t+e.i*2.734,e.attention,stride)
+   if(cue&&e.lastCue!==cue&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
+   e.lastCue=cue;e.tick=t+(dist>13?.094:s.lightMode?.041:0)
+  }
   m.visible=true
-  let scale=[5,7,16,20,36,39].includes(a.id)?1.09:.66
-  m.scale.setScalar(scale)
-  m.rotation.y=Math.atan2(p.x-a.x,p.z-a.z)
-  let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
-  let walking=r>0&&r<1,pace=[5,7,16,20].includes(a.id)?5:11
-  let hop=[4,8,29,38].includes(a.id)?.47:.16
-  m.position.set(a.x+(p.x-a.x)*k,.026+Math.abs(Math.sin(t*pace))*hop*(walking?1:0),a.z+(p.z-a.z)*k)
-  m.position.y+=surface(m.position.x,m.position.z)
-  m.rotation.z=walking?Math.sin(t*pace)*.095:0
-  if(m.userData.tail)m.userData.tail.rotation.z=.12*Math.sin(t*3.5)+(walking?.18:0)
-  m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105+(target===e&&r<.18?.22:0)
   if(!menu&&dist<23&&(!target||target===e)){
-   label(b,m.position.x,m.position.y+scale*2.45+.26,m.position.z)
+   label(b,m.position.x,m.position.y+scale*m.userData.height+.26,m.position.z)
    let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true
@@ -206,9 +232,11 @@ export function draw(s,p,menu,target,progress,dt){
   portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
   if(showPet){
    let walk=pose?Math.min(1,(t-start)/2):1
-   showPet.position.set((walk-1)*3,Math.abs(Math.sin(t*8))*(walk<1?.21:.04),.56)
+   showPet.position.set((walk-1)*3,0,pose?.56:0)
+   showPet.userData.pose(t,1-walk,Math.min(1,(1-walk)*9),false)
    showPet.rotation.y=(1-walk)*1.6
   }
+  showRider?.animate(t,{steps:0})
   renderer.clearDepth();renderer.render(studio,portrait)
  }
 }

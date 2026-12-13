@@ -203,7 +203,7 @@ function mount(){
 function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
- p.yaw=p.face-Math.PI+1.15;target.time=0
+ p.yaw=p.face-Math.PI+1.15;target.time=-.17
  if(s.sound){note(880,.4,0,.07,true);note(1020,.32,.36,.05,true)}
 }
 /// <summary>Offer a snack or explain missing requirements.</summary>
@@ -471,8 +471,8 @@ function move(dt){
  }
  if(p.bike&&!p.look&&p.moving)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
  if(target&&progress<1){
-  let time=Math.min(1,(target.time||0)+dt/(target.a.id===5?3.4:2.3))
-  target.time=time;progress=time*time*(3-2*time)
+  let time=Math.min(1,(target.time??-.17)+dt/(target.a.id===5?3.4:2.3))
+  target.time=time;progress=time>0?time*time*(3-2*time):0
   if(time===1){target.time=0;sound(784);speak('Press A to offer '+word(foods[target.a.food]))}
  }
 }
