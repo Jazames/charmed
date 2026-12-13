@@ -75,6 +75,10 @@ button b:has(.friend) i{width:.93em;height:.93em}
 #compass .friend{margin:-.26em 0}
 #notice .picture{margin:0 .16em}
 .pantry{background-image:url('./pantry.webp')}
+.bubble.happy{background:none;border:none;box-shadow:none}
+.bubble.happy:after{display:none}
+.happy .picture{animation:joy .55s ease-out both}
+@keyframes joy{from{transform:scale(.25)}45%{transform:translateY(-.4em) scale(1.65)}to{transform:translateY(-.8em) scale(1.3)}}
 .harvest{background-image:url('./harvest.webp')}
 .treasures{background-image:url('./treasures.webp')}
 @media(max-width:930px){button b:has(.friend){font-size:1.83vw}}

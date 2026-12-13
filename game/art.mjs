@@ -159,7 +159,7 @@ function bicycle(root){
 export function rider(parent,s,bike){
  let root=group(parent),g=group(root,0,bike?.16:0,bike?-.16:0),c=colors[s.color],f=s.style
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
- let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[]
+ let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
  let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
  tube(body,skin,0,.54,0,.088,.124,.086)
@@ -200,7 +200,7 @@ export function rider(parent,s,bike){
   let elbow=[sign*.106,-.245,bike?.026:0],hand=[sign*.126,bike?-.25:-.443,bike?.376:.105]
   part(arm,c,0,-.04,0,.098,.118,.105)
   rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
-  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.058,.069,.058)
+  rod(arm,white,.049,elbow,hand);palms.push(part(arm,white,...hand,.058,.069,.058))
   part(arm,white,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
   part(arm,gold,...elbow,.063,.023,.063)
   let pants=[1,7,18].includes(f)?denim:c
@@ -255,7 +255,10 @@ export function rider(parent,s,bike){
   if(!bike){
    arms[0].rotation.x=stride*.44-attention*1.04
    arms[1].rotation.x=-stride*.44-attention*1.04
-   for(let j=0;j<2;j++)arms[j].rotation.y=(j?-.49:.49)*attention
+   for(let j=0;j<2;j++){
+    arms[j].rotation.order='YXZ'
+    arms[j].rotation.y=(j?-.49:.49)*attention
+   }
   }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
@@ -277,5 +280,5 @@ export function rider(parent,s,bike){
   }
  }
  animate(0,{steps:0})
- return {root,animate}
+ return {root,animate,palms}
 }

@@ -151,7 +151,8 @@ export function animate(r,time,attention,stride,quiet){
   leg.position.y=r.bodyY-.07+max(0,phase)*.074+(s<0&&j===(quad?1:0)?legLift:0)
   if(legLift&&s<0&&j===(quad?1:0))leg.rotation.x-=legLift*1.14
  }
- hands.position.y=.605+raise
+ r.prop.scale.setScalar(quiet?.001:max(.001,1-attention*1.85))
+ hands.position.y=.605+raise-.062*attention
  hands.rotation.z=work*(action==='pebble'?sin(t*6)*.9:sin(t*3)*.053)
  for(let j=0;j<r.arms.length;j++)r.arms[j].position.y=(j*2-1)*(action==='wash'?.106*work*sin(t*9):.012*sin(t*4))
  if(stride>.1&&step>.78)cue=hooves?'hoof':bird?'rustle':'step'

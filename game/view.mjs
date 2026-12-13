@@ -5,6 +5,7 @@ import {guide,ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {icon,illustrated} from './pictures.mjs'
+import {serve} from './snacks.mjs'
 import {animals,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
@@ -47,7 +48,7 @@ let market=document.createElement('div');market.className='bubble';market.innerH
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let reaching=0,hero,passenger,showRider,showPet,start=0,pose=0
+let reaching=0,hero,passenger,showRider,showPet,start=0,pose=0,dish
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -62,7 +63,7 @@ export function rebuild(s,p){
  release(actors);release(yard)
  hero=rider(actors,s,p.bike);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.77)
- passenger=null
+ passenger=dish=null;reaching=0
  if(s.guest){
   passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
   const size=Math.min(.43,.76/passenger.userData.height)
@@ -126,6 +127,33 @@ export function pathDots(path){
  trail.clear()
  path.forEach((p,i)=>{if(i<20&&i%2===0)part(trail,'#ffdf42',p.x,surface(p.x,p.z)+.13,p.z,.082,.062,.082,'rock')})
 }
+/// <summary>Balance the plate on both gloves and arc the snack to the moving beak or muzzle.</summary>
+function offerDish(target){
+ const id=target.a.food
+ if(dish?.id!==id){
+  dish?.plate.removeFromParent()
+  dish={id,...serve(hero.root,id)}
+ }
+ const {plate,food}=dish
+ plate.visible=true
+ hero.palms[0].getWorldPosition(plate.position)
+ hero.palms[1].getWorldPosition(v)
+ hero.root.worldToLocal(plate.position.lerp(v,.5))
+ plate.position.y+=.063
+ plate.position.z+=.032
+ const amount=T.MathUtils.smoothstep(reaching,.49,.86)
+ plate.scale.setScalar(amount)
+ const gift=target.gift||0
+ const travel=T.MathUtils.smoothstep(gift,.06,.67)
+ food.position.set(0,.025,0)
+ if(travel>0&&amount>0){
+  target.toy.localToWorld(v.copy(target.toy.userData.mouth))
+  plate.worldToLocal(v)
+  food.position.lerp(v,travel)
+  food.position.y+=.19*Math.sin(Math.PI*travel)
+ }
+ food.scale.setScalar(1-T.MathUtils.smoothstep(gift,.38,.69))
+}
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
 export function draw(s,p,menu,target,progress,dt,onCue){
  let t=performance.now()/1000
@@ -168,8 +196,10 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
  hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
  hero.root.rotation.z=p.bike?p.lean||0:0
- reaching+=((target?progress:0)-reaching)*(1-Math.exp(-dt*8))
+ const serving=target&&!menu&&(target.gift||s.bag[target.a.food]>0)
+ reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
  hero.animate(t,p,reaching)
+ if(dish)dish.plate.visible=false
  if(passenger){
   passenger.userData.pose(t,.26,0,true)
  }
@@ -184,7 +214,7 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  market.hidden=true;if(!menu&&Math.hypot(shop.x-p.x,shop.z-p.z)<58)label(market,shop.x,3,shop.z)
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(dist>(s.lightMode?22:28)||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(dist>(s.lightMode?22:28)||title||(s.guest?.id===a.id&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
@@ -212,7 +242,8 @@ export function draw(s,p,menu,target,progress,dt,onCue){
   m.rotation.y=e.heading;m.scale.setScalar(scale)
   m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
-   let cue=m.userData.pose(t+e.i*2.734,e.attention,stride)
+   const bite=called&&e.gift?Math.sin(Math.PI*T.MathUtils.smoothstep(e.gift,.4,.92)*2)**2:0
+   let cue=m.userData.pose(t+e.i*2.734,e.attention,stride,false,bite)
    if(called&&!menu&&!e.replied&&progress>=.045){
     e.replied=true;cue='hello'
    }
@@ -220,9 +251,12 @@ export function draw(s,p,menu,target,progress,dt,onCue){
    e.lastCue=cue;e.tick=t+(dist>13?.094:s.lightMode?.041:0)
   }
   m.visible=true
+  if(called&&serving&&reaching>.49)offerDish(e)
   if(!menu&&dist<23&&(!target||target===e)){
    label(b,m.position.x,m.position.y+scale*m.userData.height+.26,m.position.z)
-   let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
+   const happy=called&&e.gift>=.6
+   b.classList.toggle('happy',happy)
+   let html=happy?illustrated('💕'):Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true
  }

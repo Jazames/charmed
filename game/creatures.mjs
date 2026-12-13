@@ -221,15 +221,16 @@ export function creature(parent,a,rare,skeleton,joint){
  }
  const [height,pose]=id===8||id===29?frog():id===28||id===26?wader():fox()
  if(rare)for(let i=-1;i<=1;i++)shape(head,amber,i*.083,id===8||id===29?.375:id===26||id===28?.324:.499,.038,.068,.113,.069,0,0,tip)
- const upload=finish()
+ const frogFace=id===8||id===29
+ const upload=finish(head,frogFace?.075:.16,frogFace?.47:.59)
  for(let mesh of root.children)if(mesh.geometry.userData.dynamicNeck)mesh.addEventListener('dispose',()=>mesh.geometry.dispose())
  root.userData.height=height
- root.userData.pose=(t,attention=0,stride=0,quiet=false)=>{
+ root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0)=>{
   const u=t%8.423
   const blink=pulse(t%3.719,1.82,.124)+pulse(u,5.271,.101)
   for(let [e,r] of eyes)e.scale.y=r*max(.052,1-blink)
   const cue=pose(t,u,(1-attention)*(quiet?.19:1),attention,stride)
-  upload()
+  upload(bite)
   return quiet?'':cue
  }
  root.userData.pose(0,1)

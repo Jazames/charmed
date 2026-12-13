@@ -91,6 +91,12 @@ export function soundscape(ctx){
    case 'coin':for(let delay of [0,.087,.149]){
     hit(1702,1702,.024,.37,delay);hit(2834,2834,.016,.29,delay)
    }break
+   case 'nibble':
+    for(let delay of [0,.091]){
+     hit(2150,853,.086,.079,delay,'noise')
+     hit(476,249,.034,.091,delay,'sine')
+    }
+    break
    case 'friend':
     for(let i=0;i<6;i++)pluck(effects,[392,523,659,784,988,1047][i],.94,i*.098,.047)
     hit(2100,8200,.049,.66,.02,'noise',0,.18);break

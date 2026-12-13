@@ -26,7 +26,9 @@ function skeleton(parent){
   return node
  }
  /// <summary>Allocate the shared geometry batches and return their pose uploader.</summary>
- function finish(){
+ function finish(head,drop,reach){
+  const mouth=new T.Vector3()
+  root.userData.mouth=mouth
   for(const part of parts.values()){
    let mesh=new T.InstancedMesh(part.geometry,part.material,part.nodes.length)
    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.7)
@@ -34,8 +36,10 @@ function skeleton(parent){
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    root.add(mesh);part.mesh=mesh
   }
-  return ()=>{
+  return (bite=0)=>{
+   head.rotation.x+=.22*bite
    rig.updateMatrixWorld()
+   mouth.set(0,-drop,reach).applyMatrix4(head.matrixWorld)
    for(let {nodes,mesh} of parts.values()){
     for(let i=0;i<nodes.length;i++)mesh.setMatrixAt(i,nodes[i][0].matrixWorld)
     mesh.instanceMatrix.needsUpdate=true
@@ -186,6 +190,7 @@ export function pet(parent,a,rare=false){
   if(id===13)for(let s of sides)shape(head,c,.36*s,.397,0,.138,.228,.131,-s*.5,0,tip)
   if(duck)shape(body,snow,0,.858,.181,.359,.063,.274)
  }
+ const prop=r.prop=joint(hands)
  if(small){
   for(let i=0;i<14;i++){
    let u=i/13,size=.121+.219*Math.sin(u*3.01)
@@ -194,15 +199,15 @@ export function pet(parent,a,rare=false){
    shape(tail,light,x+size*.627,y,z-.092,size*.404,size*.87,size*.807)
   }
   if(id===3)for(let i=-1;i<=1;i++)shape(head,dark,i*.114,.392,.292,.04,.094,.068)
-  shape(hands,'#bd7135',0,-.019,.064,.147,.174,.141)
-  shape(hands,'#67341d',0,.089,.061,.173,.092,.168)
-  shape(hands,'#5a3b2f',.026,.177,.061,.017,.049,.017,-.5)
-  shape(hands,'#74ac43',-.056,.161,.063,.078,.031,.051,-.51)
- }else if(id===10)shape(hands,'#778495',0,.016,.077,.151,.108,.103)
+  shape(prop,'#bd7135',0,-.019,.064,.147,.174,.141)
+  shape(prop,'#67341d',0,.089,.061,.173,.092,.168)
+  shape(prop,'#5a3b2f',.026,.177,.061,.017,.049,.017,-.5)
+  shape(prop,'#74ac43',-.056,.161,.063,.078,.031,.051,-.51)
+ }else if(id===10)shape(prop,'#778495',0,.016,.077,.151,.108,.103)
  else if(id===11||id===34){
-  shape(hands,id===34?'#86ad3c':'#754329',0,.042,.133,.052,.504,.049,-1.195)
-  for(let i=0;i<3;i++)shape(hands,'#5c9e42',-.354+.072*i,-.07-i*.078,.128,.144,.036,.044,i*.49)
- }else if(id===15)shape(hands,'#cf374d',0,0,.034,.093,.114,.09)
+  shape(prop,id===34?'#86ad3c':'#754329',0,.042,.133,.052,.504,.049,-1.195)
+  for(let i=0;i<3;i++)shape(prop,'#5c9e42',-.354+.072*i,-.07-i*.078,.128,.144,.036,.044,i*.49)
+ }else if(id===15)shape(prop,'#cf374d',0,0,.034,.093,.114,.09)
  if(id===11)shape(tail,dark,0,-.247,-.352,.265,.081,.564,0,-.32)
  if(bunny||id===32)shape(tail,snow,0,.032,-.136,.194)
  if(canine||cat||id===15||pony||reptile||id===7){
@@ -262,11 +267,12 @@ export function pet(parent,a,rare=false){
  }
  if(seal)for(let s of sides)shape(tail,c,s*.137,-.094,-.369,.125,.076,.309).rotation.y=-s*.499
  if(rare)for(let i=-1;i<=1;i++)shape(head,amber,i*.134,.584,.103,.094,.152,.094,0,0,tip)
- const upload=finish()
+ const upload=finish(head,crab?.08:.21,crab?.46:id===30?.93:hooves||bird?.71:.563)
  root.userData.height=headY+headSize*(bunny?1.185:id===39?1.05:small?.914:.732)
- root.userData.pose=(t,attention=0,stride=0,quiet=false)=>{
+ root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0)=>{
   let cue=animate(r,t,attention,stride,quiet)
-  upload()
+  jaw.rotation.x+=.29*bite
+  upload(bite)
   return cue
  }
  root.userData.pose(0,1)

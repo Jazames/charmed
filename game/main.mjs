@@ -188,7 +188,20 @@ function feed(){
    card(dot(c)+' '+icon(foods[a.food]),'🏰 Go home',()=>{go();returnHome()},'main'),card('📖','Book',()=>book(a.tier)),closeCard(go)],go,a)
   return
  }
- effect('friend');save();naming()
+ // The unnamed guest is already recoverable if the tab closes during the handoff.
+ save();stop(p);keys={};target.gift=.001
+ $('hud').hidden=true;$('notice').hidden=true
+ if(s.voice)window.speechSynthesis?.cancel()
+}
+/// <summary>Use play time so losing focus suspends the handoff along with the rest of the world.</summary>
+function share(dt){
+ const last=target.gift
+ target.gift+=dt/1.27
+ if(last<.53&&target.gift>=.53)effect('nibble')
+ if(last<.68&&target.gift>=.68)effect('friend')
+ if(target.gift>=1){
+  target.gift=0;target=null;progress=0;naming()
+ }
 }
 const names=['Pip','Maple','Daisy','Bean','Lulu','Peach','Poppy','Coco','Mochi','Sunny','Fig','Pickle']
 /// <summary>Present four spoken pet names.</summary>
@@ -350,6 +363,7 @@ function ride(){
 function openBook(){book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
+ if(target?.gift)return
  if(menu){
   if(code==='a')choose(focus)
   else if(code==='b')back?.()
@@ -365,7 +379,9 @@ function input(code){
  if(code==='bell'&&p.bike)effect('bell')
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
-$('action').onclick=act;$('mount').onclick=mount;$('help').onclick=hint;$('book').onclick=openBook;$('pause').onclick=()=>settings();$('compass').onclick=ride
+for(const [id,code] of Object.entries({action:'a',mount:'b',help:'x',book:'y',pause:'start',compass:'ride'})){
+ $(id).onclick=()=>input(code)
+}
 const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise',KeyF:'bell'}
 const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS:3,KeyW:-3}
 window.onkeydown=e=>{
@@ -486,7 +502,8 @@ function frame(t){
  let dt=Math.min(.08,(t-last)/1000);last=t
  if(suspended||graphicsLost){requestAnimationFrame(frame);return}
  axis=pad.poll(t)
- if(!menu){
+ if(target?.gift)share(dt)
+ else if(!menu){
   R.tick(s,dt);move(dt);hud(t)
   if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
  }
