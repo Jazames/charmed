@@ -1,0 +1,145 @@
+import * as T from './vendor/three.module.js'
+import {part,group,pet,rider,box,tube} from './art.mjs'
+import {sites,valley,shop} from './world.mjs'
+import {animals,icon,foods,favorite,colors} from './rules.mjs'
+const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
+renderer.autoClear=false
+const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.12,200),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
+const sky=new T.Color('#86defa'),night=new T.Color('#898bdc')
+scene.background=sky.clone();scene.fog=new T.Fog(scene.background,27,91)
+/// <summary>Use soft hemisphere fill and a single warm directional key.</summary>
+function light(g){
+ let sun=new T.DirectionalLight('#fff0cf',2)
+ sun.position.set(-7,14,6);g.add(sun,new T.HemisphereLight('#fffaff','#ffdac5',1.85))
+ return sun
+}
+const sun=light(scene);light(studio)
+valley(scene)
+let quality=.87,elapsed=0,frames=0
+/// <summary>Bound raster cost independently of laptop display scaling.</summary>
+function resize(){
+ let aspect=innerWidth/innerHeight
+ camera.aspect=aspect;camera.updateProjectionMatrix()
+ renderer.setSize(Math.round(innerWidth*quality),Math.round(innerHeight*quality),false)
+ portrait.left=-3*aspect;portrait.right=3*aspect;portrait.updateProjectionMatrix()
+}
+resize();window.onresize=resize
+const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
+const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
+const entries=sites.map((a,i)=>{
+ let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
+ return {a,b,i}
+})
+let market=document.createElement('div');market.className='bubble';market.textContent='🛍️';bubbleRoot.append(market)
+let hero,passenger,showPet,start=0,pose=0
+/// <summary>Add a soft-looking contact patch beneath a toy.</summary>
+function shadow(g,r){tube(g,'#789457',0,.061,0,r,.018,r*.78)}
+/// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
+export function rebuild(s,p){
+ actors.clear();yard.clear()
+ hero=rider(actors,s,p.bike)
+ shadow(hero.root,.78)
+ passenger=null
+ if(s.guest){
+  passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
+  passenger.scale.setScalar(.59);passenger.position.set(0,p.bike?1.18:.1,-.9)
+ }
+ for(let e of entries){e.toy?.removeFromParent();e.toy=null}
+ s.pets.slice(-20).forEach((q,i)=>{
+  let m=pet(yard,animals[q.id],q.rare)
+  m.position.set((i%2?1:-1)*(4+i%4*1.4),0,43+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
+ })
+ s.decor.forEach(i=>{
+  let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
+  tube(yard,'#fff2bb',x,.82,49, .42,.84,.42)
+  part(yard,colors[i],x,2.24,49,.86,.86,.86,['ball','rock','cone'][i%3])
+  part(yard,'#ffcf45',x,3.15,49,.19)
+ })
+}
+/// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
+export function preview(s,q=null,arrival=false){
+ model.clear();showPet=null;start=performance.now()/1000
+ pose=arrival?1:0
+ tube(model,'#d6898a',0,-.2,0,1.72,.14,1.34)
+ tube(model,'#ffeea8',0,-.05,0,1.79,.09,1.39)
+ if(q){
+  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(1.46)
+  if(arrival){
+   let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
+   box(model,'#fff4d2',0,1.08,-.74,1.31,1.09,.59)
+   part(model,c,0,2.45,-.74,1.94,.72,1.38,'cone')
+   part(model,'#834f57',0,.98,-.13,.75,1,.04)
+   for(let j of [-1,1])part(model,c,j*1.16,.53,.04,.39)
+  }
+ }else rider(model,s,false).root.scale.setScalar(1.24)
+}
+/// <summary>Project a bubble above a visible friend.</summary>
+function label(b,x,y,z){
+ v.set(x,y,z).project(camera)
+ b.hidden=v.z>1||v.z<0||Math.abs(v.x)>1||Math.abs(v.y)>1
+ if(!b.hidden)b.style.transform='translate(-50%,-100%) translate('+Math.round((v.x+1)*innerWidth/2)+'px,'+Math.round((1-v.y)*innerHeight/2)+'px)'
+}
+/// <summary>Mark the chosen route with gold stepping stones.</summary>
+export function pathDots(path){
+ trail.clear()
+ path.forEach((p,i)=>{if(i%2===0)part(trail,'#ffdf42',p.x,.27,p.z,.22,.105,.22,'rock')})
+}
+/// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
+export function draw(s,p,menu,target,progress,dt){
+ let t=performance.now()/1000
+ elapsed+=dt;frames++
+ if(elapsed>3){
+  if(frames/elapsed<27&&quality>.57){quality-=.12;resize()}
+  elapsed=frames=0
+ }
+ let dusk=(1-Math.cos(s.time*Math.PI/540))/2
+ scene.background.copy(sky).lerp(night,dusk);sun.intensity=2-dusk*1.23
+ let title=menu==='slots'||menu==='create'
+ if(title){camera.position.set(-12,6,28);camera.lookAt(3,6,56)}
+ else{
+  let dir=p.yaw
+  camera.position.set(p.x+Math.sin(dir)*8,4.4+p.pitch,p.z+Math.cos(dir)*8)
+  camera.lookAt(p.x,1.14,p.z)
+ }
+ camera.updateMatrixWorld()
+ hero.root.visible=!title
+ hero.root.position.set(p.x,.11,p.z);hero.root.rotation.y=p.face
+ hero.feet.forEach((f,i)=>{f.rotation.x=(p.bike?-.34:0)+Math.sin(p.steps+i*Math.PI)*.59*(p.moving?1:0)})
+ hero.wheels.forEach(w=>w.rotation.z=p.steps)
+ if(passenger)passenger.position.y=(p.bike?1.18:.12)+Math.sin(t*4)*.05
+ bubbleRoot.hidden=!!menu
+ if(!menu)label(market,shop.x,3,shop.z)
+ for(let e of entries){
+  let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
+  if(dist>31||title||s.guest?.id===a.id){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(!e.toy){
+   e.toy=pet(scene,a,s.rare?.includes(a.id));shadow(e.toy,.69)
+  }
+  let m=e.toy,r=e===target?progress:0
+  m.visible=true
+  let scale=[5,7,16,20,36,39].includes(a.id)?1.28:.94
+  m.scale.setScalar(scale)
+  m.rotation.y=Math.atan2(p.x-a.x,p.z-a.z)
+  let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
+  m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*(a.id===5?6:12)))*.19*(r>0&&r<1?1:0),a.z+(p.z-a.z)*k)
+  m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105
+  if(!menu&&dist<23){
+   label(b,m.position.x,scale*2.5+.35,m.position.z)
+   let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
+   if(e.html!==html){e.html=html;b.innerHTML=html}
+  }else b.hidden=true
+ }
+ renderer.clear();renderer.render(scene,camera)
+ if(menu){
+  model.position.set(-1.58*camera.aspect,-1.93,0)
+  model.rotation.y=Math.sin(t*.83)*.25
+  portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
+  if(showPet){
+   let walk=pose?Math.min(1,(t-start)/2):1
+   showPet.position.set((walk-1)*3,Math.abs(Math.sin(t*8))*(walk<1?.21:.04),.56)
+   showPet.rotation.y=(1-walk)*1.6
+  }
+  renderer.clearDepth();renderer.render(studio,portrait)
+ }
+}
+export {entries}
