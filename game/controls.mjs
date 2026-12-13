@@ -22,7 +22,7 @@ export function controller(read,dispatch,status){
     let axes=[0,1,2,3].map(k=>dead(pad.axes?.[k]))
     for(let i of [6,7]){
      let pressure=pad.buttons[i]?.value??Number(!!buttons[i])
-     if(pressure>.08)axes[i-2]=Math.min(1,pressure)
+     axes[i-2]=Number.isFinite(pressure)&&pressure>.08?Math.min(1,pressure):0
     }
     return {index:pad.index??i,id:pad.id,buttons,axes}
    }).filter(Boolean)

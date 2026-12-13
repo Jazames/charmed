@@ -378,7 +378,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.code]=false
 /// <summary>Brake immediately without closing menus or losing a passenger.</summary>
 function brake(){
- axis=[0,0,0,0];keys={};stop(p);auto=false;rolling();save()
+ axis=[0,0,0,0];keys={};stop(p);auto=false;save()
 }
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
  if(typeof code==='number'&&!menu)return
@@ -395,7 +395,7 @@ function suspend(){
 }
 window.addEventListener('blur',suspend)
 /// <summary>Resume the mix once the page can accept player input again.</summary>
-function resume(){suspended=false;mix?.pause(false)}
+function resume(){suspended=false;mix?.pause(graphicsLost)}
 window.addEventListener('focus',resume)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume()})
 const canvas=document.querySelector('canvas')
