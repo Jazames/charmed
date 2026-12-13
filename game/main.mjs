@@ -1,3 +1,4 @@
+import {lane} from './landscape.mjs'
 import {cycle,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import * as R from './rules.mjs'
@@ -422,11 +423,28 @@ function move(dt){
   if(time===1){target.time=0;sound(784);speak('Press A to offer '+word(foods[target.a.food]))}
  }
 }
+const mapPaths=[]
+for(let i=0;i<3;i++){
+ let path=''
+ for(let z=-96;z<=96;z+=2)path+=(path?'L':'M')+[lane(z),-47+4*Math.sin(z*.15),54+3*Math.sin(z*.13)][i]+' '+z
+ mapPaths.push(path)
+}
+for(let b of [-72,-32,5,34,72]){
+ let path=''
+ for(let x=-96;x<=96;x+=2)path+=(path?'L':'M')+x+' '+(b+3.2*Math.sin((x-34)*.12)*Math.max(0,Math.min(1,(Math.abs(x-34)-6)/10)))
+ mapPaths.push(path)
+}
+$('roads').setAttribute('d',mapPaths.join(' '))
 let hudAt=0,last=performance.now(),repath=0
 function hud(t){
  if(t<hudAt)return
  hudAt=t+95
  let a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
+ $('valleyMap').setAttribute('transform','rotate('+p.yaw*180/Math.PI+') translate('+(-p.x)+' '+(-p.z)+')')
+ $('pointer').setAttribute('transform','rotate('+((Math.PI-p.face+p.yaw)*180/Math.PI)+')')
+ $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
+ $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
+ $('speed').innerHTML=p.bike?((p.cruise?'✧ ':'')+Math.round((p.speed||0)*3.6)+' <small>KM/H</small>'):''
  $('stats').innerHTML='💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0])
  $('action').textContent='A　'+context()[0];$('mount').textContent='B '+(p.bike?'👟':'🚲')
  $('compass').innerHTML=(auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m'

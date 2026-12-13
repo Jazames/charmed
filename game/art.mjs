@@ -61,60 +61,202 @@ export function pet(parent,a,rare=false){
  if(rare)for(let i=-1;i<=1;i++)part(head,gold,i*.18,.63,.1,.12,.17,.12,'cone')
  return g
 }
-/// <summary>Create the rider, wardrobe and step-through bicycle, with independent feet and wheels.</summary>
-export function rider(parent,s,bike){
- let root=group(parent),g=group(root,0,bike?.36:0,0),c=colors[s.color],f=s.style
- let hair=['#502531','#241c34','#ffc34b','#af4637','#9764cf'][s.hair],skin=['#ffd1a1','#d9925f','#945036','#593331'][s.skin]
- let dress=[0,4,5,9,8].includes(f),feet=[],wheels=[]
- part(g,c,0,.99,0,.34,.42,.25)
- if(dress)part(g,c,0,.69,0,f===5?.64:.47,f===5?.39:.22,.43,'skirt')
- if(f===8)part(g,white,0,.58,0,.57,.09,.49)
- if(f===9)part(g,c,0,.89,-.24,.51,.53,.17,'skirt')
- if(f===1)tube(g,skin,0,.8,0,.28,.07,.22)
- if(f===6)part(g,white,0,1.19,.205,.1,.17,.04,'cone').rotation.x=Math.PI
- if(f===7)box(g,'#4274a7',0,.94,.205,.19,.21,.06)
- part(g,skin,0,1.73,0,.52,.54,.5)
- part(g,hair,0,1.86,-.1,.565,.545,.54)
- part(g,hair,-.19,2.07,.32,.35,.155,.18,'ball',.3)
- for(let sign of [-1,1]){
-  part(g,hair,sign*.45,1.92,.12,.116,.33,.21)
-  if(s.cut===0||s.cut===2)part(g,hair,sign*.49,s.cut===2?2.16:1.52,-.26,.24,s.cut===2?.24:.45,.28)
-  if(s.cut===3)part(g,hair,sign*.24,1.53,-.37,.29,.61,.22)
-  part(g,ink,sign*.19,1.76,.463,.061,.092,.039)
-  part(g,white,sign*.19-.017,1.79,.498,.021)
-  part(g,pink,sign*.299,1.64,.401,.074,.038,.032)
-  let leg=group(g,sign*(bike?.26:.155),.73,0)
-  feet.push(leg)
-  part(leg,dress||f===3?skin:[1,7].includes(f)?'#4274a7':c,0,-.31,0,f===2?.18:.12,.33,.135)
-  part(leg,white,0,-.61,.05,.145,.113,.21)
-  let arm=group(g,sign*.31,1.24,0)
-  arm.rotation.x=bike?-1.12:0;arm.rotation.z=sign*.15
-  part(arm,c,0,-.17,0,.117,.235,.124);part(arm,skin,0,-.4,0,.105)
- }
- for(let j=-2;j<=2;j++)part(g,'#a2394c',j*.029,1.575+j*j*.007,.477,.018)
- if(f===5){
-  tube(g,'#ffe2a0',0,.995,0,.354,.043,.266)
-  for(let j=0;j<14;j++)part(g,'#fff5d5',.596*Math.sin(j*.449),.36,.412*Math.cos(j*.449),.085,.054,.074)
-  for(let j=-1;j<=1;j++)part(g,gold,j*.134,2.32,.08,.092,j?.14:.19,.09,'cone')
- }
- if(f===4)tube(g,white,0,.99,0,.352,.15,.265)
- if(f===3)for(let j of [-1,1])tube(g,c,j*.167,.66,0,.175,.16,.21)
- if(f===6)for(let j=0;j<3;j++)part(g,gold,0,.9+j*.09,.252,.025)
- for(let i=-1;i<=1;i++)part(g,i?c:gold,.34+i*.105,2.13,.373,.09,i?.137:.07,.07,'ball',i*.52)
- if(bike){
-  for(let sign of [-1,1]){
-   let w=group(root,0,.445,sign*.82);w.rotation.y=Math.PI/2;wheels.push(w)
-   part(w,ink,0,0,0,.4,.4,.4,'ring')
-   part(w,white,0,0,0,.35,.35,.35,'ring')
-   for(let j=0;j<4;j++)part(w,white,0,0,0,.35,.012,.012,'box',j*Math.PI/4)
-   part(w,gold,0,0,0,.087)
-   tube(root,'#21bda8',0,.72,sign*.48,.057,.47,.057).rotation.x=-sign*.91
+const up=new T.Vector3(0,1,0),vec=new T.Vector3(),tau=2*Math.PI
+/// <summary>Orient a bone or frame member between two joints.</summary>
+function span(m,a,b){
+ vec.subVectors(b,a)
+ m.position.copy(a).addScaledVector(vec,.5)
+ m.scale.y=vec.length()*.5
+ m.quaternion.setFromUnitVectors(up,vec.normalize())
+ return m
+}
+/// <summary>Place a round frame tube.</summary>
+function rod(g,c,r,a,b){return span(tube(g,c,0,0,0,r,1,r),new T.Vector3(...a),new T.Vector3(...b))}
+/// <summary>Tailor a fluted skirt with a gold hem, shortened above the crank while pedaling.</summary>
+function skirt(g,c,f,bike){
+ let width=f===5?.57:f===8?.46:.36,length=f===5?.86:f===8?.29:.49
+ if(bike){width=Math.min(width,.38);length=.32}
+ for(let trim of [false,true]){
+  let geo=new T.PlaneGeometry(1,1,48,8),v=geo.attributes.position
+  for(let i=0;i<v.count;i++){
+   let a=tau*(v.getX(i)+.5),u=.5-v.getY(i)
+   if(trim)u=.91+u*.046
+   let r=.146+(width-.146)*Math.pow(u,.82)+.024*u*Math.cos(12*a)+(trim?.004:0)
+   v.setXYZ(i,r*Math.sin(a),.98-length*u+.014*u*Math.sin(6*a)+(bike?.15*u*Math.cos(a):0),r*Math.cos(a)*.87+(bike?.13*u:0))
   }
-  box(root,'#21bda8',0,.45,0,.053,.05,.83)
-  tube(root,ink,0,1,.75,.04,.55,.04)
-  box(root,ink,0,1.42,.54,.46,.04,.04);box(root,ink,0,1.42,.66,.04,.04,.14)
-  box(root,'#d39243',0,1.09,-.88,.43,.22,.42)
-  box(root,'#ffce78',0,1.27,-.88,.46,.06,.46)
+  geo.computeVertexNormals()
+  let mesh=new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,color:trim?'#ffde8c':c,roughness:.54}))
+  g.add(mesh)
  }
- return {root,feet,wheels}
+}
+let embroidery
+/// <summary>Weave a star medallion and double gold piping into the cape.</summary>
+function silk(){
+ if(embroidery)return embroidery
+ let cloth=document.createElement('canvas');cloth.width=256;cloth.height=384
+ let ctx=cloth.getContext('2d')
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,256,384);ctx.fillStyle='#000';ctx.strokeStyle='#000'
+ for(let inset of [5,13]){ctx.lineWidth=inset===5?5:1.8;ctx.strokeRect(inset,inset,256-inset*2,384-inset*2)}
+ ctx.translate(128,209)
+ for(let i=0;i<8;i++){
+  ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-11,19);ctx.lineTo(0,i%2?43:63);ctx.lineTo(11,19);ctx.fill()
+  ctx.beginPath();ctx.arc(0,76,3.5,0,tau);ctx.fill()
+ }
+ ctx.beginPath();ctx.arc(0,0,68,0,tau);ctx.stroke()
+ embroidery=new T.CanvasTexture(cloth)
+ return embroidery
+}
+/// <summary>Anchor fabric at the shoulders and lift the free edge with air speed.</summary>
+function mantle(g,c,bike){
+ let geo=new T.PlaneGeometry(1,1,16,20),v=geo.attributes.position
+ let mat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.49,map:silk()})
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.fabric={value:new T.Color(c).multiplyScalar(.72)}
+  shader.fragmentShader='uniform vec3 fabric;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(1.,.68,.23),fabric,diffuseColor.r);')
+ }
+ let m=new T.Mesh(geo,mat);m.frustumCulled=false;g.add(m)
+ return (t,p)=>{
+  let lift=Math.min(1,(p.speed||0)*.128)
+  for(let i=0;i<v.count;i++){
+   let u=i%17/8-1,k=Math.floor(i/17)/20
+   let wave=Math.sin(k*7-t*5+u*1.9)*(.028+lift*.09)
+   let tail=k*k
+   let x=u*(.185+.247*k)+tail*((bike?.59:0)+Math.sin(t*2.7)*.08+(p.lean||0)*.75)
+   let y=1.47-k*(bike?.42:.98)+tail*(lift*.39+.05*u*u+wave)
+   let z=-.112-k*(bike?.87+lift*.43:.41)+k*.04*Math.cos(11*u)+tail*(wave-.07*(1-u*u))
+   v.setXYZ(i,x,y,z)
+  }
+  v.needsUpdate=true;geo.computeVertexNormals()
+ }
+}
+/// <summary>Fit the royal city bicycle with fenders, spokes, saddle, brass bell and wicker carrier.</summary>
+function bicycle(root){
+ const teal='#126463',brass='#e2a84c',leather='#804126',rim='#eee2bd'
+ let front=group(root,0,0,.68),wheels=[]
+ for(let s of [-1,1]){
+  let mount=s>0?front:root,z=s>0?0:-.68
+  let wheel=group(mount,0,.39,z);wheel.rotation.y=Math.PI/2;wheels.push(wheel)
+  for(let [radius,thickness,c] of [[.36,.032,'#251c27'],[.333,.014,rim],[.312,.007,brass]]){
+   let ring=new T.Mesh(new T.TorusGeometry(radius,thickness,7,40),new T.MeshStandardMaterial({color:c}))
+   wheel.add(ring)
+  }
+  for(let j=0;j<10;j++)part(wheel,'#a7aaa6',0,0,0,.316,.003,.003,'box',j*Math.PI/10)
+  part(wheel,brass,0,0,0,.045,.045,.086)
+  let fender=new T.Mesh(new T.TorusGeometry(.417,.026,6,28,2.32),new T.MeshStandardMaterial({color:teal}))
+  fender.rotation.set(0,Math.PI/2,.4);fender.position.set(0,.39,z);mount.add(fender)
+  for(let j of [-1,1]){
+   rod(mount,teal,.019,[j*.065,.39,z],[j*.036,.92,z-s*.18])
+   if(s<0){
+    rod(root,teal,.021,[j*.065,.39,z],[j*.065,.425,.025])
+    rod(root,teal,.022,[j*.065,.39,z],[j*.052,.91,-.15])
+   }
+  }
+ }
+ rod(root,teal,.036,[0,.425,.02],[0,1.01,-.18])
+ rod(root,teal,.039,[0,.425,.02],[0,.53,.29])
+ rod(root,teal,.034,[0,.53,.29],[0,.96,.51])
+ rod(root,brass,.017,[0,.69,-.07],[0,.71,.38])
+ rod(root,brass,.026,[0,.86,.53],[0,1.27,.44])
+ part(root,leather,0,1,-.17,.174,.068,.225)
+ rod(root,brass,.022,[-.32,1.27,.44],[.32,1.27,.44])
+ for(let s of [-1,1])rod(root,leather,.032,[s*.29,1.27,.46],[s*.33,1.265,.35])
+ part(root,brass,.215,1.32,.44,.06,.065,.06)
+ part(root,brass,0,1.035,.65,.092,.092,.11)
+ part(root,white,0,1.035,.72,.078,.078,.054)
+ box(root,leather,0,.886,-.75,.272,.023,.234)
+ for(let j=0;j<9;j++)box(root,j%2?'#ad7141':'#c89155',0,.934+.029*j,-.762,.25+j*.005,.015,.22+j*.004)
+ for(let j of [-1,1])box(root,leather,.178*j,1.04,-1.018,.023,.14,.012)
+ part(root,'#cb183e',0,.863,-1.008,.054,.046,.03)
+ return {front,wheels}
+}
+/// <summary>Create a jointed rider in a fitted outfit and crown.</summary>
+export function rider(parent,s,bike){
+ let root=group(parent),g=group(root,0,bike?.16:0,bike?-.16:0),c=colors[s.color],f=s.style
+ let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
+ let dress=[0,4,5,8,9].includes(f),denim='#31517a',legs=[]
+ let body=group(g,0,1,0);body.rotation.x=bike?.29:0
+ let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
+ tube(body,skin,0,.54,0,.088,.124,.086)
+ part(body,c,0,.268,0,.205,.264,.139)
+ part(body,c,0,.063,0,.153,.185,.113)
+ if(f===1)tube(body,skin,0,.026,0,.148,.052,.114)
+ if(f===6)part(body,white,0,.38,.127,.078,.115,.021,'cone').rotation.x=Math.PI
+ if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
+ tube(body,gold,0,.005,0,.163,.025,.132)
+ part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
+ if(dress)skirt(g,c,f,bike)
+ part(head,skin,0,0,0,.272,.305,.255)
+ part(head,hair,0,.065,-.047,.299,.323,.27)
+ let gleam=new T.Color(hair).lerp(new T.Color('#ffbc68'),.09)
+ for(let j=-5;j<=5;j++){
+  let a=j*.29
+  part(head,j%3?hair:gleam,.22*Math.sin(a),.206-.09*Math.abs(a),.193*Math.cos(a),.082,.133,.073,'ball',-.39+a*.52)
+  let depth=s.cut===3?.29:.12
+  part(head,j%4?hair:gleam,.23*Math.sin(a),.05-depth*.32,-.213*Math.cos(a),.082,.242+depth*.38,.088,'ball',-.13*a)
+ }
+ for(let sign of [-1,1]){
+  if(s.cut===0||s.cut===2)for(let j=0;j<6;j++){
+   let a=j*tau/6
+   part(head,j%2?hair:gleam,sign*(.225+.065*Math.cos(a)),(s.cut===0?-.162:.204)+.055*Math.sin(a),-.136,.088,s.cut===0?.184:.092,.106)
+  }
+  part(head,skin,.255*sign,-.045,0,.048,.062,.042)
+  part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
+  let eye=group(head,.11*sign,-.018,.222);eye.rotation.y=.36*sign
+  part(eye,white,0,0,0,.065,.068,.024)
+  part(eye,'#49322a',0,0,.016,.049,.061,.021)
+  part(eye,ink,0,.009,.028,.036,.048,.016)
+  part(eye,white,-.014,.032,.043,.014)
+  part(eye,hair,0,.098,-.016,.062,.011,.012,'ball',-sign*.16)
+  part(eye,ink,sign*.051,.046,.013,.032,.008,.011,'ball',sign*.36)
+  part(eye,'#eb907c',sign*.041,-.081,-.012,.054,.02,.014)
+  let arm=group(body,sign*.196,.419,0)
+  let elbow=[sign*.106,-.245,bike?.026:0],hand=[sign*.126,bike?-.25:-.443,bike?.376:.105]
+  part(arm,c,0,-.04,0,.098,.118,.105)
+  rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
+  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.064,.065,.064)
+  let pants=[1,7].includes(f)?denim:c
+  let thigh=tube(root,dress?white:pants,0,0,0,f===2?.12:.084,1,.094)
+  let calf=tube(root,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
+  let shoe=group(root)
+  part(shoe,c,0,0,.044,.078,.061,.139)
+  part(shoe,gold,0,-.043,.045,.077,.021,.14)
+  part(shoe,gold,0,.046,.117,.044,.022,.03)
+  legs.push({sign,thigh,calf,shoe,crank:bike?tube(root,gold,0,0,0,.017,1,.017):null})
+ }
+ part(head,skin,0,-.079,.241,.025,.023,.025)
+ for(let j=-3;j<=3;j++)part(head,'#ad4b50',j*.015,-.14+j*j*.002,.223,.011,.009,.009)
+ let crown=group(head,0,.293,-.016)
+ tube(crown,gold,0,0,0,.21,.025,.205)
+ for(let i=0;i<10;i++){
+  let a=i*tau/10,x=.18*Math.sin(a),z=.18*Math.cos(a),h=i%2?.073:.102
+  part(crown,gold,x,h*.75,z,.059,h,.05,'cone')
+  part(crown,white,x,h*1.69,z,.021)
+  part(crown,i%2?'#1f96bd':'#db2877',1.13*x,.013,z*1.13,.027,.038,.026)
+ }
+ let bikeParts=bike?bicycle(root):null
+ let flutter=mantle(g,c,bike)
+ /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
+ function animate(t,p){
+  flutter(t,p)
+  if(bike){
+   bikeParts.front.rotation.y=-(p.steer||0)*.34
+   for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps
+  }
+  for(let {sign,thigh,calf,shoe,crank} of legs){
+   let a=(bike?p.cadence||0:p.steps)+(sign===1?0:Math.PI)
+   let hip=new T.Vector3(sign*(bike?.154:.095),bike?1.05:.92,bike?-.16:0)
+   let foot=shoe.position
+   if(bike){
+    foot.set(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))
+    span(crank,new T.Vector3(sign*.126,.425,.014),new T.Vector3(foot.x,foot.y-.077,foot.z))
+   }else{
+    foot.set(sign*.103,.082+(p.moving?.18*Math.max(0,Math.cos(a)):0),p.moving?.322*Math.sin(a):0)
+   }
+   let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,.435**2-leg.lengthSq()*.25))
+   let knee=hip.clone().lerp(foot,.5).addScaledVector(new T.Vector3(0,-leg.z,leg.y).normalize(),bend)
+   span(thigh,hip,knee);span(calf,knee,foot)
+  }
+ }
+ animate(0,{steps:0})
+ return {root,animate}
 }

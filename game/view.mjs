@@ -42,16 +42,23 @@ const entries=sites.map((a,i)=>{
 let market=document.createElement('div');market.className='bubble';market.textContent='🛍️';bubbleRoot.append(market)
 let hero,passenger,showPet,start=0,pose=0
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
-function shadow(g,r){tube(g,'#789457',0,.061,0,r,.018,r*.78)}
+function shadow(g,r){
+ let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 point; void main(){point=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 point; void main(){gl_FragColor=vec4(.09,.036,.1,.55*(1.-smoothstep(.03,.5,length(point))));}'
+ }))
+ shade.rotation.x=-Math.PI/2;shade.position.y=.022;g.add(shade)
+}
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
  actors.clear();yard.clear()
  hero=rider(actors,s,p.bike)
- shadow(hero.root,.78)
+ shadow(hero.root,.77)
  passenger=null
  if(s.guest){
   passenger=pet(hero.root,animals[s.guest.id],s.guest.rare)
-  passenger.scale.setScalar(.59);passenger.position.set(0,p.bike?1.18:.1,-.9)
+  passenger.scale.setScalar(.43);passenger.position.set(0,p.bike?1.1:.1,-.82)
  }
  for(let e of entries){e.toy?.removeFromParent();e.toy=null}
  s.pets.slice(-20).forEach((q,i)=>{
@@ -107,11 +114,11 @@ export function draw(s,p,menu,target,progress,dt){
  let y=surface(p.x,p.z)
  if(title){camera.position.set(-10,3,23);camera.lookAt(6,10,56)}
  else{
-  let dir=p.yaw,dist=target?4.85:p.bike?5.95:5.5
-  let x=p.x+Math.sin(dir)*dist,z=p.z+Math.cos(dir)*dist
-  let cameraY=Math.max(surface(x,z)+1.12,y+(target?2.05:2.63)+p.pitch)
+  let dir=p.yaw,dist=target?4.65:p.bike?5.85:5.35
+  let offset=p.bike?.84:0,x=p.x+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+Math.cos(dir)*dist-offset*Math.sin(dir)
+  let cameraY=Math.max(surface(x,z)+1.12,y+(target?1.84:2.34)+p.pitch)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x,y+(target?1.04:1.82),p.z)
+  camera.lookAt(p.x,y+(target?1.04:1.67),p.z)
  }
  camera.fov=54+Math.min(6,(p.speed||0)*.62);camera.updateProjectionMatrix()
  environment(camera,t,dusk);mills(t)
@@ -125,8 +132,11 @@ export function draw(s,p,menu,target,progress,dt){
  }
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
- hero.feet.forEach((f,i)=>{f.rotation.x=(p.bike?-.34:0)+Math.sin(p.steps+i*Math.PI)*.59*(p.moving?1:0)})
- hero.wheels.forEach(w=>w.rotation.z=p.steps)
+ hero.root.rotation.order='YXZ'
+ let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
+ hero.root.rotation.x=p.bike?-Math.atan(slope/1.36):0
+ hero.root.rotation.z=p.bike?p.lean||0:0
+ hero.animate(t,p)
  if(passenger)passenger.position.y=(p.bike?1.18:.12)+Math.sin(t*4)*.05
  bubbleRoot.hidden=!!menu
  if(!menu)label(market,shop.x,3,shop.z)

@@ -34,9 +34,9 @@ export function landscape(scene){
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  let skyMap=texture('sky.png')
  skyMap.wrapS=T.MirroredRepeatWrapping;skyMap.repeat.x=2
- const sky=new T.Mesh(new T.CylinderGeometry(170,170,181,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
+ const sky=new T.Mesh(new T.CylinderGeometry(170,170,217,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
  sky.renderOrder=-10;sky.rotation.y=.61;scene.add(sky)
- let ground=new T.PlaneGeometry(250,250,350,350).rotateX(-Math.PI/2)
+ let ground=new T.PlaneGeometry(250,250,206,206).rotateX(-Math.PI/2)
  let vertices=ground.attributes.position,attrs=[]
  for(let i=0;i<vertices.count;i++){
   let x=vertices.getX(i),z=vertices.getZ(i)
@@ -113,8 +113,8 @@ export function landscape(scene){
  }
  for(let j=0;j<1200;j++){
   let z=rnd()*35+12,dist=2.6+rnd()**2*7,x=lane(z)+(rnd()<.5?-1:1)*dist
-  if(Math.hypot(x,z-46)<6||road(x,z)<2.55||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2.4))continue
-  let tall=dist>3.3&&rnd()>.26&&z>26
+  if(Math.hypot(x,z-46)<6||Math.abs(x)<4.2&&z>26||road(x,z)<2.55||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2.4))continue
+  let tall=dist>3.65&&rnd()>.26&&z>26
   plant(x,z,tall?.95+rnd()*.83:.22+rnd()*.43,tall?2:3)
  }
  for(let [x,z] of [[16,10],[-16,18],[-11,-4],[11,-6],[20,27],[-21,30],[0,56]])shade(x+1,z,8,6,.61)
@@ -126,7 +126,9 @@ export function landscape(scene){
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
    fade=smoothstep(1.1,2.65,dist);
-   if(kind<2. && abs(mvPosition.x)<size*.59 && dist<5.1)fade=0.;
+   if(abs(mvPosition.x)<size*.5+.58 && dist<5.35)fade=0.;
+   if(kind<2. && dist<4. && abs(mvPosition.x)<size*.6)fade=0.;
+   if(fade==0.){gl_Position=vec4(0.,0.,-2.,1.);return;}
    vec3 origin=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
    vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
    mvPosition=viewMatrix*vec4(origin+right*position.x*size*instanceMatrix[0][0]+vec3(0.,position.y*size,0.),1.);
@@ -163,7 +165,7 @@ export function landscape(scene){
  }))
  water.position.set(34,-.16,0);scene.add(water)
  return (camera,t,dusk)=>{
-  sky.position.copy(camera.position);sky.position.y+=34
+  sky.position.copy(camera.position);sky.position.y+=43
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
   water.material.uniforms.t.value=t
   for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r

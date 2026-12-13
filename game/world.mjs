@@ -50,9 +50,9 @@ export function batch(scene,source){
   walls.colorSpace=T.SRGBColorSpace
   mat.onBeforeCompile=shader=>{
    shader.uniforms.boards={value:boards};shader.uniforms.panels={value:walls}
-   shader.vertexShader='attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;')
+   shader.vertexShader='attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;vec4 center=viewMatrix*instanceMatrix[3];if(kind<.5&&abs(center.x)<1.3&&-center.z<4.8&&point.y<4.9){gl_Position=vec4(0.,0.,-2.,1.);return;}')
    shader.fragmentShader='uniform sampler2D panels,boards; varying float kind; varying vec3 point;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-    if(vViewPosition.z<4.8 && length(vViewPosition.xy)<1.58)discard;
+    if(vViewPosition.z<4.8 && length(vViewPosition.xy)<1.58 && kind>.5)discard;
     vec3 n=abs(normalize(cross(dFdx(point),dFdy(point))));
     vec2 coord=n.y>.82?point.xz:vec2(n.x>n.z?point.z:point.x,point.y);
     vec2 tileUv=.008+.482*abs(fract(coord*.12)*2.-1.);

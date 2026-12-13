@@ -35,12 +35,40 @@ p{font-size:.95em;line-height:1.4;margin-bottom:1em}
 .bubble:after{content:'';position:absolute;bottom:-12px;left:38%;width:12px;height:12px;border-radius:50%;background:white}
 [hidden]{display:none!important}
 @media(max-height:570px){body{font-size:13px}#panel{padding:1em}}
+body{font-family:'Segoe UI',sans-serif;font-size:clamp(14px,1.34vw,21px);font-weight:600}
+#hud{background:linear-gradient(#1f254024,transparent 19%,transparent 78%,#22182747)}
+#hud button,#stats,#notice{background:#232038ce;color:#fff9df;border:1.5px solid #ffeaaba6;box-shadow:0 3px 12px #26193429,inset 0 0 0 3px #28274533;min-height:2.85em}
+#hud button:hover{background:#483554}
+#hud button.main{background:linear-gradient(#ae3e62,#7b2148);border:2px solid #ffdb92;padding:0 1.45em}
+#top{display:block}#stats{display:inline-flex;align-items:center;font-size:.94em}
+#tools button{padding:.5em .93em;border-radius:2em}
+#guide{bottom:3%;display:flex;flex-direction:column;gap:.4em}
+#arrow{color:#ffdb83;font-size:1.22em}
+#bottom{bottom:3%;gap:.4em}#notice{bottom:13%;font-size:.96em}
+#map{width:clamp(92px,10.4vw,174px);height:auto;background:#829f58;border-radius:50%;border:3px solid #ffecad;outline:2px solid #513851aa;box-shadow:0 4px 20px #15182555}
+#speed{position:absolute;right:2.5%;bottom:4%;font:italic bold 2.3em Georgia;color:#fffbed;text-shadow:0 2px 6px #221430;text-align:right}
+#speed small{font:600 .34em 'Segoe UI';letter-spacing:.12em}
+.bubble{font-size:1.42em;padding:.18em .4em;border:2px solid #f2d791;background:#fffff1f2;box-shadow:0 2px 7px #42233a37}
+#panel{background:linear-gradient(145deg,#fff9ebfa,#ffeecff2);border:2px solid #fffceb;outline:2px solid #d39e5c;box-shadow:inset 0 0 0 5px #ffefcb,inset 0 0 0 6px #dba65f90,0 12px 34px #24132c38;border-radius:27px;padding:1.7em}
+h2{font: bold 1.88em Georgia;color:#652847}
+.grid button{border:1px solid #e8cb98;border-radius:18px;background:#fffdf5;box-shadow:0 3px 0 #ccab8261,0 3px 8px #42233a10}
+.grid .focus,.grid button:hover{background:#fff0c3;outline:3px solid #d8993a}
+.grid button.main{background:#923050;color:#fff9de}
+#brand{font:italic bold 6.8vw Georgia;transform:rotate(-4deg);text-shadow:0 .045em #923651,0 .075em #632f53,0 .09em .16em #66243e6b}
+#brand span{font-size:1.04vw;letter-spacing:.26em;margin-top:.8em}
+#brand:before{content:'✦  ♛  ✦';display:block;font:normal .37em Georgia;letter-spacing:.08em;margin-bottom:-.2em}
+#menu:has(#brand){background:linear-gradient(110deg,#3411381f,transparent 43%,#34113828)}
+@media(max-height:560px){#panel{padding:1em}body{font-size:13px}#map{width:74px}}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="hud" hidden>
 <div id="top"><span class="pill" id="stats"></span></div>
 <div id="tools"><button id="book">Y 📖</button><button id="help">X 🧚</button><button id="pause">☰</button></div>
-<div id="guide"><button id="compass"></button></div><div id="bottom"><button class="main" id="action"></button><button id="mount"></button></div>
+<div id="speed"></div><div id="guide"><svg viewBox="-40 -40 80 80" id="map" aria-label="Royal map">
+<g id="valleyMap"><path d="M-110 -110h220v220h-220Z" fill="#a5ba68"/><path d="M-100 -90H32v39h-62v49h-70Z" fill="#61885b"/><path d="M-32 -98H32v39h-64Z" fill="#ecebe0"/><path d="M40 -33h60v126H40Z" fill="#eec882"/><path d="M-23 -8H24V30H-23Z" fill="#cd9778"/><path d="M34 -110V110" stroke="#63c3ce" stroke-width="9"/>
+<path id="roads" fill="none" stroke="#fff2c1" stroke-width="2"/><path id="course" stroke="#b8485d" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1 3" fill="none"/>
+<text x="0" y="52" text-anchor="middle" font-size="10">🏰</text><text x="14" y="17" font-size="7">🛍️</text><circle id="pin" fill="#ffdb50" r="2.5" stroke="#862551"/></g>
+<path id="pointer" d="M0 -6L4 4 0 2 -4 4Z" stroke="#fff9e4" stroke-linejoin="round" fill="#b3284d"/></svg><button id="compass"></button></div><div id="bottom"><button class="main" id="action"></button><button id="mount"></button></div>
 </div>
 <div id="menu"></div><div id="notice" hidden></div>
 <input type="file" hidden id="importer" accept=".json">
