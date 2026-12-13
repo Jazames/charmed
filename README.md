@@ -14,7 +14,7 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 
 | Action | Standard gamepad | Keyboard |
 |---|---|---|
-| Pedal / brake | Right / left trigger or stick up / down | W / S or up / down |
+| Pedal / brake, hold to reverse | Right / left trigger or stick up / down | W / S or up / down |
 | Steer | Left stick or D-pad left / right | A / D or left / right |
 | Walk or choose a picture | Left stick or D-pad | Arrows or WASD |
 | Toggle cruise | Right bumper | C |

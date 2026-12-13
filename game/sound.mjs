@@ -162,7 +162,7 @@ export function soundscape(ctx){
    beat++;nextNote=now+.367
   }
   if(menu||!s.sound)return
-  const v=p.bike?min(1,(p.speed||0)/11):0
+  const v=p.bike?min(1,abs(p.speed||0)/11):0
   const onRoad=road(p.x,p.z)<2.62
   const wood=abs(p.x-river)<11&&bridges.some(z=>abs(z-p.z)<3.5)
   const cobbles=onRoad&&p.z>112&&p.z<214&&abs(p.x)<36

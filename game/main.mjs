@@ -500,7 +500,7 @@ function hud(t){
  $('pointer').setAttribute('transform','rotate('+((Math.PI-p.face+p.yaw)*180/Math.PI)+')')
  $('pin').setAttribute('cx',a.x);$('pin').setAttribute('cy',a.z)
  $('course').setAttribute('d','M'+p.x+' '+p.z+path.map(v=>' L'+v.x+' '+v.z).join(''))
- $('speed').innerHTML=p.bike?((p.cruise?'✧ ':'')+Math.round((p.speed||0)*3.6)+' <small>KM/H</small>'):''
+ $('speed').innerHTML=p.bike?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed||0)*3.6)+' <small>KM/H</small>'):''
  $('stats').innerHTML=illustrated('💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0]))
  $('action').innerHTML=illustrated('A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
  $('compass').innerHTML=illustrated((auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')

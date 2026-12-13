@@ -106,7 +106,7 @@ function mantle(g,c,bike,guest){
  }
  let m=new T.Mesh(geo,mat);m.frustumCulled=false;g.add(m)
  return (t,p)=>{
-  let lift=Math.min(1,(p.speed||0)*.128)
+  let lift=Math.min(1,Math.max(0,p.speed||0)*.128)
   for(let i=0;i<v.count;i++){
    let u=i%17/8-1,k=Math.floor(i/17)/20
    let wave=Math.sin(k*7-t*5+u*1.9)*(.028+lift*.09)
