@@ -9,7 +9,7 @@ async function renderIcons(){
   await page.goto('http://127.0.0.1:4173/rules.mjs')
   const pictures=await page.evaluate(async()=>{
    const T=await import('./vendor/three.module.js')
-   const {pet,rider,release}=await import('./art.mjs'),{animals,fresh,styles}=await import('./rules.mjs')
+   const {pet,rider,release}=await import('./art.mjs'),{animals,fresh,styles,colors}=await import('./rules.mjs')
    const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
    const camera=new T.OrthographicCamera(-.985,.985,1.25,-1.25,.01,20)
    const scene=new T.Scene(),key=new T.DirectionalLight('#fff0da',2.45)
@@ -25,10 +25,20 @@ async function renderIcons(){
    }
    renderer.setSize(160,204)
    camera.position.set(1.6,1.78,7);camera.lookAt(0,1.158,0)
-   const wardrobe=styles.map((s,style)=>{
-    const color=[0,1,5,3,11,4,8,2,0,11,3,0,6,4,8,11,1,0,6,5,10,11,1,3,11,4,0,6,11,8][style]
-    rider(model,{...fresh(),style,color,cut:[0,1,3,2][style%4],skin:style%4,hair:style%5},false)
-    return render()
+   // Each style has a transparent 4 × 3 sheet. Skin, hair and trims keep their
+   // original colors while the actual 3D fabric changes for each swatch.
+   const sheet=document.createElement('canvas')
+   sheet.width=640;sheet.height=612
+   const ctx=sheet.getContext('2d')
+   const wardrobe=styles.map((_,style)=>{
+    ctx.clearRect(0,0,sheet.width,sheet.height)
+    colors.forEach((_,color)=>{
+     rider(model,{...fresh(),style,color,cut:[0,1,3,2][style%4],skin:style%4,hair:style%5},false)
+     renderer.render(scene,camera)
+     ctx.drawImage(renderer.domElement,color%4*160,Math.floor(color/4)*204)
+     release(model)
+    })
+    return sheet.toDataURL('image/webp',.92).split(',')[1]
    })
    renderer.setSize(168,168)
    const friends=animals.map(a=>{

@@ -9,11 +9,14 @@ import {home,clear,route,advance} from './world.mjs'
 import {shops,shop,streetMap} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-/// <summary>Show an illustrated style swatch even when the operating system lacks emoji.</summary>
-const garmentPicture=i=>'<img class="look" alt="" src="./wardrobe/'+i+'.webp">'
+/// <summary>Crop the actual fabric color from the twelve rendered poses of this style.</summary>
+function garmentPicture(style,color){
+ const x=color%4*100/3,y=Math.floor(color/4)*50
+ return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=1);background-position:'+x+'% '+y+'%"></span>'
+}
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
-let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0,choice=0,style=0
+let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[],page=0
 let transfer=null
 let audio,mix,noticeTimer,lastSpeech='',axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -62,13 +65,14 @@ function select(i,read=true){
  if(!nodes.length)return
  nodes[focus]?.classList.remove('focus');focus=(i+nodes.length)%nodes.length
  nodes[focus].classList.add('focus');nodes[focus].scrollIntoView({block:'nearest'})
+ if(buttons[focus].outfit)preview({...s,...buttons[focus].outfit})
  if(buttons[focus].recipe!=null)preview(s,null,false,buttons[focus].recipe)
  const friend=buttons[focus].friend
  if(friend)preview(s,{id:friend.id,rare:s.rare?.includes(friend.id)})
  if(read)speak(buttons[focus].voice)
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
-function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
+function show(id,title,desc,list,cancel=null,q=null,idx=0){
  const entering=menu!==id
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
@@ -80,7 +84,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
   b.onclick=()=>choose(i)
   b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
- if(list[idx].recipe==null&&!list[idx].friend)preview(outfit,q,id==='arrival')
+ if(list[idx].recipe==null&&!list[idx].friend&&!list[idx].outfit)preview(s,q,id==='arrival')
  select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
 /// <summary>Activate one menu card.</summary>
@@ -110,7 +114,7 @@ function create(idx=0){
  const cycle=(prop,n,i)=>()=>{s[prop]=(s[prop]+1)%n;create(i)}
  show('create','Your little rider','Choose your look. Take a sandwich when you are ready.',[
  card('👧','Skin',cycle('skin',4,0)),card('🎨','Hair color',cycle('hair',5,1)),card('🎀','Hair style',cycle('cut',4,2)),
- card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style),styles[s.style],()=>{choice=s.color;fitting(s.style,true)}),
+ card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style,s.color),styles[s.style],()=>fitting(s.style,s.color,true)),
  card('🥪','Pack & ride',()=>{
   s.start=s.color;s.closet=[R.garment(s.color,s.style)];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
   go();sound(523,659,784);hint()
@@ -329,36 +333,39 @@ function sewing(){
   const a=teacher(s,'cloth',i)
   return card(dot(i),c+'<small>'+(a?'🔒 '+icon(a.label):'✓')+'</small>',()=>{
    if(a)return unavailable(a,sewing)
-   choice=i;fitting(s.style)
+   fitting(s.style,i)
   },a?'lock':'',c+(a?'. Learn from the '+word(a.label):''))
  }),closeCard(castle)],castle,null,animals[s.goal]?favorite(s,animals[s.goal]):s.color)
 }
-/// <summary>Try on a garment before making it.</summary>
-function fitting(i,starting=false){
- style=i
- let owned=s.closet.includes(R.garment(choice,i))
- let start=Math.floor(i/6)*6
- let group=['Royal favorites','Adventure & gowns','Through the decades','Legends & streetwear','Festivals & flowers'][start/6]
- show('fit',dot(choice)+' '+group+' · '+(1+start/6)+'/5','Try a style, then choose the check mark.',[
- ...styles.slice(start,start+6).map((name,j)=>card(garmentPicture(start+j),name,()=>fitting(start+j,starting),j===i-start?'main':'')),
- card('◀','Previous',()=>fitting((start+styles.length-6)%styles.length,starting)),
- card('✅',starting||owned?'Wear':'Sew and wear',()=>{
-  if(starting){s.style=i;create(4);return}
-  if(!R.make(s,'cloth',choice,style))return sewing()
-  save();if(owned)sound(523,784);else effect('sew');castle()
- },'',starting||owned?'Wear':'Sew and wear'),
- card('▶','Next',()=>fitting((start+6)%styles.length,starting)),
- closeCard(starting?()=>create(4):sewing),card('↻','Turn',()=>spin(),'turn')
- ],starting?()=>create(4):sewing,null,i-start,{...s,color:choice,style:i})
+/// <summary>Preview a style on focus. Commit only when the player chooses the pictured outfit.</summary>
+function outfitCard(style,color,starting=false){
+ const owned=s.closet.includes(R.garment(color,style))
+ const item=card(garmentPicture(style,color),styles[style],()=>{
+  if(starting){s.style=style;create(4);return}
+  if(!R.make(s,'cloth',color,style))return sewing()
+  save();if(owned)sound(523,784);else effect('sew')
+  castle()
+ },'',shades[color]+' '+styles[style])
+ item.outfit={style,color}
+ return item
 }
-/// <summary>Equip a previously sewn outfit.</summary>
+/// <summary>Keep the chosen shade as the player pages through all thirty cuts.</summary>
+function fitting(i,color,starting=false){
+ const start=Math.floor(i/6)*6
+ const exit=starting?()=>create(4):()=>sewing(color)
+ const pageAt=offset=>()=>fitting((start+styles.length+offset)%styles.length,color,starting)
+ show('fit',dot(color)+' '+shades[color]+' · '+(1+start/6)+'/5','Pick an outfit to wear.',[
+  ...styles.slice(start,start+6).map((_,j)=>outfitCard(start+j,color,starting)),
+  card('◀','Previous',pageAt(-6)),card('↻','Turn',spin,'turn'),card('▶','Next',pageAt(6)),
+  closeCard(exit)
+ ],exit,null,i-start)
+}
+/// <summary>Show owned outfits in their saved colors, including multiple versions of one style.</summary>
 function closet(n=0){
- let list=s.closet.slice(n,n+9).map(k=>card(dot(R.garmentColor(k))+' '+garmentPicture(R.garmentStyle(k)),styles[R.garmentStyle(k)],()=>{
-  R.make(s,'cloth',R.garmentColor(k),R.garmentStyle(k));save();castle()
- },'',shades[R.garmentColor(k)]+' '+styles[R.garmentStyle(k)]))
+ const list=s.closet.slice(n,n+9).map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
  if(n)list.push(card('◀','Previous',()=>closet(n-9)))
  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
- show('closet','👗 Closet','Choose clothes to wear.',[...list,closeCard(castle)],castle)
+ show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(castle)],castle)
 }
 /// <summary>Purchase a permanent courtyard decoration.</summary>
 function decor(inTown=false){
