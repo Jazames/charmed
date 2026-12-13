@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: for module in game/*.mjs; do node --check "$module"; done
+      - run: sed -i "s/__REVISION__/$GITHUB_SHA/" game/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
