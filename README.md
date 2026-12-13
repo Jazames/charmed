@@ -52,8 +52,8 @@ Friends work in the garden, spinning room, pantry or dye garden. They supply one
 
 ## Development and release
 
-Run `node test.mjs`, `node travel.mjs` and `node controls-test.mjs` with Node 22 or newer. The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. The test simulates a gamepad, including disconnects during movement and naming.
+The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. The test simulates a gamepad, including disconnects during movement and naming.
 
-The local origin points to [jazames/charmed](https://github.com/jazames/charmed). Create the empty public repository if needed, select GitHub Actions as the Pages source and run `git push -u origin main`. The workflow runs checks and uploads only the game directory. Relative asset paths work at [the project URL](https://jazames.github.io/charmed/) and on a custom domain. No domain or DNS changes have been made.
+The local origin points to [jazames/charmed](https://github.com/jazames/charmed). Create the empty public repository if needed, select GitHub Actions as the Pages source and run `git push -u origin main`. The workflow checks module syntax and uploads only the game directory. Relative asset paths work at [the project URL](https://jazames.github.io/charmed/) and on a custom domain. No domain or DNS changes have been made.
 
 LAN play and native installers are future work. The rules module has no renderer or browser dependencies. The current browser save is local and there is no network synchronization.

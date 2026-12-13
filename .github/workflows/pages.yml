@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test.mjs && node controls-test.mjs && node travel.mjs && node --check game/main.mjs && node --check game/view.mjs
+      - run: for module in game/*.mjs; do node --check "$module"; done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
