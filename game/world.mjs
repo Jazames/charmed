@@ -3,7 +3,8 @@ import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
-export const home={x:0,z:184},shop={x:56,z:68}
+import {park,houses,shops} from './town.mjs'
+export const home={x:0,z:184}
 export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x:x*4,z:z*4}))]
 const blocks=[]
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
@@ -25,7 +26,7 @@ export function advance(p,dx,dz){
  if(clear(p.x,p.z+dz))p.z+=dz
  return oldX!==p.x||oldZ!==p.z
 }
-/// <summary>Find a walkable route in two-meter cells for the fairy compass.</summary>
+/// <summary>Find a walkable route in two-meter cells for the compass.</summary>
 export function route(from,to){
  let heap=[],best=new Map()
  const push=node=>{
@@ -94,7 +95,7 @@ export function batch(scene,source){
   walls.colorSpace=T.SRGBColorSpace
   mat.onBeforeCompile=shader=>{
    shader.uniforms.boards={value:boards};shader.uniforms.panels={value:walls}
-   shader.vertexShader='attribute vec2 post;attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;vec4 center=viewMatrix*vec4(post.x,1.6,post.y,1.);if(post.y>0.&&abs(center.x)<1.75&&-center.z<5.6){gl_Position=vec4(0.,0.,-2.,1.);return;}')
+   shader.vertexShader='attribute vec3 post;attribute float tile; varying float kind; varying vec3 point;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nkind=tile;point=(instanceMatrix*vec4(position,1.)).xyz;vec4 center=viewMatrix*vec4(post.x,1.6,post.y,1.);if(post.z>0.&&abs(center.x)<post.z&&-center.z<5.6){gl_Position=vec4(0.,0.,-2.,1.);return;}')
    shader.fragmentShader='uniform sampler2D panels,boards; varying float kind; varying vec3 point;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     if(vViewPosition.z<4.8 && length(vViewPosition.xy)<1.58 && kind>.5)discard;
     vec3 n=abs(normalize(cross(dFdx(point),dFdy(point))));
@@ -106,11 +107,54 @@ export function batch(scene,source){
  }
  for(let list of map.values()){
   let geo=list[0].geometry.clone()
-  geo.setAttribute('post',new T.InstancedBufferAttribute(new Float32Array(list.flatMap(m=>m.userData.post||[0,0])),2))
+  geo.setAttribute('post',new T.InstancedBufferAttribute(new Float32Array(list.flatMap(m=>m.userData.post?[...m.userData.post,m.userData.clearance||1.75]:[0,0,0])),3))
   geo.setAttribute('tile',new T.InstancedBufferAttribute(Float32Array.from(list,m=>m.userData.tile||0),1))
   let mesh=new T.InstancedMesh(geo,mat,list.length)
   list.forEach((m,i)=>{mesh.setMatrixAt(i,m.matrixWorld);mesh.setColorAt(i,m.material.color)})
   scene.add(mesh)
+ }
+}
+/// <summary>Frame a circular garden path with benches, flower beds and an animated two-tier fountain.</summary>
+function promenade(scene,g){
+ const {x,z}=park,ivory='#fbebcd',brass='#efbb52',blue='#62cee1',ink='#29385a'
+ blocks.push([x,z,3.4])
+ for(const [y,r,h,c] of [[.12,3.27,.12,ivory],[.34,3.03,.12,'#bc997c'],[.53,3.11,.093,ivory],[.633,2.92,.036,blue],[1.19,.49,.52,ivory],[1.22,.54,.079,brass],[1.83,1.32,.148,ivory],[2.014,1.29,.049,blue],[2.42,.18,.38,brass]]){
+  tube(g,c,x,y,z,r,h,r)
+ }
+ part(g,brass,x,2.81,z,.26)
+ const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:'#b4f9ff'}),96)
+ const temp=new T.Object3D()
+ drops.position.set(x,0,z);drops.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),4);scene.add(drops)
+ for(let i=0;i<8;i++){
+  let a=i*Math.PI/4+.24,u=Math.sin(a),v=Math.cos(a)
+  let bx=x+u*10.33,bz=z+v*10.33
+  if(i%2===0){
+   blocks.push([bx,bz,1.39])
+   for(let j=-1;j<=1;j++)box(g,'#ac633c',bx+u*j*.25,.537,bz+v*j*.25,1.37,.062,.108).rotation.y=a
+   for(let j of [-1,1]){
+    box(g,ink,bx+v*j,.34,bz-u*j,.053,.31,.34).rotation.y=a
+    box(g,ink,bx+v*j-u*.33,.765,bz-u*j-v*.33,.055,.48,.062).rotation.y=a
+   }
+   for(let y of [.877,1.149])box(g,'#ac633c',bx-u*.33,y,bz-v*.33,1.37,.114,.069).rotation.y=a
+  }else{
+   tube(g,ink,bx,1.65,bz,.082,1.65,.082)
+   tube(g,brass,bx,3.1,bz,.227,.076,.227)
+   part(g,'#ffecaf',bx,3.5,bz,.299,.414,.299)
+   part(g,ink,bx,3.988,bz,.399,.203,.399,'cone')
+  }
+  for(let j=0;j<10;j++){
+   let b=a+j*.054,r=6.6+.48*Math.sin(j*2.6),px=x+r*Math.sin(b),pz=z+r*Math.cos(b)
+   part(g,'#387344',px,.27,pz,.469,.399,.478)
+   part(g,i%3?'#ed6592':'#ffbc47',px,.664,pz,.22,.24,.191)
+  }
+ }
+ return t=>{
+  for(let i=0;i<96;i++){
+   let p=(t*.74+(i%12)/12)%1,a=Math.floor(i/12)*Math.PI/4,r=.1+p*2.49
+   temp.position.set(Math.sin(a)*r,2.946+3.81*p-6.14*p*p,Math.cos(a)*r)
+   temp.scale.set(.062,.114,.062);temp.updateMatrix();drops.setMatrixAt(i,temp.matrix)
+  }
+  drops.instanceMatrix.needsUpdate=true
  }
 }
 /// <summary>Build chateaux, a half-timbered village, riverside bridges and a mill.</summary>
@@ -178,6 +222,7 @@ export function valley(scene){
  palace(194);palace(-375)
  blocks.push([0,201,10],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
  function house(x,z,c,market=false){
+  const first=g.children.length
   blocks.push([x,z,5.6])
   frontage(g,x,z,c,market)
   stone(x,2.51,z,3.65,2.51,3.34)
@@ -201,13 +246,16 @@ export function valley(scene){
    }
    box(g,c,x,1.41,z+3.39*s,.91,1.4,.14)
    part(g,gold,x+.64,1.26,z+3.59*s,.083)
-   if(market)for(let i=-5;i<=5;i++)box(g,i%2?ivory:'#bb3359',x+i*.68,2.96,z+4.25*s,.34,.11,1.14).rotation.x=.28*s
+   if(market)for(let i=-5;i<=5;i++)box(g,i%2?ivory:market.color,x+i*.68,2.96,z+4.25*s,.34,.11,1.14).rotation.x=.28*s
   }
   stone(x+2,6.98,z+.77,.36,1.42,.36)
   box(g,wood,x+2,8.48,z+.77,.48,.14,.5)
+  for(const m of g.children.slice(first)){m.userData.post=[x,z];m.userData.clearance=5.64}
  }
- house(57,60,'#f57259',true);house(-59,65,'#acd1e4');house(-46,-17,'#ffb285');house(41,-25,'#d3b5ec');house(77,109,'#c9ecdc');house(-79,112,'#ff9671')
- for(let [x,z] of [[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])house(x,z,['#ffc4a1','#acc3ef','#ddbac9'][Math.abs(x)%3])
+ const roofs=['#9b5968','#587a93','#7374a8','#35887d','#c2744b','#645f86']
+ houses.forEach(([x,z],i)=>house(x,z,roofs[i%roofs.length]))
+ for(const vendor of shops)house(vendor.x,vendor.z-8,vendor.color,vendor)
+ const splash=promenade(scene,g)
  for(let z of [108,122,139,154,169,181,189])for(let side of [-1,1]){
   let first=g.children.length
   let x=z>177?side*8.1:lane(z)+side*4.32
@@ -239,5 +287,5 @@ export function valley(scene){
   blocks.push([x,z,3.45])
  }
  batch(scene,g)
- return t=>{flags.tick(t);for(let rotor of sails)rotor.rotation.z=t*.31}
+ return t=>{splash(t);flags.tick(t);for(let rotor of sails)rotor.rotation.z=t*.31}
 }

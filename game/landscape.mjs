@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {forest} from './trees.mjs'
+import {streetShader,buildings,parkTrees,park} from './town.mjs'
 import {sites,clear} from './world.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
@@ -65,9 +66,7 @@ export function landscape(scene){
    float avenue=abs(x-7.*sin((z-180.)*.027)-3.*sin((z-180.)*.071));
    float dist=min(avenue,min(abs(x+188.-13.*sin(z*.038)),abs(x-216.-10.*sin(z*.033))));
    dist=min(dist,min(min(abs(r+288.),abs(r+128.)),min(abs(r-20.),min(abs(r-136.),abs(r-288.)))));
-   float district=max(abs(x)-76.,abs(z-40.)-65.);
-   dist=min(dist,max(district,min(abs(abs(x)-49.),min(abs(z-73.),abs(z+7.)))));
-   dist=min(dist,length(pos.xz-vec2(56.,68.))-4.);
+   ${streetShader}
    dist=min(dist,max(abs(x)-4.,abs(z-191.)-7.));
    float d=dist+.14*sin(7.*pos.x+pos.z)+.13*sin(8.*pos.z)+.72*(green.g-.22);
    vec3 grass=green*vec3(.79,1.,1.42)*(.90+.12*sin(pos.x*.6+pos.z*.32)+.1*cos(pos.z*.81));
@@ -76,8 +75,8 @@ export function landscape(scene){
    float ruts=1.-.14*exp(-pow(abs(d-.97)*3.,2.));
    float verge=smoothstep(1.56,2.32,d);
    vec3 path=sand*vec3(1.,1.04,1.15)*ruts;
-   float town=max(abs(pos.x)-84.,abs(pos.z-40.)-72.);
-   float royal=max(abs(pos.x)-36.,abs(pos.z-163.)-51.);
+   float town=max(abs(pos.x)-57.,abs(pos.z-52.)-42.);
+   float royal=max(abs(pos.x)-36.,abs(pos.z-154.)-60.);
    vec2 court=pos.xz-vec2(0.,184.);
    float paved=1.-smoothstep(0.,.68,min(royal,town));
    vec2 slab=.009+.481*abs(fract(pos.xz*.11)*2.-1.);
@@ -140,7 +139,7 @@ export function landscape(scene){
  }
  for(let i=0;i<5200;i++){
   let x=rnd()*766-383,z=rnd()*766-383
-  if(abs(x-136)<12||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<18&&z>171&&z<215||abs(x)<84&&z>-34&&z<115||x>172&&z>-144)continue
+  if(abs(x-136)<12||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<18&&z>171&&z<215||abs(x)<57&&z>7&&z<96||x>172&&z>-144)continue
   plant(x,z,6+rnd()*9,z>186&&x<0||rnd()<.085?1:0)
  }
  for(let z=-32;z<184;z+=14){
@@ -161,7 +160,9 @@ export function landscape(scene){
   let tall=dist>4&&rnd()>.33&&z>106&&z<172
   plant(x,z,tall?.87+rnd()*.84:.22+rnd()*.45,tall?2:3)
  }
- for(let [x,z] of [[57,60],[-59,65],[-46,-17],[41,-25],[77,109],[-79,112],[0,194],[-21,93],[15,91],[-22,62],[13,47],[-15,31],[28,29],[-37,9],[59,5],[-61,39],[43,93],[9,-19]])shade(x+1,z,8,6,.61)
+ for(let [x,z] of parkTrees)plant(x,z,6.8+rnd()*2.3,rnd()<.54?1:0)
+ for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
+ shade(park.x,park.z,4.5,4,.68)
  const ripple=wetlands(scene,sites,plant,rnd)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true

@@ -5,7 +5,8 @@ import {controller} from './controls.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots,spin} from './view.mjs'
-import {home,shop,route,advance} from './world.mjs'
+import {home,clear,route,advance} from './world.mjs'
+import {shops,shop,streetMap} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 /// <summary>Show an illustrated style swatch even when the operating system lacks emoji.</summary>
@@ -91,7 +92,7 @@ function slots(){
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
-   if(d){s=d;p=d.position||initial();if(s.mapVersion!==2){p=initial();s.mapVersion=2}stop(p);if(s.guest&&!s.guest.name)naming();else go()}
+   if(d){s=d;p=d.position||initial();if(s.mapVersion!==2||!clear(p.x,p.z)){p=initial();s.mapVersion=2}stop(p);if(s.guest&&!s.guest.name)naming();else go()}
    else{create()}
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
@@ -137,7 +138,7 @@ function ingredients(list){return list.map(i=>icon(goods[i])+' ×'+s.stock[i]).j
 /// <summary>Point to the earliest missing friend or a castle station.</summary>
 function hint(){
  let a=goal()
- if(a===home)return toast('🏰 ← 🧚','Follow the gold trail home. Press the left bumper for a magic ride.')
+ if(a===home)return toast('🏰 ← 🧭','Follow the gold trail home. Press the left bumper for a magic ride.')
  if(a===shop)return toast('🛍️','Follow the gold trail to the shop.')
  let c=favorite(s,a)
  if(s.color!==c||!s.bag[a.food]){
@@ -146,7 +147,7 @@ function hint(){
   if(need!=null)return toast(icon(animals[need].label)+' → '+icon(goods[need]),'First find the '+word(animals[need].label)+' in your book.')
   return toast('🏰 '+dot(c)+' '+icon(foods[a.food]),'At home, wear '+shades[c]+' and pack '+word(foods[a.food])+'.')
  }
- toast('🧚 '+icon(a.label)+' '+dot(c)+' '+icon(foods[a.food]),'Follow the gold trail to the '+word(a.label)+'. Press A nearby. Left bumper rides for you.')
+ toast('🧭 '+icon(a.label)+' '+dot(c)+' '+icon(foods[a.food]),'Follow the gold trail to the '+word(a.label)+'. Press A nearby. Left bumper rides for you.')
 }
 /// <summary>Browse four species at a time by habitat.</summary>
 function book(n=0){
@@ -166,10 +167,11 @@ function nearest(){
 function context(){
  if(distance(p,home)<6)return ['🏰 Castle',castle]
  if(s.guest||returning)return ['🏰 Home',ride]
- if(distance(p,shop)<4.8&&(!nearest()||s.goal===-2))return ['🛍️ Shop',market]
+ const vendor=shops.find(v=>distance(p,v)<5.2)
+ if(vendor&&(!nearest()||s.goal===-2))return [vendor.icon+' '+vendor.name,()=>market(vendor)]
  if(target)return progress<1?['🎵 …',()=>{}]:[icon(foods[target.a.food])+' Offer',feed]
  if(nearest())return p.bike?['👟 Hop off',mount]:['🎵 Whistle',whistle]
- return ['🧚 Guide',ride]
+ return ['🚲 Guide',ride]
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
@@ -312,29 +314,33 @@ function decor(){
  },'',c)),closeCard(castle)],castle)
 }
 /// <summary>Trade discovered supplies. Free garden sandwiches have no resale value.</summary>
-function trade(buy,n=0){
+function trade(buy,n=0,vendor=shop){
  let items=goods.map((f,i)=>({f,i,bag:s.stock})).filter(o=>known(s,[o.i]))
  items.push(...foods.map((f,i)=>({f,i,bag:s.bag})).filter(o=>o.i&&known(s,needs('food',o.i))))
+ if(buy&&vendor!==shop){
+  const baked=[1,2,4,5,9,15,16,17,18]
+  items=items.filter(({i,bag})=>vendor===shops[2]?bag===s.stock&&i%2===1:bag===s.bag&&baked.includes(i)===(vendor===shops[1]))
+ }
  let list=items.slice(n,n+6).map(({f,i,bag})=>{
   let cost=bag===s.stock?2:4
   return card(icon(f)+' ×'+bag[i],word(f)+'<small>💰 '+(buy?cost:cost/2)+'</small>',()=>{
    if(buy?s.coins<cost:!bag[i])return toast('💰','You need more to trade.')
-   s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();effect('coin');trade(buy,n)
+   s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();effect('coin');trade(buy,n,vendor)
   },'',word(f))
  })
- if(n)list.push(card('◀','Previous',()=>trade(buy,n-6)))
- if(n+6<items.length)list.push(card('▶','Next',()=>trade(buy,n+6)))
+ if(n)list.push(card('◀','Previous',()=>trade(buy,n-6,vendor)))
+ if(n+6<items.length)list.push(card('▶','Next',()=>trade(buy,n+6,vendor)))
  let exit=buy?go:castle
- if(buy)list.push(card('🥪','Sandwich · 💰 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market()}}))
- show('trade',(buy?'🛍️ Shop':'💰 Sell')+' · 💰 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
+ if(buy)list.push(card('🥪','Sandwich · 💰 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market(vendor)}}))
+ show('trade',(buy?vendor.icon+' '+vendor.name:'💰 Sell')+' · 💰 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
 }
 /// <summary>Open the castle sell counter.</summary>
 function sell(){trade(false)}
 /// <summary>Open the town shop.</summary>
-function market(){trade(true)}
+function market(vendor=shop){trade(true,0,vendor)}
 /// <summary>Control audio and assistance or export a save.</summary>
 function settings(idx=0){
- let list=['music','sound','voice','assist'].map((k,i)=>card(['🎶','🔔','🗣️','🧚'][i]+(s[k]?' ✅':' ❌'),['Music','Sounds','Voice','Steering'][i],()=>{
+ let list=['music','sound','voice','assist'].map((k,i)=>card(['🎶','🔔','🗣️','🧭'][i]+(s[k]?' ✅':' ❌'),['Music','Sounds','Voice','Gold trail'][i],()=>{
   s[k]=!s[k];window.speechSynthesis?.cancel();settings(i)
  }))
  list.push(card('🎥 ×'+s.sensitivity,'Camera',()=>{s.sensitivity=s.sensitivity===1.5?.5:s.sensitivity+.5;settings(4)}),
@@ -487,7 +493,7 @@ for(let b of bridges){
  for(let x=-384;x<=384;x+=3)path+=(path?'L':'M')+x+' '+(b+9*Math.sin((x-136)*.032)*Math.max(0,Math.min(1,(Math.abs(x-136)-12)/21)))
  mapPaths.push(path)
 }
-$('roads').setAttribute('d',mapPaths.join(' ')+' M-49 -24V104 M49 -24V104 M-76 73H76 M-76 -7H76')
+$('roads').setAttribute('d',mapPaths.join(' ')+streetMap)
 let trailSize=-1
 /// <summary>Refresh trail markers only when a waypoint has been reached.</summary>
 function tickTrail(size){if(size===trailSize)return false;trailSize=size;return true}
@@ -503,7 +509,7 @@ function hud(t){
  $('speed').innerHTML=p.bike?((p.speed<0?'↶ ':p.cruise?'✧ ':'')+Math.round(Math.abs(p.speed||0)*3.6)+' <small>KM/H</small>'):''
  $('stats').innerHTML=illustrated('💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0]))
  $('action').innerHTML=illustrated('A　'+context()[0]);$('mount').innerHTML=illustrated('B '+(p.bike?'👟':'🚲'))
- $('compass').innerHTML=illustrated((auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')
+ $('compass').innerHTML=illustrated((auto?'⏸️':'🧭')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m')
 }
 /// <summary>Advance local play and music with bounded frame deltas.</summary>
 function frame(t){

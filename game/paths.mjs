@@ -1,4 +1,5 @@
 import {inletHeight} from './pools.mjs'
+import {townRoad} from './town.mjs'
 const {sin,cos,abs}=Math
 export const clamp=x=>Math.max(0,Math.min(1,x))
 export const bridges=[-288,-128,20,136,288],river=136
@@ -9,9 +10,7 @@ export function road(x,z){
  let shift=9*sin((x-river)*.032)*clamp((abs(x-river)-12)/21)
  let r=z-shift
  let cross=Math.min(abs(r+288),abs(r+128),abs(r-20),abs(r-136),abs(r-288))
- let town=Math.max(abs(x)-76,abs(z-40)-65)
- let streets=Math.max(town,Math.min(abs(abs(x)-49),abs(z-73),abs(z+7)))
- return Math.max(0,Math.min(abs(x-lane(z)),abs(x+188-13*sin(z*.038)),abs(x-216-10*sin(z*.033)),cross,streets,Math.hypot(x,z-184)-5,Math.hypot(x-56,z-68)-4,Math.max(abs(x)-4,abs(z-191)-7)))
+ return Math.max(0,Math.min(abs(x-lane(z)),abs(x+188-13*sin(z*.038)),abs(x-216-10*sin(z*.033)),cross,townRoad(x,z),Math.hypot(x,z-184)-5,Math.max(abs(x)-4,abs(z-191)-7)))
 }
 /// <summary>Use a generous shoulder so pavement and bridge edges never count as grass.</summary>
 export function offRoad(x,z){

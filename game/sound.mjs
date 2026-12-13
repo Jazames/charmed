@@ -165,8 +165,8 @@ export function soundscape(ctx){
   const v=p.bike?min(1,abs(p.speed||0)/11):0
   const onRoad=road(p.x,p.z)<2.62
   const wood=abs(p.x-river)<11&&bridges.some(z=>abs(z-p.z)<3.5)
-  const cobbles=onRoad&&p.z>112&&p.z<214&&abs(p.x)<36
-  const town=onRoad&&abs(p.x)<84&&abs(p.z-40)<72
+  const cobbles=onRoad&&p.z>94&&p.z<214&&abs(p.x)<36
+  const town=onRoad&&abs(p.x)<57&&abs(p.z-52)<42
   const stream=max(0,1-abs(p.x-river)/32)
   const shore=max(0,1-max(0,bank(p.x,p.z))/14)
   breeze(.006+v*v*.072,660+80*sin(now*.66),.22)

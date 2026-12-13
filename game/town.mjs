@@ -1,0 +1,27 @@
+// Coordinates are shared by buildings, shading, trade, the road shader, the map and navigation.
+export const park={x:-17,z:58,r:14}
+export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65],[-24,78],[-13,78],[5,78],[29,78],[41,78]]
+export const shops=[
+ {x:10,z:62,name:'Market',icon:'🛍️',color:'#b73356'},
+ {x:21,z:62,name:'Bakery',icon:'🥖',color:'#d27426'},
+ {x:32,z:62,name:'Flower shop',icon:'🌷',color:'#24786a'},
+ {x:43,z:62,name:'Sweet shop',icon:'🍭',color:'#9450af'}
+]
+export const shop=shops[0]
+export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
+export const parkTrees=[[-26,55],[-21,66],[-11,50],[-10,63],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
+const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]
+const blocks=streets.map(([x,z,u,v])=>[(x+u)/2,(z+v)/2,(u-x)/2,(v-z)/2])
+/// <summary>Measure the nearest brick lane or circular promenade.</summary>
+export function townRoad(x,z){
+ if(x< -54||x>65||z<0||z>103)return Infinity
+ let dist=Math.abs(Math.hypot(x-park.x,z-park.z)-park.r)
+ for(let [cx,cz,w,h] of blocks)dist=Math.min(dist,Math.max(Math.abs(x-cx)-w,Math.abs(z-cz)-h))
+ return dist
+}
+const f=v=>v.toFixed(1)
+export const streetShader=blocks.map(([cx,cz,w,h])=>
+ 'dist=min(dist,max(abs(x-('+f(cx)+'))-'+f(w)+',abs(z-('+f(cz)+'))-'+f(h)+'));'
+).join('\n')+'dist=min(dist,abs(length(pos.xz-vec2('+f(park.x)+','+f(park.z)+'))-'+f(park.r)+'));'
+export const streetMap=streets.map(([x,z,u,v])=>' M'+x+' '+z+'L'+u+' '+v).join('')+
+ ' M'+(park.x-park.r)+' '+park.z+'a14 14 0 1 0 28 0a14 14 0 1 0 -28 0'

@@ -42,12 +42,25 @@ export function frontage(g,x,z,color,market){
     for(let k=0;k<3;k++)box(g,'#e9ac65',x0,.162+.25*k,z+5.072*s,1.008,.096,.034)
     for(let k=0;k<10;k++){
      let px=x0-.69+.351*(k%5),pz=z+(4.81-.34*Math.floor(k/5))*s
-     part(g,j>0?'#fdaf19':k%3?'#cb3344':'#a5ca32',px,.982,pz,.189)
-     part(g,leaf,px+.046,1.16,pz,.095,.037,.049,'rock',.4)
+     if(market.icon==='🥖'){
+      part(g,k%2?'#d78237':'#efb251',px,1.058,pz,.136,.324,.119,'ball',.23)
+      for(let n=0;n<3;n++)part(g,cream,px,1.01+.1*n,pz+.118*s,.097,.017,.021,'ball',-.24)
+     }else if(market.icon==='🍭'){
+      tube(g,cream,px,1.091,pz,.021,.253,.021)
+      part(g,k%2?'#ed688a':'#a96ab6',px,1.357,pz,.163,.179,.112)
+      part(g,cream,px,1.357,pz+.104*s,.076,.076,.021,'ring')
+     }else if(market.icon==='🌷'){
+      part(g,leaf,px,1.04,pz,.073,.24,.055,'ball',.24)
+      part(g,k%2?'#fa5a89':'#f7bc33',px,1.293,pz,.157,.18,.15)
+      part(g,leaf,px+.079,1.13,pz,.136,.045,.055,'ball',.68)
+     }else{
+      part(g,j>0?'#fdaf19':k%3?'#cb3344':'#a5ca32',px,.982,pz,.189)
+      part(g,leaf,px+.046,1.16,pz,.095,.037,.049,'rock',.4)
+     }
     }
    }
   }
-  if(market)for(let i=-5;i<=5;i++)part(g,i%2?cream:wine,x+i*.68,2.58,z+s*5.32,.344,.23,.091)
+  if(market)for(let i=-5;i<=5;i++)part(g,i%2?cream:market.color,x+i*.68,2.58,z+s*5.32,.344,.23,.091)
  }
  for(let j of sides){
   tube(g,'#aa6145',x+2+j*.216,8.815,z+.77,.157,.309,.156)
@@ -91,38 +104,6 @@ export function pennants(scene){
   },
   /// <summary>Advance wind phase for all flags.</summary>
   tick(t){time.value=t}
- }
-}
-/// <summary>Make the fairy's two pairs of wings beat asynchronously and leave a trail of stars.</summary>
-export function guide(fairy){
- const wings=[],stars=[],eyes=[]
- part(fairy,'#ffdf9d',0,.024,0,.143,.198,.129)
- part(fairy,'#50c4b6',0,-.118,0,.198,.139,.178,'skirt')
- part(fairy,cream,0,-.249,0,.207,.031,.196)
- part(fairy,'#ffdbb6',0,.3,0,.226,.242,.224)
- part(fairy,'#cf7934',0,.388,-.074,.251,.231,.207)
- part(fairy,'#ef9a3d',0,.581,-.087,.147,.113,.137)
- for(let k=-3;k<=3;k++)part(fairy,k%2?gold:'#ffaf42',.058*k,.46-.016*Math.abs(k),.14-.011*k*k,.084,.079,.086,'ball',.27)
- for(let s of sides){
-  eyes.push(part(fairy,ink,s*.089,.294,.211,.032,.039,.021))
-  part(fairy,'#e78c77',s*.114,.227,.183,.051,.022,.019)
-  part(fairy,'#ffdbb6',s*.188,.053,0,.048,.172,.057,'ball',-.89*s)
-  for(let k=0;k<2;k++){
-   let w=group(fairy,s*.091,.067,-.094)
-   part(w,k?'#a3f1ff':'#d3fff1',s*.212,k?-.092:.196,0,.142,k?.254:.38,.048,'ball',s*(k?1.07:-.819))
-   part(w,'#fffcea',s*.286,k?-.135:.302,.034,.071,.107,.018,'ball',-.723*s)
-   wings.push({w,k,s})
-  }
- }
- for(let k=0;k<7;k++)stars.push(part(fairy,k%2?cream:gold,0,0,0,.04,.04,.04,'rock'))
- return t=>{
-  for(let {w,k,s} of wings)w.rotation.y=s*(.25+.563*Math.sin(t*19.48+.56*k))
-  for(let eye of eyes)eye.scale.y=t%3.78<.12?.006:.039
-  stars.forEach((m,i)=>{
-   let u=(t*.97+i/7)%1
-   m.position.set(.147*Math.sin(t*3+i),-.225-u*.54,.081+1.34*u)
-   m.scale.setScalar(.056*(1-u))
-  })
  }
 }
 /// <summary>Build a flower standard with leaf brackets on a plinth.</summary>

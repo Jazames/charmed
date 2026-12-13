@@ -1,9 +1,10 @@
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
-import {guide,ornament,station} from './finery.mjs'
+import {ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
-import {sites,valley,shop} from './world.mjs'
+import {sites,valley} from './world.mjs'
+import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
 import {animals,foods,favorite,colors} from './rules.mjs'
@@ -37,14 +38,15 @@ function resize(){
 }
 resize();window.onresize=resize
 const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
-const fairy=group(scene)
-const beatWings=guide(fairy)
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
 })
-let market=document.createElement('div');market.className='bubble';market.innerHTML=illustrated('🛍️');bubbleRoot.append(market)
+const markets=shops.map(vendor=>{
+ const b=document.createElement('div');b.className='bubble';b.innerHTML=illustrated(vendor.icon)
+ bubbleRoot.append(b);return {vendor,b}
+})
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
@@ -190,13 +192,7 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
  environment(camera,t,dusk,s.lightMode);mills(t)
  camera.updateMatrixWorld()
- fairy.visible=!menu&&s.assist&&!target
- let point=trail.children.find(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)>3&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<7)
- if(!point||target||Math.hypot(point.position.x-p.x,point.position.z-p.z)<3.5)fairy.visible=false
- else{
-  fairy.position.lerp(v.set(point.position.x+1,point.position.y+1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
-  fairy.rotation.y=p.yaw;fairy.scale.setScalar(.61);beatWings(t)
- }
+ trail.visible=!menu&&s.assist!==false&&!target
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
  hero.root.rotation.order='YXZ'
@@ -218,7 +214,10 @@ export function draw(s,p,menu,target,progress,dt,onCue){
   }
  }
  bubbleRoot.hidden=!!menu
- market.hidden=true;if(!menu&&Math.hypot(shop.x-p.x,shop.z-p.z)<58)label(market,shop.x,3,shop.z)
+ for(const {vendor,b} of markets){
+  b.hidden=true
+  if(!menu&&!target&&Math.hypot(vendor.x-p.x,vendor.z-p.z)<32)label(b,vendor.x,3.66,vendor.z-2.2)
+ }
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
   if(dist>(s.lightMode?22:28)||title||(s.guest?.id===a.id&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
