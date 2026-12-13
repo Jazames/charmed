@@ -1,11 +1,20 @@
 import * as T from './vendor/three.module.js'
 import {animate,behavior} from './behavior.mjs'
-import {creature} from './creatures.mjs'
+import {creature,enamel,irisSurface} from './creatures.mjs'
 
 const cream='#fff1d4',ink='#211b2a',nose='#3e2631',peach='#f39784',amber='#ffb643',snow='#fffdfa'
 const sides=[-1,1]
-const round=new T.SphereGeometry(1,14,10),detail=new T.SphereGeometry(1,9,6),tip=new T.CylinderGeometry(.018,1,2,10)
+const round=new T.SphereGeometry(1,22,16),detail=new T.SphereGeometry(1,11,8),tip=new T.CylinderGeometry(.018,1,2,10)
 const coat=new T.MeshStandardMaterial({roughness:.76})
+// Bake the warm tips and cool undersides into vertex light. No fur textures or extra passes.
+coat.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+  #include <color_vertex>
+  float side=smoothstep(-.88,.85,normal.y);
+  float fringe=pow(abs(normal.x),3.)*max(0.,normal.z);
+  vColor.rgb*=mix(vec3(.67,.59,.68),vec3(1.14,1.10,1.06),side)+.19*fringe;
+ `)
+}
 const gloss=new T.MeshStandardMaterial({roughness:.21})
 /// <summary>Place an independently movable joint in the local skeleton.</summary>
 function joint(parent,x=0,y=0,z=0){
@@ -107,11 +116,19 @@ export function pet(parent,a,rare=false){
   let eye=joint(head,s*(frog||crab?.318:.233),frog||crab?.302:.058,frog||crab?.44:is(13,15,34,12,27,20,37)?.47:.446)
   eye.rotation.y=s*.354;eyes.push(eye)
   let iris=is(35,23,38,39)?'#408497':is(2,13,14,17)?'#d9912e':'#69402e'
-  shape(eye,ink,0,0,0,.109,.135,.059)
-  shape(eye,iris,0,-.009,.018,.101,.116,.052)
-  shape(eye,'#140e1d',0,.012,.037,.079,.094,.048,0,0,round,gloss)
-  shape(eye,snow,-.031,.056,.079,.026,.029,.013)
-  shape(eye,cream,.039,-.039,.07,.012)
+  shape(eye,'#ffffff',0,0,.012,.12,.138,.079,0,0,irisSurface(iris),enamel)
+  shape(eye,snow,-.031,.055,.085,.026,.029,.013)
+  shape(eye,cream,.039,-.039,.083,.012)
+  if(!flat&&!is(34,15,13,20))shape(head,hooves?dark:light,.212*s,.226,.411,.077,.018,.019,-.22*s)
+  if(!flat&&!bird&&!hooves){
+   for(let j=0;j<3;j++){
+    shape(head,dark,s*(.117+.035*j),-.148-(j%2)*.045,.59-.008*j,.009)
+    shape(head,nose,s*(.017+j*.031),-.199+.009*Math.abs(j-1),.596-.003*j,.022,.008,.006,s*(j-1)*.38)
+   }
+   if(small||bunny||cat||bear||id===37)for(let j=0;j<3;j++){
+    shape(head,j===2?light:c,s*(.429+.018*j),-.094-.067*j,.222,.073,.16,.096,-s*(1.13-.25*j),-.25,tip)
+   }
+  }
   if(!flat&&!bird&&!hooves)shape(head,light,.364*s,-.109,.36,.09,.038,.047,s*.19)
   if(!flat&&!bird&&!seal){
    const pointed=cat||is(14,17,23,36,39,32,13)
@@ -122,6 +139,7 @@ export function pet(parent,a,rare=false){
    let ew=id===17?.285:hooves?.134:.163,eh=bunny?.46:id===17?.394:pointed?.25:.169
    let y=bunny?.342:pointed?.157:.08
    shape(ear,is(34,15,5)?ink:c,0,y,0,ew,eh,.143,0,0,pointed?tip:round)
+   if(small)for(let j=0;j<3;j++)shape(ear,j===1?light:c,s*(.015+j*.044),.208,.01,.041,.085-j*.014,.041,-s*.23,0,tip)
    shape(ear,hooves?dark:peach,0,y-.01,.093,ew*.57,eh*.72,.054,0,0,pointed?tip:detail)
    }
   }
@@ -132,7 +150,12 @@ export function pet(parent,a,rare=false){
    }else{
    let palette=id===12?['#ec4937','#ffbc29','#3ca574','#3683ce']:id===27?['#f4bf26','#44b9ae','#2467cd','#273f89']:id===1?['#798eae','#35496e','#9cadcf','#44567d']:[c,light,c,dark]
    shape(w,palette[0],s*.071,-.104,-.03,.157,.278,.421,0,-.26)
-   for(let j=0;j<4;j++)shape(w,palette[j],s*.145,-.041-j*.064,-.153-j*.086,.07,.098,.338,0,-.36)
+   for(let j=0;j<5;j++){
+    const tint=palette[Math.min(j,3)]
+    shape(w,tint,s*.145,-.041-j*.058,-.153-j*.081,.069,.091,.34,0,-.36)
+    shape(w,j%2?palette[0]:palette[1],s*.202,-.034-j*.055,.015-j*.079,.044,.059,.185,0,-.44)
+    shape(w,j%2?light:tint,s*.222,-.032-j*.04,.092-j*.055,.031,.047,.117,0,-.56)
+   }
    }
   }
   if(crab){
@@ -165,6 +188,7 @@ export function pet(parent,a,rare=false){
      shape(leg,legColor,0,-dy*.4,0,hooves?.119:.131,dy*.51,.148)
      if((small||bunny)&&!j)shape(leg,c,.045*s,-.159,-.074,.201,.247,.24)
      shape(leg,hooves?nose:bunny||cat||canine?cream:legColor,0,-dy+.094,.061,.139,.104,bunny?.292:.179)
+     if(!flat&&!hooves)for(let k=-1;k<=1;k++)shape(leg,small||bunny?cream:light,k*.069,-dy+.071,(bunny?.299:.205)-.02*Math.abs(k),.046,.047,.059)
      if(flat&&!shell)for(let k=-1;k<=1;k++)shape(leg,light,k*.076,-dy+.044,.214,.044,.039,.099)
     }
    }
@@ -187,6 +211,12 @@ export function pet(parent,a,rare=false){
   if(parrot||id===26)shape(head,ink,0,-.151,bill?.718:.626,.088,.103,.085,0,.46,tip)
   for(let j=-2;j<=2;j++)shape(tail,id===12?'#2565a5':dark,j*.07,.014,-.245,.063,.077,parrot?.542:.324,0,.25).rotation.y=-j*.1
   if(id===1)for(let i=0;i<3;i++)shape(body,['#416578','#388988','#625395'][i],0,.857+i*.048,.228,.36,.128,.293)
+  if(id===1||id===2)for(let j=-5;j<=5;j++){
+   const a=j*.25
+   const plumage=id===1?['#429891','#3c7182','#65518c']:['#423957','#33476d','#433c6a']
+   shape(chest,plumage[(j+6)%3],.317*Math.sin(a),.193+.089*(1-Math.cos(a)),.238+.291*Math.cos(a),.061,.136,.075,-a*.36,-.4)
+  }
+  if(parrot)for(let j=-2;j<=2;j++)shape(head,j%2?amber:c,j*.079,.45,.024,.063,.134,.212,-j*.21,.72)
   if(id===13)for(let s of sides)shape(head,c,.36*s,.397,0,.138,.228,.131,-s*.5,0,tip)
   if(duck)shape(body,snow,0,.858,.181,.359,.063,.274)
  }
@@ -197,6 +227,13 @@ export function pet(parent,a,rare=false){
    let x=.475*Math.sin(u*1.78),y=-.265+1.447*u,z=-.451*Math.sin(u*3.01)
    shape(tail,c,x,y,z,size,size*1.21,size)
    shape(tail,light,x+size*.627,y,z-.092,size*.404,size*.87,size*.807)
+  }
+  for(let j=0;j<12;j++){
+   const u=j/12,fluff=.124+.211*Math.sin(u*3.01)
+   const x=.475*Math.sin(u*1.78),y=-.265+1.447*u,z=-.451*Math.sin(u*3.01)
+   shape(tail,j%3===2?light:c,x+fluff*.87,y+.08,z-.089,.074,.178,.112,-.53,0,tip)
+   shape(tail,j%3===1?dark:c,x+.121,y+.06,z-fluff*.83,.112,.168,.082,-.42,-.45,tip)
+   shape(prop,'#9e5827',.156*Math.cos(j*.524),.076,.061+.154*Math.sin(j*.524),.028,.033,.028)
   }
   if(id===3)for(let i=-1;i<=1;i++)shape(head,dark,i*.114,.392,.292,.04,.094,.068)
   shape(prop,'#bd7135',0,-.019,.064,.147,.174,.141)
@@ -221,6 +258,11 @@ export function pet(parent,a,rare=false){
   if(id===5)for(let j=-2;j<=2;j++)shape(head,dark,j*.139,-.372,.169,.126,.248,.129,-j*.128,Math.PI,tip)
   for(let s of sides)shape(head,cream,s*.48,.416,.054,.108,.278,.096,-s*.84,0,tip)
   if(id===5){
+   for(let j=-3;j<=3;j++){
+    const x=j*.113
+    shape(head,j%2?dark:c,x,.401-j*j*.011,.276,.122,.157,.122,j*.11)
+    shape(head,c,x,.324-j*j*.011,.334,.087,.143,.079,Math.PI+.37,0,tip)
+   }
    shape(chest,dark,0,.26,.228,.629,.578,.578)
    for(let j=0;j<12;j++)shape(head,dark,.474*Math.cos(j*.524),.405*Math.sin(j*.524),.152,.132,.158,.14)
   }else for(let s of sides)for(let j=0;j<3;j++)shape(chest,ink,s*.417,(j-1)*.13,.166-j*.233,.08,.139,.183)
@@ -236,6 +278,14 @@ export function pet(parent,a,rare=false){
   for(let j=0;j<4;j++)shape(chest,cream,s*.413,.188+.094*Math.sin(j),-.44+j*.198,.043,.048,.059)
  }
  if(pony){
+  const mane=id===39?['#ff96bb','#b985e7','#71c5fe']:['#71372a','#492839','#94412a']
+  for(let i=0;i<6;i++){
+   const x=i*.077-.17
+   shape(head,mane[i%3],x,.415,.22,.076,.204,.137,-.68,-.56)
+   shape(neck,mane[(i+1)%3],-.263,.768-i*.106,-.012,.119,.189,.125,.26,-.45)
+  }
+  shape(head,cream,0,.139,.488,.061,.153,.041,0,-.168)
+  for(let s of sides)shape(head,c,.313*s,.392,-.02,.124,.255,.098,-s*.33,0,tip)
   if(id===39)shape(head,amber,0,.626,.194,.107,.381,.103,0,.19,tip)
   for(let i=0;i<8;i++)shape(neck,id===39?['#f89ad6','#86bfe7','#b28cec'][i%3]:'#633428',-.107,.84-i*.111,-.094,.164,.165,.14)
  }
@@ -251,17 +301,39 @@ export function pet(parent,a,rare=false){
   r.throat=shape(head,cream,0,-.246,.194,.353,.177,.264)
   shape(head,ink,0,-.112,.49,.159,.018,.019)
  }
+ if(shell||id===18||crab){
+  const face=crab?chest:head,z=crab?.578:.498
+  shape(face,crab?light:cream,0,-.172,z-.102,.348,.16,.167)
+  for(let s of sides){
+   shape(face,peach,.32*s,-.111,z-.091,.087,.038,.045,s*.25)
+   if(!crab)shape(head,dark,.051*s,-.073,.531,.012,.019,.016)
+   if(id===18)for(let j=0;j<4;j++)shape(head,amber,s*(.082+j*.097),.405-.039*j,.268-.006*j,.044,.032,.05)
+  }
+  for(let j=-5;j<=5;j++){
+   const k=j/5
+   shape(face,'#622d2e',.213*k,-.165+.037*k*k,z+.066-.032*k*k,.026,.012,.011,k*.26)
+  }
+ }
  if(shell){
   shape(chest,'#32664c',0,.14,-.057,.611,.488,.632)
   shape(chest,'#c6b96a',0,.022,-.057,.621,.118,.658)
   for(let j=0;j<7;j++)shape(chest,j%2?'#7d9c46':'#567a3c',Math.cos(j)*.382,.424,Math.sin(j)*.372-.04,.196,.127,.202)
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6
+   shape(chest,j%2?'#a8bd5c':'#dbb861',Math.cos(a)*.531,.108,.543*Math.sin(a)-.055,.085,.09,.085)
+  }
   shape(chest,'#88a656',0,.562,-.053,.222,.096,.216)
  }
  if(reptile){
   if(id===18)r.tongue=shape(jaw,peach,0,.034,.241,.035,.021,.275)
   else{
+   for(let s of sides){
+    shape(head,c,s*.127,.037,.818,.076,.064,.071)
+    shape(head,dark,s*.129,.075,.851,.034,.021,.029)
+    for(let j=0;j<3;j++)shape(head,cream,s*(.134+j*.049),-.193,.851-j*.068,.042,.066,.046,0,Math.PI,tip)
+   }
    shape(head,c,0,-.079,.484,.309,.139,.48)
-   shape(jaw,light,0,.011,.183,.288,.074,.353)
+   shape(jaw,cream,0,-.035,.183,.288,.074,.353)
    for(let j=0;j<7;j++)shape(chest,dark,0,.311,j*.184-.724,.102,.107,.092,0,-.415,tip)
   }
  }

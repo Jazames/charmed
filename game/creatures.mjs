@@ -5,9 +5,9 @@ const ivory='#fff3da',peach='#f79b83',ink='#261d30',white='#fffaff',amber='#ffac
 const tip=new T.CylinderGeometry(.015,1,2,14)
 const sides=[-1,1]
 const irises=new Map()
-const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.26})
+export const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.26})
 /// <summary>Bake the pupil, translucent iris and dark outer rim into one continuous eye surface.</summary>
-function irisSurface(tone){
+export function irisSurface(tone){
  if(irises.has(tone))return irises.get(tone)
  const geo=new T.SphereGeometry(1,36,30),pos=geo.attributes.position
  const colors=[],iris=new T.Color(tone),edge=new T.Color('#200f24'),pupil=new T.Color('#150f20')
@@ -80,6 +80,11 @@ export function creature(parent,a,rare,skeleton,joint){
    eye(s,.332,.247,.274,.14,tree?'#ee6e23':'#95652e')
    shape(head,tree?'#f7cd55':'#ffaf77',s*.387,-.028,.327,.103,.045,.031,s*.22)
    shape(head,dark,s*.077,.057,.44,.019,.025,.015)
+   for(let k=0;k<3;k++){
+    const x=.129+.114*k
+    shape(head,tree?amber:light,s*x,.314-.064*k,.108+.057*k,.032,.021,.04)
+    shape(head,ivory,s*(.333+.046*k),-.018-.017*(k%2),.369-.008*k,.012)
+   }
    let knee=joint(body,s*.391,.276,-.193);knees.push(knee)
    shape(knee,c,0,.014,-.052,.212,.255,.345,s*.37,.38)
    shape(knee,dark,s*.073,-.106,.034,.144,.11,.302)
