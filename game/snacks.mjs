@@ -1,7 +1,43 @@
-import {part,group,tube,box} from './art.mjs'
+import {part,group,tube,box,rod} from './art.mjs'
 
 const cream='#fff6da',jam='#b51850',toast='#dc853d',honey='#ffbd2e',teal='#279b98'
 const berry='#534180',mint='#5ba933',pink='#ff91a6',red='#e42f41'
+
+/// <summary>Raise the kitchen sample on a gilded cake stand with a scalloped porcelain rim.</summary>
+export function displayDish(parent,id){
+ const {plate,food}=serve(parent,id)
+ plate.position.y=.49
+ plate.scale.setScalar(6.38)
+ part(parent,teal,0,.051,0,.873,.085,.873)
+ tube(parent,'#f2bd64',0,.13,0,.587,.045,.587)
+ part(parent,teal,0,.263,0,.398,.25,.398)
+ tube(parent,cream,0,.349,0,.96,.077,.96)
+ for(let i=0;i<24;i++){
+  const a=Math.PI*i/12
+  part(parent,cream,1.205*Math.sin(a),.419,1.205*Math.cos(a),.164,.085,.164)
+  part(parent,'#f2bd64',1.191*Math.sin(a),.631,1.191*Math.cos(a),.026)
+ }
+ if(id===11){
+  for(let i=0;i<9;i++)for(let sign of [-1,1]){
+   let last
+   for(let j=0;j<=3;j++){
+    const a=i*Math.PI*2/9+sign*j*.33,r=.062+j*.0187
+    const point=[Math.sin(a)*r,.03+j*.069,Math.cos(a)*r]
+    if(last)rod(plate,'#ffbd6a',.004,last,point)
+    last=point
+   }
+  }
+ }
+ if(id===7||id===20){
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4
+   part(food,id===7?'#ffcb64':'#fff096',.034*Math.sin(a),.259+.034*Math.cos(a),.11,.009,.023,.005,'ball',-a)
+  }
+  for(let i=0;i<5;i++)part(plate,cream,.015+i*.012,.334+i*.028,0,.015,.006,.015,'tube',-.4)
+  part(plate,mint,-.06,.315,.019,.045,.016,.022,'ball',-.54)
+ }
+ return plate
+}
 
 /// <summary>Build just the selected recipe at hand scale, using the shared toy meshes.</summary>
 export function serve(parent,id){
@@ -10,9 +46,11 @@ export function serve(parent,id){
  tube(plate,cream,0,.012,0,.195,.009,.195)
  /// <summary>Top a dessert with a pair of berries and a mint leaf.</summary>
  function garnish(y){
-  part(food,red,-.023,y,.013,.038,.044,.038)
+  part(food,'#cb183e',-.023,y,.013,.038,.044,.038)
   part(food,berry,.044,y-.007,.009,.034)
   part(food,mint,-.053,y+.042,.018,.051,.013,.025,'ball',-.46)
+  part(food,'#83be39',-.001,y+.042,-.012,.029,.009,.018,'ball',.6)
+  part(food,cream,-.037,y+.016,.045,.008,.011,.005)
  }
  /// <summary>Set the rim of a small porcelain bowl around its filling.</summary>
  function bowl(color){
@@ -23,15 +61,17 @@ export function serve(parent,id){
  switch(id){
   case 0: // PB and J
   case 2: // Berry bread
-   food.rotation.y=.37
+   food.rotation.y=.38
    for(let i=0;i<2;i++){
-    const y=.035+i*.104
-    box(food,toast,0,y,0,.136,.035,.121)
-    box(food,'#ffe5a7',0,y+.006,0,.138,.025,.123)
+    const y=.035+i*.105
+    part(food,toast,0,y,-.018,.178,.034,.147,'slice')
+    part(food,'#ffe5ac',0,y+.005,-.017,.176,.023,.149,'slice')
+    part(food,'#ffdf96',0,y+.032,-.018,.165,.005,.134,'slice')
    }
-   box(food,id===0?'#bc6028':berry,0,.079,0,.139,.012,.125)
-   box(food,jam,0,.097,0,.143,.012,.129)
-   for(let j=-1;j<=1;j++)part(food,jam,.067*j,.097,.122,.026,.017+(j+1)*.006,.017)
+   part(food,id===0?'#bc6028':berry,0,.079,-.016,.178,.012,.147,'slice')
+   part(food,jam,0,.097,-.014,.182,.012,.149,'slice')
+   for(let j=-1;j<=1;j++)part(food,jam,.083*j,.094,.077,.024,.019+(j+1)*.006,.009)
+   for(let i=0;i<11;i++)part(food,i%2?cream:'#eeb761',.079*Math.sin(i*4),.177,.016+.036*Math.cos(i*1.7),.011,.004,.006,'ball',i*.28)
    if(id===2)garnish(.201)
    break
   case 1:
@@ -46,13 +86,19 @@ export function serve(parent,id){
   case 3:
   case 16:
    bowl(id===3?'#ff8a19':'#c78744')
-   for(let i=0;i<5;i++)part(food,i%2?mint:cream,Math.sin(i*5)*.091,.16,Math.cos(i*5)*.081,.038,.018,.023)
+   for(let s of [-1,1])part(plate,teal,.155*s,.112,0,.049,.041,.264,'ring')
+   for(let i=0;i<6;i++){
+    const a=2.4*i
+    part(food,i%2?mint:cream,Math.sin(a)*.091,.16,Math.cos(a)*.081,.034,.011,.016).rotation.y=a
+   }
+   for(let i=0;i<15;i++)part(food,cream,.003*i*Math.sin(i*.54),.16,.003*i*Math.cos(i*.54),.014,.005,.012)
    tube(plate,'#98512e',0,.234,-.082,.012,.119,.012).rotation.z=-.64
    break
   case 4:
   case 5:
   case 17:
    tube(food,id===4?pink:toast,0,.066,0,.129,.066,.129)
+   if(id===4)for(let j=0;j<18;j++)part(food,'#ffabc0',.129*Math.sin(j*.349),.066,.129*Math.cos(j*.349),.014,.065,.014,'tube')
    if(id===5){
     part(food,toast,0,.131,0,.151,.063,.151)
     for(let j=-1;j<=1;j++)part(food,'#f9c471',j*.049,.175,0,.014,.014,.079)
@@ -98,6 +144,10 @@ export function serve(parent,id){
   case 12:
    part(plate,id===11?toast:teal,0,.144,0,.123,.119,.123,'skirt').rotation.x=Math.PI
    part(food,id===11?'#ff578b':'#97ddee',0,.251,0,.14,.116,.14)
+   for(let j=0;j<16;j++){
+    const y=.016*(j%5),r=.139*Math.sqrt(1-(y/.116)**2)
+    part(food,[cream,honey,mint,pink][j%4],r*Math.sin(j*2.4),.251+y,r*Math.cos(j*2.4),.006,.013,.006,'tube',Math.sin(j)*1.12)
+   }
    tube(plate,cream,0,.252,0,.131,.014,.131)
    garnish(.364)
    break

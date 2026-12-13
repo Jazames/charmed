@@ -2,6 +2,17 @@ import {skirt,tailor,hasSkirt} from './fashion.mjs'
 import * as T from './vendor/three.module.js'
 import {colors} from './rules.mjs'
 const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
+/// <summary>Round the crust on a diagonal half sandwich. The same profile forms each thin filling.</summary>
+function sandwichSlice(){
+ const triangle=new T.Shape()
+ triangle.moveTo(-.88,-.63);triangle.lineTo(.88,-.63)
+ triangle.quadraticCurveTo(1.04,-.63,.93,-.49)
+ triangle.lineTo(.084,.84);triangle.quadraticCurveTo(0,.94,-.084,.84)
+ triangle.lineTo(-.93,-.49);triangle.quadraticCurveTo(-1.04,-.63,-.88,-.63)
+ const slice=new T.ExtrudeGeometry(triangle,{depth:1.8,bevelSegments:2,bevelThickness:.1,bevelSize:.034,curveSegments:5})
+ return slice.translate(0,0,-.9).rotateX(-Math.PI/2)
+}
+geo.slice=sandwichSlice()
 const mats=new Map()
 export const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
 /// <summary>Use shared meshes and materials across all toys.</summary>
@@ -20,6 +31,33 @@ export const tube=(...args)=>part(...args,'tube')
 const white='#fff9ec',ink='#291d39',pink='#ff8c95',gold='#ffbf35'
 export {pet} from './wildlife.mjs'
 const shared=new Set(Object.values(geo))
+const finishes=new Map()
+/// <summary>Draw rigid, solid-color decorations together while preserving their local transforms and finishes.</summary>
+export function batchParts(parent){
+ parent.updateWorldMatrix(true,true)
+ const inverse=parent.matrixWorld.clone().invert(),groups=new Map()
+ parent.traverse(m=>{
+  if(!m.isMesh||m.isInstancedMesh||!shared.has(m.geometry))return
+  const finish=m.material.roughness+':'+m.material.metalness,key=m.geometry.id+':'+finish
+  if(!finishes.has(finish)){
+   const material=m.material.clone()
+   material.color.set(0xffffff);finishes.set(finish,material)
+  }
+  if(!groups.has(key))groups.set(key,{material:finishes.get(finish),list:[]})
+  groups.get(key).list.push(m)
+ })
+ const local=new T.Matrix4()
+ for(const {material,list} of groups.values()){
+  if(list.length<2)continue
+  const batch=new T.InstancedMesh(list[0].geometry,material,list.length)
+  list.forEach((m,i)=>{
+   batch.setMatrixAt(i,local.multiplyMatrices(inverse,m.matrixWorld))
+   batch.setColorAt(i,m.material.color)
+   m.removeFromParent()
+  })
+  parent.add(batch)
+ }
+}
 /// <summary>Release per-outfit GPU buffers while keeping the shared meshes and palette.</summary>
 export function release(g){
  g.traverse(m=>{
@@ -39,7 +77,7 @@ function span(m,a,b){
  return m
 }
 /// <summary>Place a round frame tube.</summary>
-function rod(g,c,r,a,b){return span(tube(g,c,0,0,0,r,1,r),new T.Vector3(...a),new T.Vector3(...b))}
+export function rod(g,c,r,a,b){return span(tube(g,c,0,0,0,r,1,r),new T.Vector3(...a),new T.Vector3(...b))}
 
 let embroidery
 /// <summary>Weave a star medallion and double gold piping into the cape.</summary>

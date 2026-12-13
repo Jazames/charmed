@@ -2,10 +2,10 @@ import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {guide,ornament,station} from './finery.mjs'
-import {part,group,pet,rider,box,tube,release} from './art.mjs'
+import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {icon,illustrated} from './pictures.mjs'
-import {serve} from './snacks.mjs'
+import {serve,displayDish} from './snacks.mjs'
 import {animals,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
@@ -77,13 +77,15 @@ export function rebuild(s,p){
   let m=pet(yard,animals[q.id],q.rare)
   m.position.set((i%2?1:-1)*(4+i%4*1.4),0,181+Math.floor(i/4)*2.2);m.rotation.y=Math.PI;m.scale.setScalar(.78)
  })
+ const garden=group(yard)
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
-  ornament(yard,x,191.5-Math.max(0,Math.abs(x)-8)*.45,colors[i],i)
+  ornament(garden,x,191.5-Math.max(0,Math.abs(x)-8)*.45,colors[i],i)
  })
+ batchParts(garden)
 }
-/// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
-export function preview(s,q=null,arrival=false){
+/// <summary>Frame a recipe or outfit, or play a pet's walk to its work station.</summary>
+export function preview(s,q=null,arrival=false,recipe=null){
  release(model);spinStart=-10;showRider=showPet=null;start=performance.now()/1000
  pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
@@ -91,7 +93,12 @@ export function preview(s,q=null,arrival=false){
  tube(model,'#ffce77',0,-.044,0,1.39,.025,1.11)
  tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
- if(q){
+ if(recipe!=null){
+  const plate=displayDish(model,recipe)
+  batchParts(model)
+  shadow(plate,.185)
+ }
+ else if(q){
   showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(Math.min(arrival?1.09:1.48,3.31/showPet.userData.height))
   if(arrival){
    let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
@@ -262,9 +269,11 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  }
  renderer.clear();renderer.render(scene,camera)
  if(menu){
-  model.position.set(-1.58*camera.aspect,-1.93,0)
+  const cooking=menu==='kitchen'
+  model.position.set(-1.58*camera.aspect,cooking?-1.51:-1.93,0)
   let u=Math.min(1,(t-spinStart)/3.2)
-  model.rotation.y=Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
+  model.rotation.x=cooking?.32:0
+  model.rotation.y=cooking?.33+.39*Math.sin(t*.63):Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
   portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
   if(showPet){
    let walk=pose?Math.min(1,(t-start)/2):1

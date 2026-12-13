@@ -10,7 +10,7 @@ canvas,#hud,#bubbles,#menu{position:absolute;inset:0;width:100%;height:100%}
 #hud,#bubbles,#menu{pointer-events:none}
 button,.pill,.bubble,#notice{background:#fffaf0;color:#493450;border:none;border-radius:24px;box-shadow:0 4px 0 #49345030,0 7px 18px #49345020;padding:.6em .95em;font:inherit}
 button{cursor:pointer;pointer-events:auto;transition:transform .14s;min-height:3.2em;line-height:1.15}
-button:hover,button:focus-visible,.focus{transform:translateY(-3px);outline:4px solid #ffc335;box-shadow:0 6px #d88924}
+button:hover:where(:not(.kitchen button)),button:focus-visible,.focus{transform:translateY(-3px);outline:4px solid #ffc335;box-shadow:0 6px #d88924}
 button.main{color:white;background:#b6346b;box-shadow:0 5px #842957}
 button.lock{background:#ece5ee;color:#6a5874}
 button b{display:block;font-size:1.65em}
@@ -52,7 +52,7 @@ body{font-family:'Segoe UI',sans-serif;font-size:clamp(14px,1.34vw,21px);font-we
 #panel{background:linear-gradient(145deg,#fff9ebfa,#ffeecff2);border:2px solid #fffceb;outline:2px solid #d39e5c;box-shadow:inset 0 0 0 5px #ffefcb,inset 0 0 0 6px #dba65f90,0 12px 34px #24132c38;border-radius:27px;padding:1.7em}
 h2{font: bold 1.88em Georgia;color:#652847}
 .grid button{border:1px solid #e8cb98;border-radius:18px;background:#fffdf5;box-shadow:0 3px 0 #ccab8261,0 3px 8px #42233a10}
-.grid .focus,.grid button:hover{background:#fff0c3;outline:3px solid #d8993a}
+.grid .focus,.grid button:hover:where(:not(.kitchen button)){background:#fff0c3;outline:3px solid #d8993a}
 .grid button.main{background:#923050;color:#fff9de}
 #brand{font:italic bold 6.8vw Georgia;transform:rotate(-4deg);text-shadow:0 .045em #923651,0 .075em #632f53,0 .09em .16em #66243e6b}
 #brand span{font-size:1.04vw;letter-spacing:.26em;margin-top:.8em}

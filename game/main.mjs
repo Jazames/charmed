@@ -60,6 +60,7 @@ function select(i,read=true){
  if(!nodes.length)return
  nodes[focus]?.classList.remove('focus');focus=(i+nodes.length)%nodes.length
  nodes[focus].classList.add('focus');nodes[focus].scrollIntoView({block:'nearest'})
+ if(buttons[focus].recipe!=null)preview(s,null,false,buttons[focus].recipe)
  if(read)speak(buttons[focus].voice)
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
@@ -67,8 +68,13 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,outfit=s){
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>')
- document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
- preview(outfit,q,id==='arrival');select(idx,false);speak(desc+' '+buttons[idx].voice)
+ $('panel').classList.toggle('kitchen',id==='kitchen')
+ document.querySelectorAll('.grid button').forEach((b,i)=>{
+  b.onclick=()=>choose(i)
+  if(id==='kitchen')b.onpointermove=()=>{if(i!==focus)select(i,false)}
+ })
+ if(list[idx].recipe==null)preview(outfit,q,id==='arrival')
+ select(idx,false);speak(desc+' '+buttons[idx].voice)
 }
 /// <summary>Activate one menu card.</summary>
 function choose(i){if(menu==='book')effect('page');else sound(660);buttons[i]?.fn()}
@@ -253,10 +259,12 @@ function unavailable(list){
 function kitchen(n=0,idx=0){
  let list=foods.slice(n,n+6).map((f,j)=>{
   let i=n+j,req=needs('food',i)
-  return card(icon(f)+' ×'+s.bag[i],word(f)+'<small>'+ingredients(req)+'</small>',()=>{
+  const item=card(icon(f)+' ×'+s.bag[i],word(f)+'<small>'+ingredients(req)+'</small>',()=>{
    if(!R.make(s,'food',i))return unavailable(req)
    save();kitchen(n,j);effect('kitchen');toast(icon(f)+' +1',word(f)+' packed!')
   },ready(s,req)?'':'lock',word(f)+' '+req.map(k=>word(goods[k])).join(' '))
+  item.recipe=i
+  return item
  })
  if(n)list.push(card('◀','Previous',()=>kitchen(n-6)))
  if(n+6<foods.length)list.push(card('▶','Next',()=>kitchen(n+6)))
