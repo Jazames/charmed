@@ -1,6 +1,6 @@
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots} from './view.mjs'
-import {home,shop,route,clear} from './world.mjs'
+import {home,shop,route,advance} from './world.mjs'
 const {animals,foods,colors,styles,goods,shades,icon,word,needs,favorite,known,ready}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
@@ -54,7 +54,7 @@ function select(i,read=true){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0){
- menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
+ $('notice').hidden=true;menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  $('menu').innerHTML=(['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
  '<section id="panel"><h2>'+title+'</h2><p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>'
  document.querySelectorAll('.grid button').forEach((b,i)=>{b.onclick=()=>choose(i)})
@@ -68,14 +68,14 @@ function go(){
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
  save();slot=-1;p=initial();s=R.fresh();rebuild(s,p)
- let list=['🌷','🌻','🪻'].map((pic,i)=>{
+ let list=['🌷','🌻','🌸'].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
   let d=data?JSON.parse(data):null
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
    if(d){s=d;p=d.position||initial();if(s.guest&&!s.guest.name)naming();else go()}
    else{create()}
-  },'', ['Tulip','Sunflower','Lavender'][i]+(d?' Continue':' Start'))
+  },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
  list.push(card('📂','Import a backup',()=>$('importer').click(),'wide'))
  show('slots','Choose your flower','Pick a flower for your adventure.',list)
@@ -120,12 +120,12 @@ function book(n=0){
 }
 /// <summary>Stop, dismount, whistle and present the automatic matching snack.</summary>
 function nearest(){
- return entries.filter(e=>distance(p,e.a)<7.8).sort((a,b)=>distance(p,a.a)-distance(p,b.a))[0]
+ return entries.filter(e=>distance(p,e.a)<7.8).sort((a,b)=>(b.a.id===s.goal)-(a.a.id===s.goal)||distance(p,a.a)-distance(p,b.a))[0]
 }
 function context(){
  if(distance(p,home)<6)return ['🏰 Castle',castle]
  if(s.guest)return ['🏰 Home',ride]
- if(distance(p,shop)<4.8)return ['🛍️ Shop',market]
+ if(distance(p,shop)<4.8&&(!nearest()||s.goal===-2))return ['🛍️ Shop',market]
  if(target)return progress<1?['🎵 …',()=>{}]:[icon(foods[target.a.food])+' Offer',feed]
  if(nearest())return p.bike?['👟 Hop off',mount]:['🎵 Whistle',whistle]
  return ['🧚 Guide',ride]
@@ -133,12 +133,12 @@ function context(){
 function act(){if(!menu)context()[1]()}
 function mount(){
  auto=false;target=null;progress=0;p.bike=!p.bike;rebuild(s,p);sound(784,988)
- if(!p.bike&&nearest())speak('Press A to whistle.')
+ if(!p.bike&&nearest()){let a=nearest().a;p.yaw=Math.atan2(p.x-a.x,p.z-a.z)+.77;speak('Press A to whistle.')}
 }
 function whistle(){
  target=nearest();if(!target)return
  auto=false;progress=0;p.face=Math.atan2(target.a.x-p.x,target.a.z-p.z)
- p.yaw=p.face-Math.PI
+ p.yaw=p.face-Math.PI+1.15;target.time=0
  if(s.sound){note(880,.4,0,.07,true);note(1020,.32,.36,.05,true)}
 }
 function feed(){
@@ -170,9 +170,9 @@ function castle(){
   return
  }
  let count=new Set(s.pets.map(q=>q.id)).size
- show('castle',count===40?'👑 Friendship champion!':'🏰 Home sweet home','Choose a room or ride out.',[
+ show('castle',count===40?'👑 Friendship champion!':'🏰 Home sweet home','Choose a room or take your bike.',[
  card('🚲','Ride out',()=>{p=initial();go();hint()},'main'),card('🍳','Kitchen',()=>kitchen()),card('🧵','Sewing',()=>sewing()),
- card('👗','Closet',()=>closet()),card('🪙 '+s.coins,'Sell',()=>sell()),card('🌷','Decorate',()=>decor()),
+ card('👗','Closet',()=>closet()),card('💰 '+s.coins,'Sell',()=>sell()),card('🌷','Decorate',()=>decor()),
  card('📖','Book',()=>book()),card('🐾 '+s.pets.length,'Friends',()=>friends()),card('🌱','Garden',()=>{s.bag[0]++;save();toast('🥪 +1','A fresh sandwich!')})],go)
 }
 function friends(n=0){
@@ -227,7 +227,7 @@ function closet(n=0){
  show('closet','👗 Closet','Choose clothes to wear.',[...list,closeCard(castle)],castle)
 }
 function decor(){
- show('decor','🌷 Royal garden · 🪙 '+s.coins,'Decorate the castle with colorful sculptures.',[...shades.map((c,i)=>card(dot(i),s.decor.includes(i)?'✅':'🪙 4',()=>{
+ show('decor','🌷 Royal garden · 💰 '+s.coins,'Decorate the castle with colorful sculptures.',[...shades.map((c,i)=>card(dot(i),s.decor.includes(i)?'✅':'💰 4',()=>{
   if(s.coins<4||s.decor.includes(i))return
   s.decor.push(i);s.coins-=4;save();rebuild(s,p);decor()
  },'',c)),closeCard(castle)],castle)
@@ -238,16 +238,16 @@ function trade(buy,n=0){
  items.push(...foods.map((f,i)=>({f,i,bag:s.bag})).filter(o=>o.i&&known(s,needs('food',o.i))))
  let list=items.slice(n,n+6).map(({f,i,bag})=>{
   let cost=bag===s.stock?2:4
-  return card(icon(f)+' ×'+bag[i],word(f)+'<small>🪙 '+(buy?cost:cost/2)+'</small>',()=>{
-   if(buy?s.coins<cost:!bag[i])return toast('🪙','You need more to trade.')
+  return card(icon(f)+' ×'+bag[i],word(f)+'<small>💰 '+(buy?cost:cost/2)+'</small>',()=>{
+   if(buy?s.coins<cost:!bag[i])return toast('💰','You need more to trade.')
    s.coins+=buy?-cost:cost/2;bag[i]+=buy?1:-1;save();sound(988,1318);trade(buy,n)
   },'',word(f))
  })
  if(n)list.push(card('◀','Previous',()=>trade(buy,n-6)))
  if(n+6<items.length)list.push(card('▶','Next',()=>trade(buy,n+6)))
  let exit=buy?go:castle
- if(buy)list.push(card('🥪','Sandwich · 🪙 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market()}}))
- show('trade',(buy?'🛍️ Shop':'🪙 Sell')+' · 🪙 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
+ if(buy)list.push(card('🥪','Sandwich · 💰 1',()=>{if(s.coins){s.coins--;s.bag[0]++;save();market()}}))
+ show('trade',(buy?'🛍️ Shop':'💰 Sell')+' · 💰 '+s.coins,items.length?'Choose an item to '+(buy?'buy':'sell')+'.':'Bring friends home to discover supplies.',[...list,closeCard(exit)],exit)
 }
 function sell(){trade(false)}
 function market(){trade(true)}
@@ -341,10 +341,10 @@ function move(dt){
    auto=false
    if(goal()===home){castle();return}
    if(goal()===shop){market();return}
-   speak('Press A to hop off.')
+   p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;speak('Press A to hop off.')
   }else{
    dx=path[0].x-p.x;dz=path[0].z-p.z
-   if(!turn)p.yaw=approachAngle(p.yaw,Math.atan2(-dx,-dz),Math.min(1,dt*4))
+   if(!turn)p.yaw=approachAngle(p.yaw,Math.atan2(-dx,-dz)+.49,Math.min(1,dt*4))
   }
  }
  let len=Math.hypot(dx,dz)
@@ -354,10 +354,7 @@ function move(dt){
   if(s.assist&&!auto&&nearest()&&!s.guest)speed*=.62
   let step=speed*dt
   p.face=approachAngle(p.face,Math.atan2(dx,dz),Math.min(1,dt*14))
-  let oldX=p.x,oldZ=p.z
-  if(clear(p.x+dx/len*step,p.z))p.x+=dx/len*step
-  if(clear(p.x,p.z+dz/len*step))p.z+=dz/len*step
-  if(auto&&oldX===p.x&&oldZ===p.z)navigate()
+  if(!advance(p,dx/len*step,dz/len*step)&&auto)navigate()
   p.steps+=step*2.3
  }
  if(target&&progress<1){
@@ -371,7 +368,7 @@ function hud(t){
  if(t<hudAt)return
  hudAt=t+95
  let a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
- $('stats').innerHTML='💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　🪙 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0])
+ $('stats').innerHTML='💕 '+new Set(s.pets.map(q=>q.id)).size+'/40　💰 '+s.coins+'　'+dot(s.color)+' '+(s.guest?'♥ '+s.guest.name:icon(foods[a.food||0])+' ×'+s.bag[a.food||0])
  $('action').textContent='A　'+context()[0];$('mount').textContent='B '+(p.bike?'👟':'🚲')
  $('compass').innerHTML=(auto?'⏸️':'🧚')+' <span id="arrow" style="transform:rotate('+angle+'rad)">↑</span> '+(a===home?'🏰':a===shop?'🛍️':icon(a.label))+' '+d+' m'
 }

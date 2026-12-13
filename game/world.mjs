@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js'
-import {part,box,tube,group,pet} from './art.mjs'
+import {part,box,tube} from './art.mjs'
 import {animals} from './rules.mjs'
 export const home={x:0,z:46},shop={x:14,z:17}
 export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x,z}))]
@@ -7,6 +7,13 @@ const blocks=[],bridges=[-72,-32,5,34,72]
 /// <summary>Keep travelers on land and out of solid scenery.</summary>
 export function clear(x,z){
  return Math.abs(x)<96&&Math.abs(z)<96&&(Math.abs(x-34)>4.6||bridges.some(b=>Math.abs(z-b)<3))&&!blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
+}
+/// <summary>Slide along a shoreline or building when one axis is blocked.</summary>
+export function advance(p,dx,dz){
+ let oldX=p.x,oldZ=p.z
+ if(clear(p.x+dx,p.z))p.x+=dx
+ if(clear(p.x,p.z+dz))p.z+=dz
+ return oldX!==p.x||oldZ!==p.z
 }
 /// <summary>Find a walkable route in two-meter cells for the fairy compass.</summary>
 export function route(from,to){
@@ -32,11 +39,20 @@ export function batch(scene,source){
  let map=new Map()
  source.traverse(m=>{
   if(!m.isMesh)return
-  if(!map.has(m.geometry))map.set(m.geometry,[])
-  map.get(m.geometry).push(m)
+  let k=m.geometry.id+':'+Math.floor(m.position.x/36)+':'+Math.floor(m.position.z/36)
+  if(!map.has(k))map.set(k,[])
+  map.get(k).push(m)
  })
  let mat=new T.MeshLambertMaterial()
- for(let [geo,list] of map){
+ // Cut away only the scenery between the lens and the player.
+ mat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+   #include <clipping_planes_fragment>
+   if(vViewPosition.z < 8.0 && length(vViewPosition.xy) < 1.7 && vViewPosition.y < 1.25) discard;
+  `)
+ }
+ for(let list of map.values()){
+  let geo=list[0].geometry
   let mesh=new T.InstancedMesh(geo,mat,list.length)
   list.forEach((m,i)=>{mesh.setMatrixAt(i,m.matrixWorld);mesh.setColorAt(i,m.material.color)})
   scene.add(mesh)
@@ -88,6 +104,7 @@ export function valley(scene){
  blocks.push([0,62,10],[-9,60,8],[9,60,8])
  const house=(x,z,c,market=false)=>{
   blocks.push([x,z,5.2])
+  patch('#c2aa79',x+.5,z+.5,5.8,4.82,.047)
   box(g,cream,x,2.55,z,4,2.55,3.5)
   part(g,c,x,6.25,z,6.3,2.1,5.7,'skirt').rotation.y=Math.PI/4
   box(g,'#d48667',x+2,7,z+.6,.54,1,.52)
@@ -105,8 +122,9 @@ export function valley(scene){
  house(16,10,'#ee5276',true);house(-16,18,'#499eae');house(-11,-4,'#ec8353');house(11,-6,'#9670cf');house(20,27,'#4aaa92');house(-21,30,'#ec684f')
  for(let i=0;i<360;i++){
   let x=rand()*196-98,z=rand()*196-98
-  if(Math.abs(x)<6||Math.abs(x-34)<8||Math.abs(x+47)<5||Math.abs(x-54)<5||bridges.some(b=>Math.abs(b-z)<4)||!clear(x,z)||sites.some(a=>Math.hypot(a.x-x,a.z-z)<5)||Math.hypot(x-14,z-17)<6)continue
+  if(Math.hypot(x,z-47)<14||Math.abs(x)<6||Math.abs(x-34)<8||Math.abs(x+47)<5||Math.abs(x-54)<5||bridges.some(b=>Math.abs(b-z)<4)||!clear(x,z)||sites.some(a=>Math.hypot(a.x-x,a.z-z)<5)||Math.hypot(x-14,z-17)<6)continue
   let r=1.4+rand()*1.7,snow=z<-56&&Math.abs(x)<33,desert=x>40&&z>-35&&z<34
+  patch(z<-56&&Math.abs(x)<33?'#e1ddc9':desert?'#d4ae61':'#75b75f',x+.43,z+.27,r*.94,r*.72,.045)
   if(desert){blob('#69ba63',x,1,z,.56,r,.56);blob('#69ba63',x+.53,1,z,.48,.52,.39);continue}
   tube(g,wood,x,1.65,z,.37,1.7,.37)
   if(snow||z<-21&&x<-25){
@@ -117,7 +135,7 @@ export function valley(scene){
    blob(c,x-r*.48,4.4,z,r*.79,r*.81,r*.72)
   }
  }
- for(let i=0;i<1100;i++){
+ for(let i=0;i<920;i++){
   let x=rand()*190-95,z=rand()*190-95
   if(Math.abs(x-34)<5||Math.abs(x)<3||bridges.some(b=>Math.abs(b-z)<3))continue
   blob('#65b948',x,.12,z,.22,.31,.15)

@@ -4,7 +4,7 @@ import {sites,valley,shop} from './world.mjs'
 import {animals,icon,foods,favorite,colors} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
-const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.12,200),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
+const scene=new T.Scene(),studio=new T.Scene(),camera=new T.PerspectiveCamera(52,1,.12,100),portrait=new T.OrthographicCamera(-3,3,3,-3,.1,40)
 const sky=new T.Color('#86defa'),night=new T.Color('#898bdc')
 scene.background=sky.clone();scene.fog=new T.Fog(scene.background,27,91)
 /// <summary>Use soft hemisphere fill and a single warm directional key.</summary>
@@ -15,7 +15,7 @@ function light(g){
 }
 const sun=light(scene);light(studio)
 valley(scene)
-let quality=.87,elapsed=0,frames=0
+let quality=1,elapsed=0,frames=0
 /// <summary>Bound raster cost independently of laptop display scaling.</summary>
 function resize(){
  let aspect=innerWidth/innerHeight
@@ -25,6 +25,14 @@ function resize(){
 }
 resize();window.onresize=resize
 const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
+const fairy=group(scene)
+part(fairy,'#ffcd63',0,0,0,.19,.24,.19)
+part(fairy,'#ffddba',0,.27,0,.21)
+part(fairy,'#ffd53d',0,.38,-.04,.23,.16,.21)
+for(let side of [-1,1]){
+ part(fairy,'#e2fff9',side*.24,.1,-.12,.16,.29,.07,'ball',-side*.67)
+ part(fairy,'#352648',side*.08,.26,.197,.023,.034,.026)
+}
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
@@ -89,7 +97,7 @@ export function draw(s,p,menu,target,progress,dt){
  let t=performance.now()/1000
  elapsed+=dt;frames++
  if(elapsed>3){
-  if(frames/elapsed<27&&quality>.57){quality-=.12;resize()}
+  if(frames/elapsed<27&&quality>.67){quality-=.12;resize()}
   elapsed=frames=0
  }
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
@@ -102,7 +110,14 @@ export function draw(s,p,menu,target,progress,dt){
   camera.lookAt(p.x,1.14,p.z)
  }
  camera.updateMatrixWorld()
- hero.root.visible=!title
+ fairy.visible=!menu&&s.assist&&!target
+ let point=trail.children.find(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)>3&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<7)
+ if(!point)fairy.visible=false
+ else{
+  fairy.position.lerp(v.set(point.position.x+1,1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
+  fairy.rotation.y=p.yaw
+ }
+ hero.root.visible=!menu
  hero.root.position.set(p.x,.11,p.z);hero.root.rotation.y=p.face
  hero.feet.forEach((f,i)=>{f.rotation.x=(p.bike?-.34:0)+Math.sin(p.steps+i*Math.PI)*.59*(p.moving?1:0)})
  hero.wheels.forEach(w=>w.rotation.z=p.steps)
@@ -123,7 +138,7 @@ export function draw(s,p,menu,target,progress,dt){
   let k=r*Math.max(0,1-1.75/Math.max(.1,dist))
   m.position.set(a.x+(p.x-a.x)*k,.09+Math.abs(Math.sin(t*(a.id===5?6:12)))*.19*(r>0&&r<1?1:0),a.z+(p.z-a.z)*k)
   m.userData.head.rotation.z=Math.sin(t*1.9+e.i)*.105
-  if(!menu&&dist<23){
+  if(!menu&&dist<23&&(!target||target===e)){
    label(b,m.position.x,scale*2.5+.35,m.position.z)
    let html=Math.floor(t/2)%2?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
