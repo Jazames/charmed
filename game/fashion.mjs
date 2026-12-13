@@ -215,13 +215,23 @@ export function tailor(body,head,g,c,f,bike,{part,tube,box,rod}){
   for(let j=0;j<3;j++)flower(head,.254-j*.045,.113+j*.073,.172,.042,j%2?cream:c)
   if(f===24||f===27)for(let j=0;j<7;j++)part(head,gold,0,.299-.032*j,.146+.023*j,.016)
  }else{
-  let crownY=.293
-  tube(head,gold,0,crownY,-.016,.21,.025,.205)
-  for(let i=0;i<10;i++){
-   let a=i*tau/10,x=.18*Math.sin(a),z=.18*Math.cos(a),h=i%2?.073:.102
-   part(head,gold,x,crownY+h*.75,z-.016,.059,h,.05,'cone')
-   part(head,cream,x,crownY+h*1.69,z-.016,.021)
-   part(head,i%2?'#1f96bd':'#db2877',1.13*x,crownY+.013,z*1.13-.016,.027,.038,.026)
+  const crownY=.315
+  tube(head,gold,0,crownY,-.027,.233,.021,.226)
+  for(let y of [-.021,.023])part(head,'#ffda7f',0,crownY+y,-.027,.23,.224,.102,'ring').rotation.x=Math.PI/2
+  for(let i=0;i<12;i++){
+   const a=i*tau/12,x=Math.sin(a),z=Math.cos(a),h=i%2?.096:.147
+   const peak=[.229*x,crownY+h,.225*z-.027]
+   for(let side of [-1,1]){
+    const t=a+side*Math.PI/12
+    const foot=[.232*Math.sin(t),crownY+.019,.223*Math.cos(t)-.027]
+    const bend=[.243*Math.sin(a+side*.073),crownY+h*.55,.236*Math.cos(a+side*.073)-.027]
+    rod(head,gold,.013,foot,bend);rod(head,gold,.011,bend,peak)
+    part(head,cream,...foot,.014)
+   }
+   part(head,cream,...peak,i%2?.015:.022)
+   part(head,gold,.228*x,crownY+.032,.224*z-.027,.037,.058,.037)
+   part(head,i%2?'#24a9bd':'#dc2870',.249*x,crownY+.031,.244*z-.027,.026,.041,.026,'rock')
+   part(head,cream,.267*x-.005,crownY+.049,.262*z-.027,.008)
   }
  }
 }

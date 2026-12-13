@@ -193,6 +193,96 @@ function bicycle(root){
  part(root,'#cb183e',0,.863,-1.008,.054,.046,.03)
  return {front,wheels}
 }
+/// <summary>Comb tapered, shaded locks around the head and join them into a single surface for rendering.</summary>
+function coiffure(head,hair,cut,c){
+ const comb=group(head),positions=[],tones=[],indices=[],steps=22,sides=9
+ const base=new T.Color(hair),shine=base.clone().lerp(new T.Color('#ffcd94'),.12)
+ part(comb,hair,0,.076,-.057,.297,.312,.272,'portrait')
+ /// <summary>Follow a hand-shaped guide with a narrowing elliptical curl and a ribbon of reflected light.</summary>
+ function lock(guide,radius,tint=0){
+  const curve=new T.CatmullRomCurve3(guide.map(point=>new T.Vector3(...point)))
+  const frames=curve.computeFrenetFrames(steps,false)
+  const center=new T.Vector3(),point=new T.Vector3(),tone=new T.Color()
+  const offset=positions.length/3
+  for(let i=0;i<=steps;i++){
+   const u=i/steps,k=Math.sin(Math.PI*u),width=radius*(.035+.965*Math.pow(Math.max(k,0),.52))*(1.18-.33*u)
+   curve.getPointAt(u,center)
+   for(let j=0;j<sides;j++){
+    const a=j*tau/sides
+    point.copy(center).addScaledVector(frames.normals[i],width*Math.cos(a)).addScaledVector(frames.binormals[i],width*.81*Math.sin(a))
+    positions.push(point.x,point.y,point.z)
+    const ribbon=.5+.5*Math.sin(3*a+u*3)
+    const gloss=Math.exp(-((point.y-.206)**2)*88)
+    tone.copy(base).lerp(shine,tint+.18*ribbon+.35*gloss*ribbon).multiplyScalar(.72+.35*k)
+    tones.push(tone.r,tone.g,tone.b)
+    if(i){
+     const p=offset+i*sides+j,q=offset+i*sides+(j+1)%sides
+     indices.push(p-sides,q-sides,p,q-sides,q,p)
+    }
+   }
+  }
+ }
+ // Side part, swept fringe and the two wisps in front of the ears.
+ for(let s of [-1,1]){
+  for(let j=0;j<4;j++)lock([
+   [-.075,.324,.074-j*.028],[-.064+s*.108,.256+j*.023,.171-j*.033],
+   [s*(.16+j*.025),.167+j*.035,.165-j*.026],[s*(.266+j*.001),.097+j*.015,.083-j*.055],
+   [s*.238,.018,-.155]
+  ],.066,j===2?.11:0)
+  lock([[.21*s,.18,.086],[.267*s,.046,.091],[.268*s,-.078,.068],[.246*s,-.118,.115]],.038)
+ }
+ for(let j=-5;j<=5;j++){
+  const a=j*.297,x=Math.sin(a),z=Math.cos(a),length=cut===3?.526:cut===1?.26:.206
+  lock([[x*.068,.341,-.093*z],[x*.196,.261,-.212*z-.043],[x*.242,.109,-.256*z-.033],
+   [x*.257-.025,-.069,-.24*z-.053],[x*.235+.04,-length*.76,-.171*z-.125],
+   [x*.218-.028,-length+.052*Math.abs(x),-.176*z-.09]],.079+.01*Math.cos(j*3),.06*(j%2))
+ }
+ for(let s of [-1,1]){
+  if(cut===0||cut===3)for(let j=0;j<3;j++){
+   const x=s*(.19+j*.053),y=cut===0?-.328:-.48
+   lock([[x,.143,-.118],[x+.059*s,.022,-.154],[x+.017*s,y*.41,-.24],[x+.065*s,y*.73,-.18],[x,y,-.116],[x-.035*s,y+.012,-.169]],.076,j===0?.19:0)
+  }
+  if(cut===2)for(let j=0;j<7;j++){
+   const a=tau*j/7
+   lock([[s*.211,.128,-.139],[s*(.262+.062*Math.cos(a)),.176+.076*Math.sin(a),-.187],
+    [s*(.268+.063*Math.cos(a+.77)),.202+.069*Math.sin(a+.77),-.25],[s*.246,.202,-.307]],.058)
+  }
+ }
+ const strands=new T.BufferGeometry()
+ strands.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ strands.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+ strands.setIndex(indices);strands.computeVertexNormals()
+ head.add(new T.Mesh(strands,new T.MeshStandardMaterial({vertexColors:true,roughness:.46})))
+ const ribbon=new T.Color(c).lerp(new T.Color(white),.21)
+ const bow=group(comb,0,cut===2?.032:-.045,-.333)
+ for(let s of [-1,1]){
+  part(bow,c,s*.077,.02,0,.09,.065,.032,'ball',s*.42)
+  part(bow,ribbon,s*.081,.015,-.013,.066,.041,.024,'ball',s*.42)
+  part(bow,c,s*.049,-.068,.003,.036,.091,.02,'ball',s*.44)
+  for(let j=1;j<=5;j++){
+   const a=j*.223
+   part(comb,white,s*.306*Math.sin(a),-.035+.105*a,-.044-.287*Math.cos(a),.012)
+  }
+ }
+ part(bow,gold,0,0,-.031,.039,.042,.022)
+ part(bow,'#29adbf',0,0,-.048,.026,.029,.016)
+ batchParts(comb)
+}
+/// <summary>Soften the chin and paint blush into the cheeks instead of placing dots over the skin.</summary>
+function complexion(head,skin){
+ const face=new T.SphereGeometry(1,56,42),p=face.attributes.position,tones=[]
+ const base=new T.Color(skin),rose=new T.Color('#f15369'),tone=new T.Color()
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const blush=Math.exp(-(((Math.abs(x)-.584)/.243)**2+((y+.308)/.151)**2))
+  tone.copy(base).lerp(rose,z>0?.38*blush:0)
+  tones.push(tone.r,tone.g,tone.b)
+  p.setX(i,x*(1-.16*Math.min(0,y)**2))
+ }
+ face.setAttribute('color',new T.Float32BufferAttribute(tones,3));face.computeVertexNormals()
+ const model=new T.Mesh(face,new T.MeshStandardMaterial({vertexColors:true,roughness:.76}))
+ model.scale.set(.272,.305,.255);head.add(model)
+}
 /// <summary>Create a jointed rider in a fitted outfit and crown.</summary>
 export function rider(parent,s,bike){
  let root=group(parent),g=group(root),c=colors[s.color],f=s.style
@@ -210,20 +300,9 @@ export function rider(parent,s,bike){
  tube(body,gold,0,.005,0,.163,.025,.132)
  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
  const gather=dress?skirt(g,c,f,bike):null
- part(head,skin,0,0,0,.272,.305,.255,'portrait')
- part(head,hair,0,.065,-.047,.299,.323,.27)
- let gleam=new T.Color(hair).lerp(new T.Color('#ffbc68'),.09)
- for(let j=-5;j<=5;j++){
-  let a=j*.29
-  part(head,j%3?hair:gleam,.22*Math.sin(a),.206-.09*Math.abs(a),.193*Math.cos(a),.082,.133,.073,'ball',-.39+a*.52)
-  let depth=s.cut===3?.29:.12
-  part(head,j%4?hair:gleam,.23*Math.sin(a),.05-depth*.32,-.213*Math.cos(a),.082,.242+depth*.38,.088,'ball',-.13*a)
- }
+ complexion(head,skin)
+ coiffure(head,hair,s.cut,c)
  for(let sign of [-1,1]){
-  if(s.cut===0||s.cut===2)for(let j=0;j<6;j++){
-   let a=j*tau/6
-   part(head,j%2?hair:gleam,sign*(.225+.065*Math.cos(a)),(s.cut===0?-.162:.204)+.055*Math.sin(a),-.136,.088,s.cut===0?.184:.092,.106)
-  }
   part(head,skin,.255*sign,-.045,0,.048,.062,.042)
   part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
   let socket=group(head,.11*sign,-.018,.222);socket.rotation.y=.36*sign
@@ -234,7 +313,12 @@ export function rider(parent,s,bike){
   part(eye,white,-.014,.032,.043,.014)
   part(socket,hair,0,.098,-.016,.062,.011,.012,'ball',-sign*.16)
   part(eye,ink,sign*.051,.046,.013,.032,.008,.011,'ball',sign*.36)
-  part(socket,'#eb907c',sign*.041,-.081,-.012,.054,.02,.014)
+  part(eye,white,.017,-.016,.044,.006)
+  part(eye,ink,sign*.059,.033,.011,.019,.005,.006,'ball',sign*.08)
+  for(let k=0;k<3;k++){
+   const x=.127+k*.022,y=-.09+(k%2)*.012,z=.255*Math.sqrt(1-(x/.27)**2-(y/.305)**2)
+   part(head,new T.Color(skin).multiplyScalar(.58),sign*x,y,z,.004)
+  }
   let arm=group(body,sign*.196,.419,0);arms.push(arm)
   let elbow=[sign*.106,-.245,0],hand=[sign*.126,-.443,.105]
   part(arm,c,0,-.04,0,.098,.118,.105)
@@ -256,6 +340,7 @@ export function rider(parent,s,bike){
    tube(arm,gold,sign*.05,-.142,.012,.08,.014,.077)
   }
   if(f===19||f===2)part(arm,c,sign*.051,-.124,.013,.083,.165,.085,'ball',sign*.36)
+  batchParts(arm)
   let thigh=tube(root,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
   let calf=tube(root,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
   if(!dress){
@@ -277,8 +362,10 @@ export function rider(parent,s,bike){
   legs.push({sign,thigh,calf,shoe,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
  }
  part(head,skin,0,-.079,.241,.025,.023,.025)
- for(let j=-3;j<=3;j++)part(head,'#ad4b50',j*.015,-.14+j*j*.002,.223,.011,.009,.009)
- tailor(body,head,g,c,f,bike,{part,tube,box,rod})
+ const jewelry=group(body),headdress=group(head)
+ for(let j=-5;j<=5;j++)part(headdress,'#9b3346',j*.012,-.143+j*j*.00086,.225,.009,.007,.008)
+ tailor(jewelry,headdress,g,c,f,bike,{part,tube,box,rod})
+ batchParts(jewelry);batchParts(headdress)
  let bikeParts=bike?bicycle(frame):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
