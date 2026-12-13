@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
+import {frontage,lamps,pennants} from './finery.mjs'
 import {road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
 export const home={x:0,z:184},shop={x:56,z:68}
@@ -118,7 +119,9 @@ export function valley(scene){
  const g=new T.Group(),ivory='#ffefde',gold='#f2bd64',ink='#253654',wood='#674132',trim='#ddc3a2'
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}
+ const flags=pennants(scene)
  for(let z of bridges){
+  lamps(g,river,z)
   for(let i=-20;i<=20;i++)box(g,i%3?'#b58359':'#a77850',river+i*.52,.05,z,.254,.09,3.5).userData.tile=3
   for(let s of [-1,1]){
    box(g,wood,river,.84,z+s*3.5,10,.072,.07)
@@ -149,7 +152,7 @@ export function valley(scene){
   let top=h+3.24*r
   part(g,gold,x,top,z,.17*r)
   tube(g,gold,x,top+.73,z,.042,.86,.042)
-  for(let i=0;i<7;i++)box(g,'#c22b60',x+.11+i*.22,top+1.24-.1*Math.sin(i),z+.11*Math.cos(i),.12,.39-i*.04,.065)
+  flags.add(x,top+1.24,z)
  }
  function palace(z){
   for(let [x,d,h,r] of [[0,8,21,2.9],[-6,6,16,2.16],[6,6,16,2.16],[-10,0,11,2.35],[10,0,11,2.35],[-4,0,12,1.24],[4,0,12,1.24]])tower(x,z+d,h,r)
@@ -176,6 +179,7 @@ export function valley(scene){
  blocks.push([0,201,10],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
  function house(x,z,c,market=false){
   blocks.push([x,z,5.6])
+  frontage(g,x,z,c,market)
   stone(x,2.51,z,3.65,2.51,3.34)
   for(let y of [.34,2.91,4.98])box(g,wood,x,y,z,3.76,.11,3.48)
   for(let s of [-1,1]){
@@ -235,5 +239,5 @@ export function valley(scene){
   blocks.push([x,z,3.45])
  }
  batch(scene,g)
- return t=>{for(let rotor of sails)rotor.rotation.z=t*.31}
+ return t=>{flags.tick(t);for(let rotor of sails)rotor.rotation.z=t*.31}
 }

@@ -1,6 +1,7 @@
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
+import {guide,ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release} from './art.mjs'
 import {sites,valley,shop} from './world.mjs'
 import {icon,illustrated} from './pictures.mjs'
@@ -36,13 +37,7 @@ function resize(){
 resize();window.onresize=resize
 const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
 const fairy=group(scene)
-part(fairy,'#ffcd63',0,0,0,.19,.24,.19)
-part(fairy,'#ffddba',0,.27,0,.21)
-part(fairy,'#ffd53d',0,.38,-.04,.23,.16,.21)
-for(let side of [-1,1]){
- part(fairy,'#e2fff9',side*.24,.1,-.12,.16,.29,.07,'ball',-side*.67)
- part(fairy,'#352648',side*.08,.26,.197,.023,.034,.026)
-}
+const beatWings=guide(fairy)
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
@@ -79,9 +74,7 @@ export function rebuild(s,p){
  })
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
-  tube(yard,'#fff2bb',x,.82,187, .42,.84,.42)
-  part(yard,colors[i],x,2.24,187,.86,.86,.86,['ball','rock','cone'][i%3])
-  part(yard,'#ffcf45',x,3.15,187,.19)
+  ornament(yard,x,187,colors[i],i)
  })
 }
 /// <summary>Frame the current outfit or play the new pet's walk to its work station.</summary>
@@ -97,6 +90,7 @@ export function preview(s,q=null,arrival=false){
   showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(Math.min(arrival?1.09:1.48,3.31/showPet.userData.height))
   if(arrival){
    let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
+   station(model,q.id)
    box(model,'#fff1d8',0,.91,-.64,1.02,.91,.52)
    for(let side of [-1,1]){
     box(model,'#834d38',.94*side,.93,-.11,.061,.93,.07)
@@ -162,7 +156,7 @@ export function draw(s,p,menu,target,progress,dt,onCue){
  if(!point||target||Math.hypot(point.position.x-p.x,point.position.z-p.z)<3.5)fairy.visible=false
  else{
   fairy.position.lerp(v.set(point.position.x+1,point.position.y+1.52+.28*Math.sin(t*3),point.position.z),Math.min(1,dt*5))
-  fairy.rotation.y=p.yaw;fairy.scale.setScalar(.54)
+  fairy.rotation.y=p.yaw;fairy.scale.setScalar(.61);beatWings(t)
  }
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=p.face
@@ -216,6 +210,10 @@ export function draw(s,p,menu,target,progress,dt,onCue){
   m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
    let cue=m.userData.pose(t+e.i*2.734,e.attention,stride)
+   if(!called||progress<.01)e.replied=false
+   if(called&&!e.replied&&progress>=.045){
+    e.replied=true;cue='hello'
+   }
    if(cue&&e.lastCue!==cue&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
    e.lastCue=cue;e.tick=t+(dist>13?.094:s.lightMode?.041:0)
   }
