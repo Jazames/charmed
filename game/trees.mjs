@@ -207,11 +207,18 @@ export function forest(scene,places,breeze){
   const tint=new T.Color().setRGB(.79+rnd()*.31,.81+rnd()*.26,.8+rnd()*.28)
   tiles.get(cell).push({...p,matrix:temp.matrix.clone(),tint})
  }
- let lastX=Infinity,lastZ=Infinity
+ // Cull before instancing. A single forest-wide bounding box would submit every
+ // trunk behind the rider to the GPU, especially expensive on integrated graphics.
+ const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere()
+ const lastRotation=new T.Quaternion()
+ let lastX=Infinity,lastZ=Infinity,lastLens=0
  return (camera,lite)=>{
   const {x,z}=camera.position,r=lite?83:110
-  if(range.value===r&&(x-lastX)**2+(z-lastZ)**2<2.25)return
-  lastX=x;lastZ=z;range.value=r
+  const lens=camera.projectionMatrix.elements[0]
+  if(range.value===r&&lastLens===lens&&(x-lastX)**2+(z-lastZ)**2<.64&&lastRotation.angleTo(camera.quaternion)<.042)return
+  lastX=x;lastZ=z;lastRotation.copy(camera.quaternion);lastLens=lens;range.value=r
+  camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   sets.forEach(mesh=>mesh.count=0)
   const outer=r+3
   for(let a=Math.floor((x-outer)/36);a<=Math.floor((x+outer)/36);a++){
@@ -221,6 +228,9 @@ export function forest(scene,places,breeze){
     for(const p of cell){
      const d=(x-p.x)**2+(z-p.z)**2
      if(d>outer*outer)continue
+     bounds.center.set(p.x,p.y+p.h*.52,p.z)
+     bounds.radius=p.h*.89+1.6+.055*Math.sqrt(d)
+     if(!frustum.intersectsSphere(bounds))continue
      const mesh=sets[p.type*2+Number(d<(lite?484:1024))]
      mesh.setMatrixAt(mesh.count,p.matrix);mesh.setColorAt(mesh.count++,p.tint)
     }
