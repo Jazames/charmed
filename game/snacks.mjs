@@ -1,3 +1,4 @@
+import {fillings} from './rules.mjs'
 import {part,group,tube,box,rod} from './art.mjs'
 
 const cream='#fff6da',jam='#b51850',toast='#dc853d',honey='#ffbd2e',teal='#279b98'
@@ -58,7 +59,7 @@ export function serve(parent,id){
   tube(plate,cream,0,.147,0,.165,.021,.165)
   tube(food,color,0,.149,0,.151,.012,.151)
  }
- switch(id){
+ switch(id>=21?0:id){
   case 0: // PB and J
   case 2: // Berry bread
    food.rotation.y=.38
@@ -68,9 +69,11 @@ export function serve(parent,id){
     part(food,'#ffe5ac',0,y+.005,-.017,.176,.023,.149,'slice')
     part(food,'#ffdf96',0,y+.032,-.018,.165,.005,.134,'slice')
    }
-   part(food,id===0?'#bc6028':berry,0,.079,-.016,.178,.012,.147,'slice')
-   part(food,jam,0,.097,-.014,.182,.012,.149,'slice')
-   for(let j=-1;j<=1;j++)part(food,jam,.083*j,.094,.077,.024,.019+(j+1)*.006,.009)
+   const layers=fillings[id-21]||[id===0?'#bc6028':berry,jam],thickness=.052/layers.length
+   layers.forEach((tint,i)=>{
+    part(food,tint,0,.062+(i+.5)*thickness,-.014,.182,.54*thickness,.15,'slice')
+    if(i===layers.length-1)for(let j=-1;j<=1;j++)part(food,tint,.083*j,.101,.077,.024,.014+(j+1)*.006,.009)
+   })
    for(let i=0;i<11;i++)part(food,i%2?cream:'#eeb761',.079*Math.sin(i*4),.177,.016+.036*Math.cos(i*1.7),.011,.004,.006,'ball',i*.28)
    if(id===2)garnish(.201)
    break

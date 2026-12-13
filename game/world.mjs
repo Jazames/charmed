@@ -5,7 +5,8 @@ import {road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
 import {park,houses,shops} from './town.mjs'
 export const home={x:0,z:184}
-export const sites=[...animals,...[[-49,3],[-32,-23],[48,69],[67,-72],[-72,73]].map(([x,z])=>({...animals[0],x:x*4,z:z*4}))]
+// Squirrels beyond the starting village share local tastes, while the book leads to the starter.
+export const sites=[...animals,...[[-49,3,1,1],[-32,-23,2,23],[48,69,6,12],[67,-72,7,13],[-72,73,9,27]].map(([x,z,shade,food])=>({...animals[0],shade,food,x:x*4,z:z*4}))]
 const blocks=[]
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
 const key=(x,z)=>(x+400)*801+z+400

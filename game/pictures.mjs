@@ -1,4 +1,4 @@
-import {animals,foods,goods,icon as fallback} from './rules.mjs'
+import {animals,foods,fillings,goods,icon as fallback} from './rules.mjs'
 
 /// <summary>Address equal tiles on one transparent illustration sheet.</summary>
 function tile(sheet,index){
@@ -6,7 +6,12 @@ function tile(sheet,index){
 }
 
 const illustrations=new Map()
-foods.forEach((label,i)=>illustrations.set(label,tile('pantry',i)))
+/// <summary>Illustrate the layers of the nine sandwich recipes in the same colors as their serving models.</summary>
+function sandwich(filling){
+ let layers=filling.map((c,i)=>'<path fill="'+c+'" d="M5 0H58V'+(22/filling.length+1)+'H5Z" transform="translate(0 '+(22+i*22/filling.length)+')"/>').join('')
+ return '<svg class="picture" aria-hidden="true" viewBox="0 0 64 64"><g transform="rotate(-9 32 32)"><rect x="3" y="16" width="58" height="38" rx="7" fill="#8a4722"/>'+layers+'<rect x="4" y="43" width="56" height="9" rx="4" fill="#ffc86c"/><path d="M5 24Q0 18 9 14L45 5Q52 4 56 11L60 22Q61 26 56 26H9Z" fill="#ffdda0" stroke="#bc6725" stroke-width="3"/><path d="M30 16l5 1m8-5 3 3" stroke="#de8a34" stroke-width="3"/></g></svg>'
+}
+foods.forEach((label,i)=>illustrations.set(label,i<21?tile('pantry',i):sandwich(fillings[i-21])))
 goods.forEach((label,i)=>illustrations.set(label,tile(i<20?'harvest':'treasures',i%20)))
 animals.forEach(a=>illustrations.set(a.label,'<img class="friend" alt="" src="./friends/'+a.id+'.webp">'))
 const symbols={'📖':tile('pantry',21),'💰':tile('pantry',22),'💕':tile('pantry',23),'🥪':tile('pantry',0)}
