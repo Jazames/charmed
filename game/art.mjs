@@ -285,7 +285,7 @@ function complexion(head,skin){
 }
 /// <summary>Create a jointed rider in a fitted outfit and crown.</summary>
 export function rider(parent,s,bike){
- let root=group(parent),g=group(root),c=colors[s.color],f=s.style
+ const root=group(parent),riderPivot=group(root),g=group(riderPivot),c=colors[s.color],f=s.style
  const frame=bike?group(root):null
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
  let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[]
@@ -343,8 +343,8 @@ export function rider(parent,s,bike){
   }
   if(f===19||f===2)part(arm,c,sign*.051,-.124,.013,.083,.165,.085,'ball',sign*.36)
   batchParts(arm)
-  let thigh=tube(root,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
-  let calf=tube(root,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
+  let thigh=tube(riderPivot,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
+  let calf=tube(riderPivot,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
   if(!dress){
    let trim=[1,7,18].includes(f)?'#cfab76':white
    let wide=f===2||f===19
@@ -357,7 +357,7 @@ export function rider(parent,s,bike){
    if(f===18)part(calf,denim,0,-.417,0,1.514,.606,1.44,'skirt')
    if(f===3)tube(thigh,white,0,-.76,0,1.055,.123,1.086)
   }
-  let shoe=group(root)
+  let shoe=group(riderPivot)
   part(shoe,c,0,0,.044,.078,.061,.139)
   part(shoe,gold,0,-.043,.045,.077,.021,.14)
   part(shoe,gold,0,.046,.117,.044,.022,.03)
@@ -371,27 +371,35 @@ export function rider(parent,s,bike){
  let bikeParts=bike?bicycle(frame):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
- function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1){
+ function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1,fall=null){
   const step=T.MathUtils.smoothstep(boarding,.09,.89)
   const settle=T.MathUtils.smoothstep(boarding,.37,1)
   const lift=Math.sin(Math.PI*step)
   const bob=.011*step*Math.cos((p.cadence||0)*2)
+  const tuck=fall?.tuck||0,crouch=fall?.crouch||0
+  // Rotate around the hips, keeping the bicycle, its basket and both shadows grounded.
+  const angle=fall?.angle||0
+  riderPivot.rotation.x=angle
+  riderPivot.position.set(0,(fall?.height||0)+1-Math.cos(angle),-Math.sin(angle))
   g.position.set(-sideStep*lift*.112,.16*settle+.119*lift+bob,-.16*step+.084*lift)
+  g.position.y-=crouch*.49
+  g.position.z-=crouch*.19
   body.rotation.set(.29*step+.206*lift,-sideStep*.19*lift,sideStep*.099*lift)
-  gather?.(T.MathUtils.smoothstep(boarding,.01,.59))
-  flutter?.(t,p,step)
+  body.rotation.x+=tuck*.67+crouch*.8
+  gather?.(Math.max(tuck,crouch,T.MathUtils.smoothstep(boarding,.01,.59)))
+  flutter?.(t,p,Math.max(step,tuck,crouch))
   let blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10)
   for(let eye of eyes)eye.scale.y=1-.937*blink
   let stride=!p.bike&&p.moving?Math.sin(p.steps):0
   head.rotation.y=(p.steer||0)*-.23+.078*Math.sin(t*1.17)*(1-attention)
-  head.rotation.x=-.26*step+.026*Math.sin(t*1.93)+attention*.301+.128*lift-.09*whistle
+  head.rotation.x=-.26*step+.026*Math.sin(t*1.93)+attention*.301+.128*lift-.09*whistle+tuck*.47-crouch*.24
   head.rotation.z=(p.lean||0)*-.44+.027*Math.sin(t*.98)
   body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)
   for(let j=0;j<2;j++){
    const side=j?1:-1,lead=side===sideStep,grip=T.MathUtils.smoothstep(boarding,lead?.02:.21,lead?.59:.75)
    const call=j?whistle:0
-   arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34,
-    -side*.49*attention-.72*call+.28*lift,side*lift*.14,'YXZ')
+   arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34-tuck*.98-crouch*.96,
+    -side*.49*attention-.72*call+.28*lift,side*(lift*.14+tuck*.39+crouch*.23),'YXZ')
   }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
@@ -412,6 +420,12 @@ export function rider(parent,s,bike){
     foot.y+=arc*(sign===sideStep?.51:.125)
     foot.z+=arc*(sign===sideStep?.19:-.071)
     shoe.rotation.x=.19*arc
+   }
+   if(fall){
+    foot.x+=sign*(.06*tuck+.099*crouch)
+    foot.y+=.57*tuck
+    foot.z+=.31*tuck+sign*.175*crouch
+    shoe.rotation.x+=tuck*.56
    }
    let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,.435**2-leg.lengthSq()*.25))
    let knee=hip.clone().lerp(foot,.5).addScaledVector(new T.Vector3(0,-leg.z,leg.y).normalize(),bend)

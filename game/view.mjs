@@ -4,7 +4,7 @@ import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
-import {sites,valley} from './world.mjs'
+import {sites,valley,flightPoint,openStretch} from './world.mjs'
 import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
@@ -29,6 +29,7 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
 scene.add(sun.target)
 const mills=valley(scene),environment=landscape(scene)
+export const brush=environment.brush
 // The world pauses in menus. Keep a soft still of it on the GPU and draw the
 // animated model at a higher resolution without redrawing the whole valley.
 const backdrop=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace})
@@ -158,10 +159,10 @@ function trailStars(){
  const stampPose=new T.Object3D()
  stampPose.rotation.x=-Math.PI*.5
  const points=[]
- /// <summary>Anchor the markers to alternating route cells as the head of the path advances.</summary>
+ /// <summary>Anchor the markers to every fourth curve sample as the path advances.</summary>
  function position(path){
   points.length=0
-  for(let i=path.length%2;i<Math.min(24,path.length);i+=2){
+  for(let i=path.length%4;i<Math.min(48,path.length);i+=4){
    const {x,z}=path[i]
    points.push({x,z,y:surface(x,z)+.087,index:path.length-i})
   }
@@ -218,11 +219,15 @@ function parkBike(p,transfer,seat,y){
  let {x,z,face}=spot,scale=1
  if(transfer?.rising&&transfer.time<.17){
   const from=transfer.parked,u=T.MathUtils.smoothstep(transfer.time,0,.17)
-  if(Math.hypot(from.x-x,from.z-z)<3){
+  const close=Math.hypot(from.x-x,from.z-z)<3
+  if(close&&openStretch(from,spot)){
    x+=(from.x-x)*(1-u);z+=(from.z-z)*(1-u);face=turnTo(from.face,face,u)
   }else{
    scale=.08+.92*u
-   x-=Math.sin(face)*2*(1-u);z-=Math.cos(face)*2*(1-u)
+   // Recall the bike beside the rider when a trunk separates them.
+   if(!close){
+    x-=Math.sin(face)*2*(1-u);z-=Math.cos(face)*2*(1-u)
+   }
   }
  }
  const dx=x-p.x,dz=z-p.z,c=Math.cos(viewFace),s=Math.sin(viewFace)
@@ -232,8 +237,23 @@ function parkBike(p,transfer,seat,y){
  frame.rotation.set(0,turnTo(0,face-viewFace,spare),-.116*spare,'YXZ')
  frame.scale.setScalar(scale)
 }
+/// <summary>Roll over the bars, open the legs for landing, then push up from a crouch.</summary>
+function tumblePose(fall){
+ const t=fall.time,smooth=T.MathUtils.smoothstep
+ const u=Math.max(0,Math.min(1,(t-.08)/1.08))
+ const air=4*u*(1-u),land=smooth(t,.96,1.22)
+ const tuck=smooth(t,.11,.46)*(1-smooth(t,.8,1.11))
+ const crouch=land*(1-smooth(t,1.51,2.17))
+ return {
+  ...flightPoint(fall,u),seat:1-smooth(t,.04,.37),tuck,crouch,
+  angle:reducedMotion.matches?0:Math.PI*2*smooth(t,.06,1.12),
+  height:air*(reducedMotion.matches?.46:1.45)+.094*Math.sin(Math.PI*smooth(t,1.22,1.44)),
+  pitch:.31*Math.sin(Math.PI*smooth(t,0,.51)),
+  pan:reducedMotion.matches?0:fall.sign*.76*Math.sin(Math.PI*smooth(t,0,2.2))
+ }
+}
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue,transfer){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -255,7 +275,9 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer){
    backdrop.setSize(Math.round(innerWidth*ratio),Math.round(innerHeight*ratio))
    renderer.setRenderTarget(backdrop)
   }
-  drawValley(s,p,menu,target,progress,dt,onCue,transfer,t)
+  const fall=tumble?tumblePose(tumble):null
+  if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
+  drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall)
   if(menu){
    renderer.setRenderTarget(null)
    studio.background=backdrop.texture
@@ -265,12 +287,12 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer){
  if(menu)drawPreview(menu,t)
 }
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
-function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
+function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
  let y=surface(p.x,p.z)
- const seat=transfer?.seat??Number(p.bike),mounted=T.MathUtils.smoothstep(seat,0,1)
+ const seat=fall?.seat??transfer?.seat??Number(p.bike),mounted=T.MathUtils.smoothstep(seat,0,1)
  const blend=framing?1-Math.exp(-dt*(target||transfer?5.7:10)):1
  viewYaw=turnTo(viewYaw,p.yaw,blend)
  viewPitch+=((target?0:p.pitch)-viewPitch)*blend
@@ -284,27 +306,32 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
   const spread=Math.hypot(focusX,focusZ)
   const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
-  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch)
+  const lift=fall?fall.height*.47-fall.crouch*.41:0
+  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch+lift)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup,p.z+focusZ+.33*mounted*Math.sin(dir))
+  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup+lift,p.z+focusZ+.33*mounted*Math.sin(dir))
  }
  camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
- environment(camera,t,dusk,s.lightMode);mills(t,camera)
+ environment.update(camera,t,dusk,s.lightMode);mills(t,camera)
  camera.updateMatrixWorld()
- trail.visible=!menu&&s.assist!==false&&!target
+ trail.visible=!menu&&s.assist!==false&&!target&&!fall
  if(trail.visible)markers.shimmer(t)
  hero.root.visible=!menu
  hero.root.position.set(p.x,y+.016,p.z);hero.root.rotation.y=viewFace
  hero.root.rotation.order='YXZ'
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
- hero.root.rotation.x=-mounted*Math.atan(slope/1.36)
+ hero.root.rotation.x=fall?0:-mounted*Math.atan(slope/1.36)
  hero.root.rotation.z=p.bike?p.lean||0:0
  const serving=target&&!menu&&!target.miss&&(!s.guest||target.gift)
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
  const whistle=target&&!target.escape&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
- parkBike(p,transfer,seat,y)
- hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side)
+ parkBike(p,transfer,fall?0:seat,y)
+ if(fall){
+  hero.frame.rotation.x=fall.pitch
+  hero.frame.position.y+=Math.sin(fall.pitch)*.68
+ }
+ hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side,fall)
  if(dish)dish.plate.visible=false
  if(passenger){
   passenger.userData.pose(t,.26,0,true)
@@ -316,7 +343,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t){
    data.pose(t+i*2.332);data.tick=t+(s.lightMode?.078:.042)
   }
  }
- bubbleRoot.hidden=!!menu
+ bubbleRoot.hidden=!!menu||!!fall
  for(const {vendor,b} of markets){
   b.hidden=true
   if(!menu&&!target&&Math.hypot(vendor.x-p.x,vendor.z-p.z)<32)label(b,vendor.x,3.66,vendor.z-2.2)

@@ -3,7 +3,7 @@ import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {forest} from './trees.mjs'
 import {streetShader,buildings,parkTrees,park} from './town.mjs'
-import {sites,clear} from './world.mjs'
+import {sites,clear,indexTrees} from './world.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
 // Low swells bend finer cross-ripples. Suppress distant highlights before they alias.
@@ -23,10 +23,83 @@ export function texture(url){
  map.anisotropy=4
  return map
 }
-/// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
-export function landscape(scene){
+/// <summary>Brush the strip swept by both wheels. Only upload changes for touched flower patches.</summary>
+export function brushFlowers(clusters,x,z,p,t){
+ const dx=p.x-x,dz=p.z-z,length=Math.hypot(dx,dz)
+ if(length<.0001)return false
+ const u=dx/length,v=dz/length
+ let hit=false
+ for(let i=Math.floor((x-2.5)/22);i<=Math.floor((x+2.5)/22);i++){
+  for(let j=Math.floor((z-2.5)/22);j<=Math.floor((z+2.5)/22);j++){
+   const plants=clusters.get(i+'/'+j+'/false')
+   if(!plants)continue
+   const bend=plants.bend
+   for(let k=0;k<plants.length;k++){
+    const plant=plants[k],a=plant.x-x,b=plant.z-z
+    const side=a*v-b*u,along=a*u+b*v
+    const width=.38+.24*plant.h
+    if(Math.abs(side)>width||along<-.69||along>length+.69)continue
+    const across=side/width,push=(1-.58*across**2)/Math.hypot(1,across)
+    bend.setXYZ(k,(u+v*across)*push,(v-u*across)*push,t)
+    bend.needsUpdate=true;hit=true
+   }
+  }
+ }
+ return hit
+}
+/// <summary>Place the same seeded plants and collision geometry for rendering and headless ride checks.</summary>
+export function plantValley(scene,shade){
  let seed=3456
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const clusters=new Map(),trees=[]
+ /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
+ function plant(x,z,h,type){
+  if(type<4){
+   if(x>191&&Math.abs(z)>142&&bank(x,z)<1.6)return
+   if(type<2&&z<-217&&abs(x)<139)type=4
+  }
+  if(type%4<2){
+   trees.push({x,z,h,type,y:height(x,z)-.025})
+   shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
+   return
+  }
+  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type>3)
+  if(!clusters.has(key))clusters.set(key,[])
+  clusters.get(key).push({x,z,h,type,y:height(x,z)-.035})
+  if(h>.56)shade(x,z,.63*h,.37*h,.42)
+ }
+ for(let i=0;i<5200;i++){
+  let x=rnd()*766-383,z=rnd()*766-383
+  if(abs(x-136)<12||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<18&&z>171&&z<215||abs(x)<57&&z>7&&z<96||x>172&&z>-144)continue
+  plant(x,z,6+rnd()*9,z>186&&x<0||rnd()<.085?1:0)
+ }
+ for(let z=-32;z<184;z+=14){
+  for(let side of [-1,1]){
+   let x=lane(z)+side*(7+rnd()*3)
+   if(clear(x,z)&&road(x,z)>3.6&&!sites.some(a=>Math.hypot(x-a.x,z-a.z)<5))plant(x,z,6+rnd()*4,z>86||rnd()<.42?1:0)
+  }
+ }
+ for(let i=0;i<14500;i++){
+  let x=rnd()*768-384,z=rnd()*768-384,d=road(x,z)
+  if(d<2.7||abs(x-136)<10||z<-228&&abs(x)<120||x>180&&z>-128||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
+  let field=x<-100&&z>0&&z<180
+  plant(x,z,(field?.75:.24)+rnd()*(field?.84:.48),field&&rnd()<.8?2:3)
+ }
+ for(let j=0;j<5200;j++){
+  let z=rnd()*224-42,dist=2.69+rnd()**2*8,x=lane(z)+(rnd()<.5?-1:1)*dist
+  if(road(x,z)<2.61||sites.some(a=>Math.hypot(x-a.x,z-a.z)<3.2))continue
+  let tall=dist>4&&rnd()>.33&&z>106&&z<172
+  plant(x,z,tall?.87+rnd()*.84:.22+rnd()*.45,tall?2:3)
+ }
+ for(let [x,z] of parkTrees)plant(x,z,6.8+rnd()*2.3,rnd()<.54?1:0)
+ for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
+ shade(park.x,park.z,4.5,4,.68)
+ const ripple=wetlands(scene,sites,plant,rnd)
+ indexTrees(trees)
+ return {trees,clusters,ripple,rnd}
+}
+/// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
+export function landscape(scene){
  let skyMap=texture('sky.png')
  skyMap.wrapS=T.MirroredRepeatWrapping;skyMap.repeat.x=2
  const sky=new T.Mesh(new T.CylinderGeometry(245,245,314,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
@@ -120,56 +193,14 @@ export function landscape(scene){
   const mesh=new T.Mesh(patch,mat);mesh.receiveShadow=true
   scene.add(mesh);terrain.push(mesh)
  }
- let flowerMap=texture('grove.png'),clusters=new Map(),trees=[]
- /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
- function plant(x,z,h,type){
-  if(type<4){
-   if(x>191&&Math.abs(z)>142&&bank(x,z)<1.6)return
-   if(type<2&&z<-217&&abs(x)<139)type=4
-  }
-  if(type%4<2){
-   trees.push({x,z,h,type,y:height(x,z)-.025})
-   shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
-   return
-  }
-  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type>3)
-  if(!clusters.has(key))clusters.set(key,[])
-  clusters.get(key).push({x,z,h,type,y:height(x,z)-.035})
-  if(h>.56)shade(x,z,.63*h,.37*h,.42)
- }
- for(let i=0;i<5200;i++){
-  let x=rnd()*766-383,z=rnd()*766-383
-  if(abs(x-136)<12||road(x,z)<4||!clear(x,z)||sites.some(a=>Math.hypot(x-a.x,z-a.z)<4)||abs(x)<18&&z>171&&z<215||abs(x)<57&&z>7&&z<96||x>172&&z>-144)continue
-  plant(x,z,6+rnd()*9,z>186&&x<0||rnd()<.085?1:0)
- }
- for(let z=-32;z<184;z+=14){
-  for(let side of [-1,1]){
-   let x=lane(z)+side*(7+rnd()*3)
-   if(clear(x,z)&&road(x,z)>3.6&&!sites.some(a=>Math.hypot(x-a.x,z-a.z)<5))plant(x,z,6+rnd()*4,z>86||rnd()<.42?1:0)
-  }
- }
- for(let i=0;i<14500;i++){
-  let x=rnd()*768-384,z=rnd()*768-384,d=road(x,z)
-  if(d<2.7||abs(x-136)<10||z<-228&&abs(x)<120||x>180&&z>-128||sites.some(a=>Math.hypot(x-a.x,z-a.z)<2))continue
-  let field=x<-100&&z>0&&z<180
-  plant(x,z,(field?.75:.24)+rnd()*(field?.84:.48),field&&rnd()<.8?2:3)
- }
- for(let j=0;j<5200;j++){
-  let z=rnd()*224-42,dist=2.69+rnd()**2*8,x=lane(z)+(rnd()<.5?-1:1)*dist
-  if(road(x,z)<2.61||sites.some(a=>Math.hypot(x-a.x,z-a.z)<3.2))continue
-  let tall=dist>4&&rnd()>.33&&z>106&&z<172
-  plant(x,z,tall?.87+rnd()*.84:.22+rnd()*.45,tall?2:3)
- }
- for(let [x,z] of parkTrees)plant(x,z,6.8+rnd()*2.3,rnd()<.54?1:0)
- for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
- shade(park.x,park.z,4.5,4,.68)
- const ripple=wetlands(scene,sites,plant,rnd)
+ const flowerMap=texture('grove.png')
+ const {trees,clusters,ripple,rnd}=plantValley(scene,shade)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
  let foliage=new T.MeshBasicMaterial({map:flowerMap,alphaTest:.43,side:T.DoubleSide})
  foliage.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze
-  shader.vertexShader='uniform float breeze;attribute float kind; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.vertexShader='uniform float breeze;attribute float kind;attribute vec3 brush; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
@@ -180,7 +211,13 @@ export function landscape(scene){
    vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
    float gust=sin(breeze*1.62+origin.x*.41+origin.z*.58)+.34*sin(breeze*3.09+origin.z*.73);
    float bend=gust*position.y*.039;
-   mvPosition=viewMatrix*vec4(origin+right*(position.x*instanceMatrix[0][0]+bend)*size+vec3(0.,position.y*size,0.),1.);
+   // Pin roots to the soil. A curved stem stays down briefly and springs back after the wheel passes.
+   float recovery=smoothstep(.55,2.34,breeze-brush.z);
+   vec2 push=brush.xy*(1.-recovery+.11*sin(8.*recovery)*sin(3.14159*recovery));
+   float h=position.y;
+   vec2 lean=push*h*(.56+.44*h);
+   vec3 stem=vec3(lean.x,h*(1.-.84*dot(push,push)*(.52+.48*h)),lean.y);
+   mvPosition=viewMatrix*vec4(origin+(right*(position.x*instanceMatrix[0][0]+bend)+stem)*size,1.);
    gl_Position=projectionMatrix*mvPosition;
    vMapUv=vec2(mod(kind,2.),1.-floor(kind/2.))*.5+.006+uv*.488;
   `)
@@ -191,7 +228,9 @@ export function landscape(scene){
  regional.onBeforeCompile=foliage.onBeforeCompile
  let groups=[]
  for(let plants of clusters.values()){
-  let geo=new T.PlaneGeometry(1,1).translate(0,.5,0)
+  let geo=new T.PlaneGeometry(1,1,1,4).translate(0,.5,0)
+  plants.bend=new T.InstancedBufferAttribute(new Float32Array(plants.length*3),3).setUsage(T.DynamicDrawUsage)
+  geo.setAttribute('brush',plants.bend)
   geo.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(plants.map(v=>v.type%4)),1))
   let mesh=new T.InstancedMesh(geo,plants[0].type<4?foliage:regional,plants.length)
   plants.forEach(({x,y,z,h,type},i)=>{
@@ -216,7 +255,8 @@ export function landscape(scene){
   }`
  }))
  water.position.set(136,-.16,0);scene.add(water)
- return (camera,t,dusk,lite)=>{
+ /// <summary>Update the active part of the valley without scanning distant plant instances.</summary>
+ function update(camera,t,dusk,lite){
   sky.position.copy(camera.position);sky.position.y+=62
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
   foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35);regional.color.copy(foliage.color)
@@ -225,4 +265,5 @@ export function landscape(scene){
   water.material.uniforms.t.value=t
   for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r*(lite?.58:1)
  }
+ return {update,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
 }

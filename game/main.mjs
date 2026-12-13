@@ -1,11 +1,11 @@
 import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
-import {cycle,stop,turnTo} from './cycle.mjs'
+import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,draw,preview,pathDots,spin} from './view.mjs'
-import {home,clear,route,advance,escapeRun} from './world.mjs'
+import {entries,rebuild,draw,preview,pathDots,spin,brush} from './view.mjs'
+import {home,freePosition,route,advance,escapeRun,treeImpact} from './world.mjs'
 import {shops,shop,streetMap} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -17,7 +17,7 @@ function garmentPicture(style,color){
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
-let transfer=null,usingPad=false,leaving=false
+let transfer=null,tumble=null,usingPad=false,leaving=false
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -125,7 +125,7 @@ function slots(){
     s.goal=next.id
    }
    p=d.position||initial()
-   if(s.mapVersion!==2||!clear(p.x,p.z)){p=initial();s.mapVersion=2}
+   if(s.mapVersion!==2||!freePosition(p)){p=initial();s.mapVersion=2}
    stop(p)
    if(!p.bike&&!p.park)p.park=alongside()
    if(s.guest&&!s.guest.name)return naming()
@@ -312,6 +312,31 @@ function stepAcross(dt){
   if(step.next)input(step.next)
   else if(!p.bike&&nearest())effect('focus')
  }
+}
+/// <summary>Stop at a trunk before the front wheel can tunnel through it, even on a slow frame.</summary>
+function pedalStep(rider,dx,dz){
+ tumble=treeImpact(rider,dx,dz)
+ if(!tumble)return advance(rider,dx,dz)
+ rider.x=tumble.park.x;rider.z=tumble.park.z
+}
+/// <summary>Store a stable landing and parked bicycle immediately. No animation state goes into a save.</summary>
+function dismountOnImpact(){
+ stop(p);pad.releaseMotion();keys={};auto=false
+ effect('bump')
+ if(tumble.blocked){tumble=null;return}
+ Object.assign(p,tumble.landing,{park:tumble.park,bike:false,yaw:p.face-Math.PI,pitch:0})
+ $('hud').hidden=true;$('notice').hidden=true
+ save()
+}
+/// <summary>Time the impact and recovery to the pose, then require fresh steering input.</summary>
+function getUp(dt){
+ const previous=tumble.time
+ tumble.time+=dt
+ if(previous<1.16&&tumble.time>=1.16)effect('land')
+ if(previous<1.51&&tumble.time>=1.51)effect('stand')
+ if(tumble.time<2.2)return
+ tumble=null;pad.releaseMotion();keys={}
+ navigate();hudAt=0;$('hud').hidden=false
 }
 /// <summary>Face the chosen animal and begin its approach.</summary>
 function whistle(){
@@ -553,7 +578,7 @@ function ride(){
 function openBook(){book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
- if(target?.gift)return
+ if(target?.gift||tumble)return
  if(transfer){
   if(code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
@@ -585,8 +610,10 @@ window.onkeydown=e=>{
   e.preventDefault()
   if(!e.repeat)usePad(false)
  }
- keys[k]=true
- if(!e.repeat)input(menu&&k==='Escape'?'b':bindings[k]||dirs[k])
+ if(!e.repeat){
+  keys[k]=true
+  input(menu&&k==='Escape'?'b':bindings[k]||dirs[k])
+ }
 }
 window.onkeyup=e=>keys[e.code]=false
 /// <summary>Brake immediately without closing menus or losing a passenger.</summary>
@@ -631,6 +658,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
 /// <summary>Blend guided navigation, physical riding and camera-relative walking.</summary>
 function move(dt){
+ const oldX=p.x,oldZ=p.z
  let x=axis[0]+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),z=axis[1]+held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
  let turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=turn*dt*2.6*s.sensitivity
@@ -638,26 +666,22 @@ function move(dt){
  p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
  if(x||z||axis[4]||axis[5]){auto=false;target=null;progress=0}
  if(auto){
-  while(path.length&&distance(p,path[0])<.65)path.shift()
-  if(!path.length||distance(p,goal())<4.1){
+  const remaining=distance(p,goal())
+  if(!path.length&&remaining>=4.1){
+   auto=false;stop(p);toast('Walk a few steps and try the guide again.')
+   return
+  }
+  if(remaining<4.1){
    auto=false;stop(p)
    if(goal()===home)return
    if(goal()===shop){market();return}
    p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;effect('arrive')
    return
   }
-  let dx=path[0].x-p.x,dz=path[0].z-p.z,len=Math.hypot(dx,dz)
-  let ahead=path[1]||path[0]
-  p.speed=Math.min(offRoad(p.x,p.z)?8.8:11.8,(p.speed||0)+dt*6,Math.max(2,(distance(p,goal())-3)*2))
-  let d=Math.min(len,dt*p.speed),last=p.face
-  p.face=turnTo(last,Math.atan2(dx+ahead.x-p.x,dz+ahead.z-p.z),1-Math.exp(-dt*8))
-  p.lean+=(Math.max(-.32,Math.min(.32,(last-p.face)/dt*.16))-p.lean)*(1-Math.exp(-dt*5))
-  p.moving=p.pedaling=true
-  if(!advance(p,dx/len*d,dz/len*d))navigate()
+  guide(p,path,dt,offRoad(p.x,p.z),remaining)
   if(tickTrail(path.length))pathDots(path)
-  p.steps+=d/.4;p.cadence=(p.cadence||0)+d*1.36
  }else if(p.bike){
-  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),advance)
+  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),pedalStep)
  }else{
   let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw),len=Math.hypot(dx,dz)
   p.moving=len>.01
@@ -667,6 +691,8 @@ function move(dt){
    advance(p,dx/len*d,dz/len*d);p.steps+=d*2.4
   }
  }
+ if(p.bike&&p.moving&&brush(oldX,oldZ,p))effect('leaves')
+ if(tumble)return dismountOnImpact()
  if(p.bike&&!p.look&&p.moving)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
 }
 /// <summary>Check color at a distance, then check for the treat after coming close enough to sniff.</summary>
@@ -743,22 +769,23 @@ function frame(t){
  let dt=Math.min(.08,(t-last)/1000);last=t
  if(suspended||graphicsLost){requestAnimationFrame(frame);return}
  axis=pad.poll(t)
- if(target?.gift)share(dt)
+ if(tumble){getUp(dt);if(!tumble)hud(t)}
+ else if(target?.gift)share(dt)
  else if(transfer){stepAcross(dt);if(!menu)hud(t)}
  else if(!menu){
   R.tick(s,dt);move(dt)
-  if(!menu)encounter(dt)
+  if(!menu&&!tumble)encounter(dt)
   if(leaving&&!atCastle())leaving=false
   // Manual and guided travel use the same arrival check. Never reopen the
   // castle on an ordinary ride out, or interrupt an unnamed friend's handoff.
-  if(!menu&&atCastle()&&(s.guest?.name||returning))castle()
-  if(!menu){
+  if(!menu&&!tumble&&atCastle()&&(s.guest?.name||returning))castle()
+  if(!menu&&!tumble){
    hud(t)
    if(!auto&&t>repath&&p.moving){refreshRoute();repath=t+850}
   }
  }
  mix?.update(s,p,menu)
- draw(s,p,menu,target,progress,dt,nearby,transfer)
+ draw(s,p,menu,target,progress,dt,nearby,transfer,tumble)
  requestAnimationFrame(frame)
 }
 $('book').innerHTML=illustrated('Y 📖')

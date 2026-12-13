@@ -37,7 +37,9 @@ Whistle on foot even with an empty bag. If the color is wrong, the animal darts 
 
 The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
 
-Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guided ride prefers roads and slows near the destination. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+
+Pedal into a tree and the rider flips over the handlebars, lands on the far side and gets back up. The bike and passenger stay at the trunk. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion replaces the spin with a hop. Wildflowers bend under the wheels and spring back after you pass.
 
 Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, the sweet shop carries the other snacks, and the florist sells courtyard decorations. The castle buys materials from your pets.
 
@@ -67,10 +69,10 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 
 | Habitat | Friend | Wear | Pack | Learn | Harvest |
 |---|---|---|---|---|---|
-| Bell Town | Squirrel | Rose | PB and J | Strawberry sandwich | Berry |
+| Castle road | Squirrel | Rose | PB and J | Strawberry sandwich | Berry |
 | Bell Town | Pigeon | Rose | PB and J | Sky blue pattern | Yarn |
 | Bell Town | Raven | Sky blue | PB and J | Midnight pattern | Wheat |
-| Bell Town | Chipmunk | Midnight | Strawberry sandwich | Berry pancakes | Petals |
+| Fern Forest entrance | Chipmunk | Midnight | Strawberry sandwich | Berry pancakes | Petals |
 | Clover Fields | Rabbit | Sky blue | Berry pancakes | Mint pattern | Milk |
 | Clover Fields | Bison | Midnight | Strawberry sandwich | Egg salad sandwich | Thread |
 | Clover Fields | Sheep | Mint | Berry pancakes | Berry bread | Carrot |
@@ -114,8 +116,17 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
 
-The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. The test simulates a gamepad, including disconnects during movement and naming.
+Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
-The local origin points to [jazames/charmed](https://github.com/jazames/charmed). Create the empty public repository if needed, select GitHub Actions as the Pages source and run `git push -u origin main`. The workflow checks module syntax, stamps the module import map with the commit revision and uploads only the game directory. Local reloads use a fresh revision. If Brave still has the older page that reports a missing `rod` export, press Ctrl+Shift+R once. Clearing site data would remove saves. Relative asset paths work at [the project URL](https://jazames.github.io/charmed/) and on a custom domain. No domain or DNS changes have been made.
+The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, both unsuccessful whistle responses, audio output and recovery from a crash with a passenger.
+
+### Publish on GitHub Pages
+
+1. The local origin points to [jazames/charmed](https://github.com/jazames/charmed). If needed, create the public repository empty, without a README, license or .gitignore.
+2. Under [Settings → Pages](https://github.com/jazames/charmed/settings/pages), set **Build and deployment → Source** to **GitHub Actions**. The workflow is already included.
+3. From this repository, run `git push -u origin main`. If Pages settings were unavailable until the first push, select GitHub Actions now and rerun the workflow.
+4. Check [Check and deploy Charmed](https://github.com/jazames/charmed/actions/workflows/pages.yml). After it succeeds, open [the game](https://jazames.github.io/charmed/). Each push to main runs the workflow again.
+
+The workflow checks module syntax and runs the ride tests, stamps the module import map with the commit revision and uploads only the game directory. Local reloads use a fresh revision. If Brave still has the older page that reports a missing `rod` export, press Ctrl+Shift+R once. Clearing site data would remove saves. To continue a local game on Pages, use Settings → Export locally, then Import a backup on the published flower screen. Each browser origin keeps its own copy.
 
 LAN play and native installers are future work. The rules module has no renderer or browser dependencies. The current browser save is local and there is no network synchronization.

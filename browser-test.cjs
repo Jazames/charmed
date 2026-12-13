@@ -1,6 +1,7 @@
 // Optional smoke test. Supply a local Playwright module or install playwright.
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright')
 const assert=require('node:assert/strict')
+const gameUrl=process.env.CHARMED_URL||'http://127.0.0.1:4173/'
 /// <summary>Exercise a controller-only trip against the local static server.</summary>
 async function smoke(){
  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
@@ -8,11 +9,13 @@ async function smoke(){
   const page=await browser.newPage({viewport:{width:1024,height:640}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
   await page.addInitScript(()=>{
    window.pad={buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
    navigator.getGamepads=()=>window.detached?[]:[null,window.pad]
   })
-  await page.goto('http://127.0.0.1:4173/')
+  await page.goto(gameUrl)
   /// <summary>Hold the button through a complete animation frame.</summary>
   async function press(i){
    for(let on of [true,false])await page.evaluate(async([id,value])=>{
@@ -66,6 +69,90 @@ async function smoke(){
   assert.equal(data.goal,1)
   assert.deepEqual(errors,[])
   console.log('Hot plug, controller trip, kitchen and save reload passed')
+  await rejectionChecks(page)
+  assert.deepEqual(errors,[])
+  console.log('Wrong color, wrong snack, thought bubbles and audio passed')
+  await crashCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Forward crash, passenger, get-up, remount and save passed')
  }finally{await browser.close()}
+}
+/// <summary>Pedal into the flowering tree at the edge of town with a passenger in the basket.</summary>
+async function crashCheck(page){
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs')
+  const data=fresh()
+  data.rare=[];data.closet=[0];data.bag[0]=2
+  data.guest={id:0,name:'Pip',site:0}
+  data.position={x:12,z:97,face:Math.PI,yaw:0,pitch:0,steps:0,bike:true}
+  localStorage.setItem('charmed.v1.0',JSON.stringify(data))
+ })
+ await page.reload()
+ await page.getByText('Choose your flower').waitFor()
+ await page.keyboard.press('Space')
+ await page.locator('#hud').waitFor({state:'visible'})
+ await page.keyboard.down('w')
+ await page.locator('#hud').waitFor({state:'hidden'})
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
+ assert.equal(saved.guest.name,'Pip')
+ assert.equal(saved.bag[0],2)
+ assert.ok(saved.position.park.z>90&&saved.position.z<90&&!saved.position.bike)
+ await page.locator('#hud').waitFor({state:'visible'})
+ await page.keyboard.up('w')
+ await page.keyboard.press('b')
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('charmed.v1.0')).position.bike)
+ const position=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')).position)
+ assert.equal(position.z,saved.position.z)
+ assert.equal(position.moving,false)
+}
+/// <summary>Exercise unsuccessful whistles in isolated flower slots and verify the staged audio cues render.</summary>
+async function rejectionChecks(page){
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs')
+  for(const i of [1,2]){
+   const data=fresh()
+   data.rare=[];data.color=i===1?1:0;data.closet=[0,10]
+   data.position={x:-12,z:106,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false}
+   data.bag[i===1?0:1]=1
+   localStorage.setItem('charmed.v1.'+i,JSON.stringify(data))
+  }
+ })
+ for(const slot of [1,2]){
+  await page.reload()
+  await page.getByText('Choose your flower').waitFor()
+  await page.evaluate(async()=>{window.squirrel=(await import('./view.mjs')).entries[0]})
+  await page.locator('.grid button').nth(slot).click()
+  await page.getByText('Whistle').click()
+  await page.waitForFunction(()=>window.squirrel.escape?.time>.58,null,{timeout:60000})
+  const result=await page.evaluate(()=>{
+   const e=window.squirrel
+   return {miss:e.miss,approach:e.escape.z,retreat:e.escape.z-e.dz,
+    thought:e.b.querySelector('i')?'color':e.b.querySelector('.pantry')?'food':'other',visible:!e.b.hidden}
+  })
+  assert.equal(result.miss,slot===1?'color':'food')
+  assert.equal(result.thought,result.miss)
+  assert.ok(result.visible&&result.retreat>0)
+  if(slot===1)assert.equal(result.approach,0)
+  else assert.ok(result.approach>4)
+  await page.keyboard.press('Escape')
+  const saved=await page.evaluate(i=>{
+   window.dispatchEvent(new Event('pagehide'))
+   return JSON.parse(localStorage.getItem('charmed.v1.'+i))
+  },slot)
+  assert.equal(saved.bag[slot===1?0:1],1)
+  assert.ok(!saved.guest)
+ }
+ const peaks=await page.evaluate(async()=>{
+  const {soundscape}=await import('./sound.mjs')
+  const results=[]
+  for(const name of ['whistle','scurry','bump','land','stand','leaves']){
+   const ctx=new OfflineAudioContext(2,24000,24000)
+   soundscape(ctx).action(name)
+   const buffer=await ctx.startRendering()
+   results.push(buffer.getChannelData(0).reduce((peak,sample)=>Math.max(peak,Math.abs(sample)),0))
+  }
+  return results
+ })
+ assert.ok(peaks.every(peak=>peak>.001&&peak<1))
 }
 smoke()

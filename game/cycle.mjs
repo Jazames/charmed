@@ -4,6 +4,40 @@ export function stop(p){
 }
 /// <summary>Follow the shortest arc across the angle wrap.</summary>
 export function turnTo(x,y,k){return x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*k}
+/// <summary>Look a fixed distance down the curve even as the number of samples changes.</summary>
+function bearing(p,path,reach){
+ let last=p
+ for(const point of path){
+  const dx=point.x-last.x,dz=point.z-last.z,length=Math.hypot(dx,dz)
+  if(length>=reach)return Math.atan2(last.x-p.x+dx*reach/length,last.z-p.z+dz*reach/length)
+  reach-=length;last=point
+ }
+ return Math.atan2(last.x-p.x,last.z-p.z)
+}
+/// <summary>Spend the entire distance budget along the checked curve. Anticipate bends before banking.</summary>
+export function guide(p,path,dt,slow,remaining){
+ const speed=p.speed||0,near=bearing(p,path,1.1),ahead=bearing(p,path,3.4+speed*.32)
+ const heading=turnTo(near,ahead,.45),turn=turnTo(near,ahead,1)-near
+ const error=turnTo(p.face,heading,1)-p.face
+ const limit=Math.min(slow?8.8:11.8,11.8/(1+1.7*Math.abs(turn)),Math.max(1.8,2*(remaining-3)))
+ // Turn the bike around before setting off on the return trip.
+ const target=limit*Math.max(0,Math.cos(error))
+ p.speed=Math.max(speed-dt*12,Math.min(speed+dt*6,target))
+ p.face+=error*(1-Math.exp(-dt*8))
+ p.lean+=(-Math.max(-.32,Math.min(.32,turn*p.speed*.099))-p.lean)*(1-Math.exp(-dt*6))
+ p.steer+=(-Math.max(-1,Math.min(1,turn*1.55))-p.steer)*(1-Math.exp(-dt*8))
+ let budget=dt*p.speed
+ while(path.length&&budget>0){
+  const next=path[0],dx=next.x-p.x,dz=next.z-p.z,d=Math.hypot(dx,dz)
+  if(d>budget){
+   p.x+=dx*budget/d;p.z+=dz*budget/d
+   break
+  }
+  p.x=next.x;p.z=next.z;budget-=d;path.shift()
+ }
+ p.moving=true;p.pedaling=p.speed>.05
+ p.steps+=dt*p.speed/.4;p.cadence=(p.cadence||0)+dt*p.speed*1.36
+}
 /// <summary>Low-pass steering, coast between pedal strokes and bank toward the center of a turn.</summary>
 export function cycle(p,dt,steering,pedal,brake,slow,advance){
  const ease=n=>1-Math.exp(-n*dt)

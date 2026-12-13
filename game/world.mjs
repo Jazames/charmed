@@ -13,24 +13,148 @@ for(const [id,x,z] of [
  [12,-254,-121],[13,-164,-200],[14,-223,-94],[15,-275,-140],[32,-229,-174]
 ])sites.push({...animals[id],x,z})
 const blocks=[]
+// Include trees just outside a cell so one lookup covers a full frame of travel.
+const trunks=new Map()
+/// <summary>Map an eight-meter square to a unique key across the valley.</summary>
+const treeCell=(x,z)=>Math.floor(x/8)*128+Math.floor(z/8)
+/// <summary>Index the actual rendered trunks once, including the park, pines and palms.</summary>
+export function indexTrees(trees){
+ trunks.clear();passable.fill(0)
+ for(const {x,z,h,type} of trees){
+  const tree={x,z,r:h*(type===5?.039:type===4?.047:.056)}
+  for(let a=Math.floor((x-3.6)/8);a<=Math.floor((x+3.6)/8);a++){
+   for(let b=Math.floor((z-3.6)/8);b<=Math.floor((z+3.6)/8);b++){
+    const cell=a*128+b
+    if(!trunks.has(cell))trunks.set(cell,[])
+    trunks.get(cell).push(tree)
+   }
+  }
+ }
+}
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
 const key=(x,z)=>(x+400)*801+z+400
 /// <summary>Remember clearance checks for static scenery on the one-meter grid.</summary>
 function openCell(x,z){
  let k=key(x,z)
- if(!passable[k])passable[k]=clear(x,z)?1:2
+ if(!passable[k])passable[k]=clear(x,z,.37)?1:2
  return passable[k]===1
 }
-/// <summary>Keep travelers on land and out of solid scenery.</summary>
-export function clear(x,z){
- return Math.abs(x)<384&&Math.abs(z)<384&&(Math.abs(x-river)>9.4||bridges.some(b=>Math.abs(z-b)<3))&&!blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
+/// <summary>Keep travelers on land and outside buildings, including during a jump.</summary>
+function openGround(x,z,margin=0){
+ if(Math.abs(x)>=384||Math.abs(z)>=384||Math.abs(x-river)<=9.4+margin&&!bridges.some(b=>Math.abs(z-b)<3-margin))return false
+ for(const block of blocks){
+  if((x-block[0])**2+(z-block[1])**2<(block[2]+margin)**2)return false
+ }
+ return true
+}
+/// <summary>Check the rider's clearance from scenery and rooted trees.</summary>
+export function clear(x,z,margin=0){
+ const nearby=trunks.get(treeCell(x,z))
+ if(nearby)for(const t of nearby)if((x-t.x)**2+(z-t.z)**2<(t.r+.32+margin)**2)return false
+ return openGround(x,z,margin)
+}
+/// <summary>Free a rider saved inside a formerly passable trunk without sending them across the map.</summary>
+export function freePosition(p){
+ if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false
+ if(clear(p.x,p.z))return true
+ if(!openGround(p.x,p.z))return false
+ for(let r=.5;r<=4;r+=.5)for(let i=0;i<16;i++){
+  const x=p.x+r*Math.sin(i*Math.PI/8),z=p.z+r*Math.cos(i*Math.PI/8)
+  if(clear(x,z,.18)){p.x=x;p.z=z;return true}
+ }
+ return false
+}
+/// <summary>Trace the front tire through a whole forward stroke and stop at the first trunk.</summary>
+export function treeImpact(p,dx,dz){
+ const nearby=trunks.get(treeCell(p.x,p.z))
+ if(!nearby)return null
+ const sin=Math.sin(p.face),cos=Math.cos(p.face),travel=dx*sin+dz*cos
+ if(travel<=0)return null
+ let hit=null
+ for(const tree of nearby){
+  const x=tree.x-p.x,z=tree.z-p.z
+  const ahead=x*sin+z*cos,side=x*cos-z*sin,r=tree.r+.18
+  if(ahead<=0||Math.abs(side)>=r)continue
+  const contact=Math.max(0,ahead-.89-Math.sqrt(r*r-side*side))
+  if(contact>travel||hit&&contact>=hit.contact)continue
+  hit={tree,contact,ahead,side}
+ }
+ if(!hit)return null
+ const {tree,contact,ahead,side}=hit
+ const park={x:p.x+sin*contact,z:p.z+cos*contact,face:p.face,side:side>0?-1:1}
+ if(!clear(park.x,park.z))return null
+ // Curve past the nearer shoulder of the trunk. Try the opposite side or a
+ // shorter roll in tight groves. Never throw the rider through a wall or bank.
+ const options=[[tree.r+1.48,tree.r+.72],[tree.r+.92,tree.r+.34],[tree.r+.42,0],[.25,tree.r+.7]]
+ for(const [reach,width] of options)for(const sign of [park.side,-park.side]){
+  const forward=ahead-contact+reach,lateral=side+sign*width
+  const landing={x:park.x+sin*forward+cos*lateral,z:park.z+cos*forward-sin*lateral}
+  if(!clear(landing.x,landing.z,.22))continue
+  const bend=sign*(tree.r+.83)-lateral*.5+side
+  const fall={park,landing,bend,sign,time:0}
+  let safe=true
+  for(let i=1;i<32;i++){
+   const point=flightPoint(fall,i/32)
+   if(!clear(point.x,point.z,.025)){safe=false;break}
+  }
+  if(safe)return fall
+ }
+ // A tree flush against the map boundary may have no accessible far side.
+ return {park,landing:{x:park.x,z:park.z},bend:0,sign:park.side,time:0,blocked:true}
+}
+/// <summary>Keep the airborne rider and camera on the same arc around the trunk.</summary>
+export function flightPoint({park,landing,bend},u){
+ const shift=bend*4*u*(1-u)
+ return {x:park.x+(landing.x-park.x)*u+Math.cos(park.face)*shift,
+         z:park.z+(landing.z-park.z)*u-Math.sin(park.face)*shift}
 }
 /// <summary>Slide along a shoreline or building when one axis is blocked.</summary>
 export function advance(p,dx,dz){
  let oldX=p.x,oldZ=p.z
+ if(clear(oldX+dx,oldZ+dz)){p.x+=dx;p.z+=dz;return true}
  if(clear(p.x+dx,p.z))p.x+=dx
  if(clear(p.x,p.z+dz))p.z+=dz
  return oldX!==p.x||oldZ!==p.z
+}
+/// <summary>Check the interior of shortcuts as well as their endpoints before rounding a bend.</summary>
+export function openStretch(a,b,margin=0){
+ const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.34)
+ // The bank is a sharp corner. Check both exact crossings, even for a sliver
+ // shorter than one sampling interval.
+ if(dx&&Math.abs(a.x-river)<=9.4+margin+Math.abs(dx)){
+  for(const edge of [river-9.4-margin,river+9.4+margin]){
+   const u=(edge-a.x)/dx
+   if(u>=0&&u<=1&&!bridges.some(z=>Math.abs(a.z+dz*u-z)<3-margin))return false
+  }
+ }
+ for(let j=1;j<=n;j++)if(!clear(a.x+dx*j/n,a.z+dz*j/n,margin))return false
+ return true
+}
+/// <summary>Fair the grid path, then round the corners with quadratic splines through adjacent midpoints.</summary>
+function smoothRoute(from,path){
+ const start={x:from.x,z:from.z}
+ if(path.length<2)return path
+ if(openStretch(start,path[1]))path.shift()
+ path.unshift(start)
+ for(let pass=0;pass<5;pass++){
+  for(let i=1;i<path.length-1;i++){
+   const a=path[i-1],b=path[i],c=path[i+1]
+   const next={x:(a.x+2*b.x+c.x)/4,z:(a.z+2*b.z+c.z)/4}
+   if(Math.abs(b.x-next.x)+Math.abs(b.z-next.z)<.001)continue
+   if(openStretch(a,next,.17)&&openStretch(next,c,.17))path[i]=next
+  }
+ }
+ const points=[]
+ for(let i=1;i<path.length-1;i++){
+  const a=path[i-1],b=path[i],c=path[i+1]
+  const left={x:(a.x+b.x)/2,z:(a.z+b.z)/2}
+  const right={x:(b.x+c.x)/2,z:(b.z+c.z)/2}
+  const mid={x:(left.x+2*b.x+right.x)/4,z:(left.z+2*b.z+right.z)/4}
+  points.push(left,openStretch(left,mid,.05)&&openStretch(mid,right,.05)?mid:b)
+  if(i===path.length-2)points.push(right)
+ }
+ points.push(path.at(-1))
+ return points
 }
 /// <summary>Pick a clear stretch of ground away from the rider, veering along a bank or around scenery.</summary>
 export function escapeRun(e,p){
@@ -51,6 +175,7 @@ export function escapeRun(e,p){
 }
 /// <summary>Find a walkable route in two-meter cells for the compass.</summary>
 export function route(from,to){
+ if(!clear(to.x,to.z))return []
  let heap=[],best=new Map()
  const push=node=>{
   let i=heap.length
@@ -75,19 +200,29 @@ export function route(from,to){
   }
   return first
  }
- push({x:Math.round(from.x/2)*2,z:Math.round(from.z/2)*2,score:0,cost:0})
+ // Start on a visible grid point, even when the rider is parked against a trunk.
+ const x0=Math.round(from.x/2)*2,z0=Math.round(from.z/2)*2
+ for(let x=x0-2;x<=x0+2;x+=2)for(let z=z0-2;z<=z0+2;z+=2){
+  if(!openCell(x,z)||!openStretch(from,{x,z}))continue
+  const cost=Math.hypot(from.x-x,from.z-z)
+  best.set(key(x,z),cost)
+  push({x,z,cost,score:cost+1.43*Math.hypot(to.x-x,to.z-z)})
+ }
  while(heap.length){
   let p=pop()
   if(p.cost>best.get(key(p.x,p.z)))continue
-  if(Math.hypot(p.x-to.x,p.z-to.z)<2.5){
+  if(Math.hypot(p.x-to.x,p.z-to.z)<2.5&&openStretch(p,to)){
    let path=[to]
-   while(p.prev){path.push({x:p.x,z:p.z});p=p.prev}
-   return path.reverse()
+   while(p){path.push({x:p.x,z:p.z});p=p.prev}
+   return smoothRoute(from,path.reverse())
   }
   for(let dx of [-2,0,2])for(let dz of [-2,0,2]){
    if(!dx&&!dz)continue
    let x=p.x+dx,z=p.z+dz,k=key(x,z)
    if(!openCell(x,z)||!openCell(x-dx/2,z-dz/2))continue
+   // With a .37 m margin the midpoint covers even the thinnest palm on a
+   // diagonal. The river also needs both shoulders clear at its sharp corners.
+   if(dx&&dz&&Math.abs(x-river)<12&&(!openCell(x-dx,z)||!openCell(x,z-dz)))continue
    if(!weights[k]){
     let laneDistance=road(x,z)
     weights[k]=1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
@@ -232,7 +367,7 @@ function promenade(scene,g){
 }
 /// <summary>Build chateaux, a half-timbered village, riverside bridges and a mill.</summary>
 export function valley(scene){
- blocks.length=0;passable.fill(0);weights.fill(0)
+ blocks.length=0;trunks.clear();passable.fill(0);weights.fill(0)
  const g=new T.Group(),ivory='#ffefde',gold='#f2bd64',ink='#253654',wood='#674132',trim='#ddc3a2'
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}
