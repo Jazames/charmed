@@ -48,6 +48,7 @@ async function smoke(){
   }
   await page.waitForTimeout(400)
   let saved=await reconnect()
+  assert.equal(saved.tutorial,'ride')
   assert.equal(saved.position.moving,false)
   assert.equal(saved.position.bike,true)
   const squirrel=await page.evaluate(async()=>{
@@ -58,21 +59,28 @@ async function smoke(){
   assert.equal(await page.locator('#menu').innerText(),'')
   await press(4)
   await see('Hop off')
+  assert.match(await page.locator('#lessonDetail').innerText(),/Press A to hop off/)
   await press(0);await press(0)
   await see('Offer')
+  assert.match(await page.locator('#lessonTitle').innerText(),/Share your PB and J/)
   await press(0);await see('Pick a name')
   await reconnect();await see('Pick a name')
   await press(0);await press(0)
   await see('Pip lives')
-  await press(0);await press(0);await see('Pick a snack')
+  await press(0)
+  await see('Pack PB and J')
+  assert.match(await page.locator('#lessonDetail').innerText(),/LB to visit Kitchen/)
+  await press(0);await see('Pick a snack')
   assert.equal(await page.locator('.grid button').count(),3) // Two learned recipes and Back.
   await press(0);await page.locator('#signs').waitFor({state:'visible'})
   assert.equal(await page.locator('#signs button').count(),8)
   const indoor=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
   assert.ok(indoor.position.inside&&!indoor.position.bike&&indoor.position.x< -6)
   assert.equal(indoor.pets[0].site,0)
+  assert.equal(indoor.tutorial,'pack')
   await page.reload();await see('Choose your flower');await press(0)
   await page.locator('#signs').waitFor({state:'visible'})
+  await see('Ready to ride!')
   await press(4)
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('charmed.v1.0')).position.bike,null,{timeout:60000})
   await page.reload();await see('Choose your flower');await press(0)
@@ -80,6 +88,8 @@ async function smoke(){
   assert.equal(data.pets[0].name,'Pip')
   assert.equal(data.bag[0],1)
   assert.equal(data.goal,1)
+  assert.equal(data.tutorial,undefined)
+  assert.equal(await page.locator('#tutorial').isVisible(),false)
   assert.ok(!data.position.inside&&data.position.z<190)
   assert.equal(await page.evaluate(async()=>(await import('./view.mjs')).entries[0].adopted),true)
   assert.deepEqual(errors,[])
@@ -87,6 +97,9 @@ async function smoke(){
   await cameraCheck(page)
   assert.deepEqual(errors,[])
   console.log('Camera drag, steering recenter and unfocused travel passed')
+  await tutorialCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Picture guide, tutorial restart, skip and saved friendship passed')
   await rejectionChecks(page)
   assert.deepEqual(errors,[])
   console.log('Wrong color, wrong snack, thought bubbles and audio passed')
@@ -232,6 +245,28 @@ async function ballCheck(page){
  })
  assert.ok(volume>.005&&volume<1)
 }
+/// <summary>Check that an existing rider can read, restart and skip without losing a friend.</summary>
+async function tutorialCheck(page){
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
+ const button=name=>page.getByRole('button',{name})
+ await page.keyboard.press('Escape')
+ await button('How to play').click()
+ for(const title of ['Make a friend','Come home','Host a ball']){
+  await button('Next').click()
+  await page.locator('#panel h2').filter({hasText:title}).waitFor()
+ }
+ await button('Done').click()
+ await button('Start tutorial').click()
+ await page.locator('#tutorial').waitFor({state:'visible'})
+ assert.equal((await saved()).tutorial,'ride')
+ await button('Skip tutorial').click()
+ assert.equal((await saved()).tutorial,undefined)
+ await page.reload()
+ await button('Tulip Continue').click()
+ await page.locator('#hud').waitFor({state:'visible'})
+ assert.equal(await page.locator('#tutorial').isVisible(),false)
+ assert.equal((await saved()).pets[0].name,'Pip')
+}
 /// <summary>Render the actual drivetrain offline. Count distinct attacks and silent gaps, independent of ambient wind.</summary>
 async function drivetrainCheck(page){
  const series=await page.evaluate(async()=>{
@@ -250,11 +285,14 @@ async function drivetrainCheck(page){
     if(i-last>600)hits++
     active++;last=i
    }
-   results.push({hits,occupancy:active/samples.length})
+   const peak=samples.reduce((level,v)=>Math.max(level,Math.abs(v)),0)
+   results.push({hits,occupancy:active/samples.length,peak})
   }
   return results
  })
  assert.equal(series[0].hits,0)
+ // Former full-speed peak gains were .185 for chain links and .128 for the freewheel.
+ assert.ok(series[3].peak<=.185/2&&series[4].peak<=.128/2)
  for(let i=1;i<series.length;i++){
   assert.ok(series[i].hits>series[i-1].hits&&series[i].hits<=20)
   assert.ok(series[i].occupancy>0&&series[i].occupancy<.29)
@@ -345,6 +383,7 @@ async function rejectionChecks(page){
   await page.getByText('Choose your flower').waitFor()
   await page.evaluate(async()=>{window.squirrel=(await import('./view.mjs')).entries[0]})
   await page.locator('.grid button').nth(slot).click()
+  assert.equal(await page.locator('#tutorial').isVisible(),false)
   await page.getByText('Whistle').click()
   await page.waitForFunction(()=>window.squirrel.escape?.time>.58,null,{timeout:60000})
   const result=await page.evaluate(()=>{

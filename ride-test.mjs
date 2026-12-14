@@ -10,6 +10,7 @@ import {minimumGuests,canHost,contribution,candidates,restoreBall} from './game/
 import {offRoad,bridges,inWater} from './game/paths.mjs'
 import {shop} from './game/town.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
+import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
 import {fresh,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
@@ -247,4 +248,44 @@ test('households get fresh names and all elapsed minutes of production, capped a
  assert.equal(s.stock[1],3)
  tick(s,36000)
  assert.ok(s.stock.every(n=>n===99))
+})
+
+test('first ride follows the chosen color, real encounter and controls, including detours',()=>{
+ const s=fresh(),destination=animals[0]
+ s.color=s.start=3;s.bag[0]=1
+ const before=structuredClone(s)
+ const hint=options=>trailLesson(s,{destination,action:'guide',...options})
+ assert.match(hint({}).detail,/Space/)
+ assert.match(hint({pad:true}).detail,/Press A/)
+ assert.match(hint({moving:true}).title,/gold stars/)
+ assert.equal(hint({destination:'shop',distance:4}).focus,'book')
+ assert.match(hint({auto:true,distance:20}).detail,/Mint outfits and PB and J/)
+ assert.equal(hint({transfer:{}}),null)
+ const near=animals[1]
+ assert.match(hint({near,action:'whistle'}).title,/pigeon/)
+ const target={a:near}
+ assert.equal(hint({target}).focus,'')
+ assert.equal(hint({target,action:'offer'}).number,3)
+ assert.match(hint({target:{a:near,miss:'food',escape:{}}}).detail,/Help/)
+ assert.match(hint({target:{a:near,miss:'color'}}).title,/Mint/)
+ assert.deepEqual(s,before)
+ s.assist=false
+ assert.match(hint({moving:true}).title,/map/)
+})
+
+test('castle guidance waits for a real adoption and uses the next animal’s recipe and color',()=>{
+ const s=fresh(),next=animals[3]
+ const lesson=id=>castleLesson(s,next,rooms.find(r=>r.id===id),null,false)
+ s.tutorial='ride'
+ assert.equal(lesson('exit').number,1)
+ s.guest={name:'Pip',id:0}
+ const home=trailLesson(s,{destination:'home',action:'home',near:animals[1]})
+ assert.equal(home.number,4)
+ assert.match(home.title,/Pip/)
+ deliver(s)
+ s.tutorial='pack'
+ assert.equal(lesson('kitchen').number,5)
+ assert.ok(lesson('kitchen').title.endsWith(foods[next.food].split(' ').slice(1).join(' ')))
+ assert.match(lesson('sewing').title,/Midnight/)
+ assert.match(lesson('exit').detail,/Ride out/)
 })

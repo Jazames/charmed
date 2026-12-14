@@ -37,6 +37,8 @@ function linkClick(ctx,coasting){
  for(let i=0;i<data.length;i++)data[i]/=peak
  return buffer
 }
+// About 10 dB below the original mix. Keep cadence independent of volume.
+const bikeGain=.32
 /// <summary>Change the spacing of distinct chain clicks with wheel speed, keeping the sound of each click fixed.</summary>
 export function drivetrain(ctx,bus){
  const links=Array.from({length:8},()=>linkClick(ctx,false))
@@ -51,7 +53,7 @@ export function drivetrain(ctx,bus){
   }
   if(speed<.025)return
   const clicks=1+speed*(driven?13:17)
-  const level=(driven?.185:.128)*min(1,.43+speed*1.74)
+  const level=bikeGain*(driven?.185:.128)*min(1,.43+speed*1.74)
   if(next<now)next=now
   next=min(next,now+1/clicks)
   while(next<now+.19){
@@ -225,9 +227,9 @@ export function soundscape(ctx){
     for(let i=0;i<6;i++)pluck(effects,[392,523,659,784,988,1047][i],.94,i*.098,.047)
     hit(2100,8200,.049,.66,.02,'noise',0,.18);break
    case 'bike':
-    hit(156,63,.046,.26,0,'triangle')
-    hit(1650,477,.076,.25,.07,'noise')
-    hit(1120,1070,.019,.24,.106);break
+    hit(156,63,bikeGain*.046,.26,0,'triangle')
+    hit(1650,477,bikeGain*.076,.25,.07,'noise')
+    hit(1120,1070,bikeGain*.019,.24,.106);break
   }
  }
  /// <summary>Trigger nearby sounds on the corresponding motion, with distance falloff and gaps.</summary>
@@ -290,13 +292,13 @@ export function soundscape(ctx){
   const town=onRoad&&abs(p.x)<57&&abs(p.z-52)<42
   const stream=max(0,1-abs(p.x-river)/32)
   const shore=max(0,1-max(0,bank(p.x,p.z))/14)
-  breeze(p.inside?0:.006+v*v*.034,660+80*sin(now*.66),.22)
+  breeze(p.inside?0:.006+bikeGain*v*v*.034,660+80*sin(now*.66),.22)
   water(p.inside?0:stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
-  tires(v*(wood?.067:cobbles?.055+.013*sin(p.steps*7):town?.032:.027),wood?121:cobbles?172:town?304:onRoad?390:810,.033)
+  tires(bikeGain*v*(wood?.067:cobbles?.055+.013*sin(p.steps*7):town?.032:.027),wood?121:cobbles?172:town?304:onRoad?390:810,.033)
   if(v>.09&&now>=nextWheel){
    nextWheel=now+(wood?.072:.133)/max(.22,v)
    if(wood||cobbles||town){
-    voice(outside,wood?526:920,236,(wood?.091:.043)*v,.071,0,'noise')
+    voice(outside,wood?526:920,236,bikeGain*(wood?.091:.043)*v,.071,0,'noise')
    }
   }
   if(!p.bike&&p.moving&&now>=nextFoot&&abs(p.steps-lastStep)>2.28){

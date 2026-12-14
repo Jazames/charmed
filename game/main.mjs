@@ -5,6 +5,7 @@ import {soundscape} from './sound.mjs'
 import {launch} from './fall.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
+import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,draw,preview,pathDots,spin,brush} from './view.mjs'
@@ -109,7 +110,7 @@ function go(){
  $('hud').classList.toggle('celebrating',!!s.ball)
  rebuild(s,p)
  if(p.inside){residents=beds(s.pets);indoorHud()}
- else navigate()
+ else{navigate();hud(performance.now())}
  save()
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
@@ -141,23 +142,25 @@ function slots(){
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
  list.push(card('📂','Import a backup',()=>$('importer').click(),'wide'))
+ list.push(card('📖','How to play',()=>howToPlay(slots),'wide'))
  show('slots','Choose your flower','Pick a flower for your adventure.',list)
 }
 /// <summary>Edit the appearance and pack a starter sandwich.</summary>
 function create(idx=0){
  const cycle=(prop,n,i)=>()=>{s[prop]=(s[prop]+1)%n;create(i)}
- show('create','Your little rider','Choose your look. Take a sandwich when you are ready.',[
+ show('create','Your little rider','Choose your look, then pack a sandwich for the squirrel.',[
  card('👧','Skin',cycle('skin',4,0)),card('🎨','Hair color',cycle('hair',5,1)),card('🎀','Hair style',cycle('cut',4,2)),
  card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style,s.color),styles[s.style],()=>outfits().fitting(s.style,s.color,true)),
  card('🥪','Pack & ride',()=>{
   s.start=s.color;s.closet=[R.garment(s.color,s.style)];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
+  s.tutorial='ride'
   depart();sound(523,659,784)
  },'main'),closeCard(slots)],slots,null,idx)
 }
 /// <summary>After choosing to leave, let the same action button start the ride past the gate.</summary>
 function depart(){
  if(p.inside)return approachRoom('exit')
- p=initial();go();hint()
+ p=initial();go();if(!s.tutorial)hint()
 }
 let returning=false
 /// <summary>Remember the actual encounter when a regional squirrel wants a different lunch.</summary>
@@ -197,7 +200,7 @@ function track(id){
  const a=chosenFriend()
  returning=!!a&&!R.ready(s,a)
  if(p.inside){returning=false;go();return approachRoom(suggestedRoom())}
- go();hint()
+ go();if(!s.tutorial)hint()
 }
 /// <summary>Show the new snack or pattern just once, when its teacher moves in.</summary>
 function reward(item){return foods.includes(item)?icon(item)+' '+word(item):dot(shades.indexOf(item))+' '+item}
@@ -248,7 +251,7 @@ function book(tier=animals[s.goal]?.tier??0,exit=go){
  if(!p.inside)list.push(card('🏰','Home',()=>{go();returnHome()}))
  list.push(card('🛍️','Shop',()=>track(-2)),closeCard(exit))
  const title=R.zones[pages[page]]+(pages.length>1?' · '+(page+1)+'/'+pages.length:'')
- show('book','📖 '+title,'Choose a friend.',list,exit,null,Math.max(0,group.findIndex(a=>a.id===s.goal)))
+ show('book','📖 '+title,s.tutorial?'The dot shows a favorite color. The picture beside it shows a favorite snack. Choose a friend.':'Choose a friend.',list,exit,null,Math.max(0,group.findIndex(a=>a.id===s.goal)))
 }
 /// <summary>Whistle at the animal actually in reach, even on a return trip.</summary>
 function nearest(){
@@ -263,20 +266,20 @@ function nearest(){
 /// <summary>Resolve the primary action from the current surroundings.</summary>
 function context(){
  if(auto)return ['⏸ Stop',ride]
- if(distance(p,home)<7&&(!p.bike||Math.cos(p.face)>0))return ['🏰 Castle',returnHome]
+ if(distance(p,home)<7&&(!p.bike||Math.cos(p.face)>0))return ['🏰 Castle',returnHome,'castle']
  if(target){
   if(!target.escape&&(progress<1||target.miss))return ['🎵 …',()=>{}]
-  if(s.guest)return ['🏰 Home',ride]
+  if(s.guest)return ['🏰 Home',ride,'home']
   if(target.escape)return ['🧭 Help',helpFriend]
-  return [icon(foods[target.a.food])+' Offer',feed]
+  return [icon(foods[target.a.food])+' Offer',feed,'offer']
  }
  const friend=nearest()
- if(!p.bike&&friend)return ['🎵 Whistle',whistle]
- if(s.guest)return ['🏰 Home',ride]
+ if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
+ if(s.guest)return ['🏰 Home',ride,'home']
  const vendor=shops.find(v=>distance(p,v)<5.2)
  if(vendor&&(!friend||s.goal===-2))return [vendor.icon+' '+vendor.name,()=>market(vendor)]
- if(friend)return ['👟 Hop off',mount]
- return returning?['🏰 Home',ride]:['🚲 Guide',ride]
+ if(friend)return ['👟 Hop off',mount,'hop',friend.a]
+ return returning?['🏰 Home',ride,'home']:['🚲 Guide',ride,'guide']
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
@@ -400,7 +403,8 @@ function naming(offset=0){
  const a=animals[s.guest.id],choices=nameChoices(s)
  const list=choices.slice(offset,offset+4).map(name=>{
   return card(nameBadge(name),name,()=>{
-   s.guest.name=name;go();if(!p.bike)mount();toast(petLabel(name)+' 🚲 🏰','Take '+name+' home to the castle.')
+   s.guest.name=name;go();if(!p.bike)mount()
+   if(!s.tutorial)toast(petLabel(name)+' 🚲 🏰','Take '+name+' home to the castle.')
   })
  })
  list.push(card('↻','More names',()=>naming(offset+4<choices.length?offset+4:0),'wide'))
@@ -437,11 +441,19 @@ function gateStep(dt){
  $('veil').style.opacity=String(out?1-smooth(0,.27):smooth(end-.29,end))
  if(t<end)return
  crossing=null;keys={};pad.releaseMotion();$('veil').style.opacity='0'
- if(out){p=initial();p.z=187.18;go();hint();return}
+ if(out){
+  const finished=s.tutorial==='pack'&&suggestedRoom()==='exit'
+  if(finished)delete s.tutorial
+  p=initial();p.z=187.18;go()
+  if(finished)toast('📖 Tutorial complete! Open your book with Y.')
+  else if(!s.tutorial)hint()
+  return
+ }
  p={...initial(),x:0,z:4.33,inside:true,bike:false}
  go()
  if(!s.guest?.name)return
  const q=s.guest,[lesson]=R.deliver(s)
+ if(s.tutorial)s.tutorial=s.goal===-1?undefined:'pack'
  rebuild(s,p);residents=beds(s.pets)
  save();sound(523,659,784,1047)
  const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
@@ -542,9 +554,10 @@ function indoorAction(){
 }
 /// <summary>Show the current indoor interaction and one highlighted route for early readers.</summary>
 function indoorHud(){
- if(s.ball)return partyHud()
+ if(s.ball){showLesson(null);return partyHud()}
  $('ball').textContent='♫ Ball'+(s.pets.length<minimumGuests?' '+s.pets.length+'/'+minimumGuests:'')
  const room=rooms.find(r=>r.id===suggestedRoom())
+ showLesson(s.tutorial?castleLesson(s,chosenFriend(),room,walkTo,usingPad):null)
  $('signs').dataset.next=walkTo?.id||room.id
  $('guide').hidden=false;$('mount').hidden=false
  $('stats').innerHTML=illustrated('🏰 '+dot(s.color)+' '+s.pets.length+' 🐾')
@@ -639,7 +652,11 @@ function kitchen(preferred){
    const needed=chosenFriend()?.food===i&&!s.bag[i]
    if(!R.make(s,'food',i))return
    save();effect('kitchen')
-   if(needed){go();return toast(icon(f)+' +1',word(f)+' packed!')}
+   if(needed){
+    go()
+    if(!s.tutorial)toast(icon(f)+' +1',word(f)+' packed!')
+    return
+   }
    kitchen(i);toast(icon(f)+' +1',word(f)+' packed!')
   })
   item.recipe=i
@@ -647,7 +664,9 @@ function kitchen(preferred){
  })
  if(start)list.push(card('◀','Previous',()=>kitchen(known[start-6])))
  if(start+6<known.length)list.push(card('▶','Next',()=>kitchen(known[start+6])))
- show('kitchen','🍳 Kitchen','Pick a snack to pack.',[...list,closeCard(go)],go,null,selected-start)
+ const next=chosenFriend()
+ const tip=s.tutorial&&next&&!s.bag[next.food]?'Pick a snack for the '+word(next.label).toLowerCase()+'. Pack '+icon(foods[next.food])+' '+word(foods[next.food])+'.':'Pick a snack to pack.'
+ show('kitchen','🍳 Kitchen',tip,[...list,closeCard(go)],go,null,selected-start)
 }
 /// <summary>Open the wardrobe for this household.</summary>
 function outfits(){return wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin,dot})}
@@ -692,6 +711,26 @@ function trade(buy,n=0,vendor=shop,selected=0){
 function sell(){trade(false)}
 /// <summary>Open the town shop.</summary>
 function market(vendor=shop){if(vendor===shops[2])decor(true);else trade(true,0,vendor)}
+/// <summary>Let any rider read the guide without changing a flower or starting a ride.</summary>
+function howToPlay(exit,page=0){
+ const pages=guidePages(usingPad,minimumGuests)
+ const [picture,title,description]=pages[page]
+ const last=page===pages.length-1
+ const list=[card(last?'✓':'→',last?'Done':'Next',last?exit:()=>howToPlay(exit,page+1),'main')]
+ if(page)list.push(card('←','Previous',()=>howToPlay(exit,page-1)))
+ if(!last)list.push(closeCard(exit))
+ show('guidebook',picture+' '+title,description,list,exit)
+}
+/// <summary>Save the choice for just this flower, leaving the current trip intact.</summary>
+function toggleTutorial(){
+ if(s.tutorial)delete s.tutorial
+ else s.tutorial='ride'
+ showLesson(null)
+ save()
+ if(menu)go()
+ else hudAt=0
+}
+$('skipTutorial').onclick=toggleTutorial
 /// <summary>Control audio and assistance or export a save.</summary>
 function settings(idx=0){
  let list=['music','sound','assist'].map((k,i)=>card(['🎶','🔔','🧭'][i]+(s[k]?' ✅':' ❌'),['Music','Sounds','Gold trail'][i],()=>{
@@ -703,6 +742,7 @@ function settings(idx=0){
   a.download='Charmed-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }),card('🌷','Riders',slots),card('🏰','Home',()=>{go();returnHome()}),closeCard(go))
  list.push(card(s.lightMode?'🌿':'🌄',s.lightMode?'Light graphics':'Full graphics',()=>{s.lightMode=!s.lightMode;save();settings(8)}))
+ list.push(card('📖','How to play',()=>howToPlay(()=>settings(9))),card('🚲',s.tutorial?'Skip tutorial':'Start tutorial',toggleTutorial))
  show('settings','⚙️ Settings','Choose what to change.',list,go,null,idx)
 }
 $('importer').onchange=async e=>{
@@ -782,6 +822,7 @@ const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  let k=e.code
+ if(e.target===$('skipTutorial')&&(k==='Space'||k==='Enter'))return
  if(bindings[k]||dirs[k]){
   e.preventDefault()
   if(!e.repeat)usePad(false)
@@ -970,7 +1011,9 @@ function hud(t){
  const snack=(target?.a||a).food
  const packed=s.bag[snack]?icon(foods[snack])+' ×'+s.bag[snack]:''
  $('stats').innerHTML=illustrated(s.guest?.name?petLabel(s.guest.name):a===shop?'💰 '+s.coins:dot(s.color)+' '+packed)
- const [label,action]=context()
+ const [label,action,verb,near]=context()
+ showLesson(s.tutorial?trailLesson(s,{pad:usingPad,auto,moving:p.moving,transfer,action:verb,near,target,distance:d,
+  destination:a===home?'home':a===shop?'shop':a}):null)
  const waiting=target&&!target.escape&&(progress<1||target.miss)
  $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):(waiting?'':primaryKey()+'　')+label)
  $('mount').hidden=!!transfer||action===mount

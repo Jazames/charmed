@@ -12,6 +12,10 @@ python -m http.server 4173 --bind 127.0.0.1 --directory game
 
 Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard key if the browser blocks sound. A short tap on a connected controller may be needed before the browser exposes it.
 
+New flowers start a hands-on tutorial when you choose **Pack & ride**. Follow the highlighted button to meet a friend, bring them home and pack for the next ride. You can steer or explore at any time. The tutorial saves with each flower and ends when you leave the castle prepared for your next friend.
+
+Choose **Skip** to hide the tips. **Settings → Start tutorial** turns them back on for the current adventure without changing your friends or supplies. Existing saves start with tips off. **How to play** on the flower screen and in Settings covers riding, the friendship book, castle rooms and hosting a ball.
+
 | Action | Standard gamepad | Keyboard |
 |---|---|---|
 | Pedal / brake, hold to reverse | Right / left trigger or stick up / down | W / S or up / down |
