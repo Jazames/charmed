@@ -28,7 +28,7 @@ function pedal(frame,side){
 }
 /// <summary>Construct the playable character. Only the vehicle is shared with the town scene.</summary>
 export function createPlayer(parent,s,bike){
- const root=joint(parent),frame=bike?joint(root):null,vehicle=bike?bicycle(frame):null
+ const root=joint(parent),frame=bike?joint(root):null,vehicle=bike?bicycle(frame,s):null
  const pivot=joint(root),hips=joint(pivot),spine=joint(hips,0,.139),body=joint(spine,0,-.139)
  const head=joint(body,0,.938),skin=tones[s.skin],fabric=palette(s)
  const emote=portrait(head,s.skin,s.hair,fabric.main),tail=hairstyle(head,s.hair,s.cut,fabric.main)

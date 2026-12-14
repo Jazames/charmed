@@ -180,12 +180,43 @@ canvas:active{cursor:grabbing}
  #hud.indoor #tools{font-size:12px}
  #hud.indoor #stats{font-size:12px}
 }
+#top{display:flex}
+#hud:not(.indoor) #wish,#hud.celebrating #wish,#wish:empty{display:none}
+.wishLine{display:inline-flex;align-items:center;gap:.63em;font-size:.94em;min-height:2.85em;padding:.23em .85em .23em .25em;border-radius:2em;background:#282038ee;border:1.5px solid #f7d995;color:#fff6d5;box-shadow:0 3px 12px #26193429}
+.wishFace{display:grid;place-items:center;overflow:hidden;background:linear-gradient(#ffe29e,#fffcdf);border-radius:50%;width:2.28em;height:2.28em}
+.wishFace .friend{height:2.55em;width:2.55em;object-fit:contain;transform:translateY(.1em)}
+.wishItem{position:relative;display:flex;align-items:center;gap:.67em}
+.wishItem i{width:1.36em;height:1.36em}
+.wishItem .picture{width:1.84em;height:1.84em}
+.wishItem em{display:grid;place-items:center;position:absolute;left:1.13em;bottom:-.36em;background:#146548;color:#fff;border:1px solid #fff9c1;border-radius:50%;width:1.17em;height:1.17em;font:900 .82em/1 'Segoe UI',sans-serif}
+#wish{pointer-events:auto}
+#panel .wishLine{margin-bottom:.72em;font-size:.9em;border-radius:1.35em}
+#panel .wishLine strong{display:none}
+#hud:has(#tutorial:not([hidden])) #wish :is(strong,.wishItem>span:not(.picture)),#hud.indoor:has(#tutorial:not([hidden])) #top:has(#wish:not(:empty)) #stats{display:none}
+#menu[data-screen=bikes] .grid button:not(.back){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.33em;padding:.66em .3em;font-weight:700}
+#menu[data-screen=bikes] .grid small{margin:0 0 .3em;font-weight:500}
+#menu[data-screen=bikes] .grid b{height:1.46em;display:grid;place-items:center}
+#menu[data-screen=bikes] .price{margin-top:auto;font-size:.9em;display:block;border-radius:.95em;background:#ffe4a3;color:#603b2a;padding:.23em .78em}
+#menu[data-screen=bikes] .fitted .price{background:#216354;color:white}
+.bikeIcon{display:block;height:1.42em;width:2.55em}
+h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24em}
+@media(max-width:920px){
+ #wish strong{display:none}
+ #hud.indoor #top:has(#wish:not(:empty)) #stats{display:none}
+ #hud.celebrating #top:has(#wish:not(:empty)) #stats{display:inline-flex}
+}
+@media(max-width:680px){
+ #wish .wishItem>span:not(.picture){display:none}
+ #wish .wishLine{gap:.48em;font-size:12px}
+ #panel .wishLine{font-size:.86em}
+ #menu[data-screen=bikes] .grid{gap:.45em}
+}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
 <div id="signs" hidden></div><div id="veil"></div>
 <div id="hud" hidden>
-<div id="top"><span class="pill" id="stats"></span></div>
+<div id="top"><span class="pill" id="stats"></span><div id="wish"></div></div>
 <div id="tools"><button id="ball"></button><button id="book">Y 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
 <div id="speed"></div><div id="guide"><svg viewBox="-40 -40 80 80" id="map" aria-label="Royal map">
 <g id="valleyMap"><g transform="scale(4)"><path d="M-110 -110h220v220h-220Z" fill="#a5ba68"/><path d="M-100 -90H32v39h-62v49h-70Z" fill="#61885b"/><path d="M-32 -98H32v39h-64Z" fill="#ecebe0"/><path d="M40 -33h60v126H40Z" fill="#eec882"/><path d="M-13 4H14V23H-13Z" fill="#cd9778"/><path d="M34 -110V110" stroke="#63c3ce" stroke-width="5"/></g>
@@ -206,7 +237,7 @@ canvas:active{cursor:grabbing}
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='ball ballroom festoons waltz animal-voices art behavior controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery hall landscape main paths pictures player/player player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
+const modules='ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery hall landscape main paths pictures player/player player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

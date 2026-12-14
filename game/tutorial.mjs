@@ -25,10 +25,9 @@ export function trailLesson(s,{pad,auto,moving,transfer,action,near,target,desti
   return step(1,picture,'Enjoy the ride',pad?'Steer with the left stick. RT pedals and LT brakes.':'W pedals, S brakes. Steer with A and D.')
  }
  if(action==='castle')return step(number,'🏰','Visit the castle',prompt(pad,'Castle','go inside'),'action')
- if(s.guest||home&&!target){
-  const title=s.guest?'Take '+s.guest.name+' home':'Back to the castle'
+ if(home&&(!target||action==='home')){
+  const title=s.frontGuest?'Take both friends home':s.guest?'Take '+s.guest.name+' home':'Back to the castle'
   if(action==='home')return step(number,'🏰',title,prompt(pad,'Home','ride home'),'action')
-  if(target)return step(number,'🏰',title,'Wait for the Home button.')
   return step(number,'🏰',title,compass,'compass')
  }
  if(target){
@@ -76,7 +75,8 @@ export function guidePages(pad,minimumGuests){
    'W pedals, S brakes and A or D turns. Drag to look around. Tap the compass or press G for a guided ride.'],
   [icon(animals[0].label),'Make a friend','Open the book (Y). Each friend has a favorite outfit color and snack. Match both, then ride over. '+(pad?'Use A':'Tap the pink button or press Space')+' to hop off, whistle and offer food. Use X for a hint.'],
   ['🏰','Come home','Name your friend and ride through the castle gate. Friends teach you recipes and colors. Pack snacks in the Kitchen and make outfits in Sewing. '+(pad?'Press B for Rooms.':'Tap a sign or press B for Rooms.')],
-  ['🎻','Host a ball','When '+minimumGuests+' friends live at the castle, pick Host a ball in Rooms. Choose a cook and a decorator. They decide what to serve and how the hall will look.']
+  ['🎻','Host a ball','When '+minimumGuests+' friends live at the castle, pick Host a ball in Rooms. Choose a cook and a decorator. They decide what to serve and how the hall will look.'],
+  ['🚲','Upgrade your bike','Sell goods at the castle for coins. Open your book (Y) and choose Bike shop. With a front basket, pack two snacks and pick friends who like the same outfit color.']
  ]
 }
 

@@ -1,4 +1,4 @@
-import {animals,foods,fillings,goods,icon as fallback} from './rules.mjs'
+import {animals,foods,fillings,goods,icon as fallback,newest} from './rules.mjs'
 
 // Existing save files and the first friendship keep the original names and badges.
 const nameSymbols={
@@ -27,7 +27,8 @@ export const petNames=Object.keys(nameSymbols)
 /// <summary>Offer every unused name before recycling one, with a different starting page for each adoption.</summary>
 export function nameChoices(s){
  const taken=new Set(s.pets.map(p=>p.name))
- const start=(s.pets.length*11+s.guest.id*7)%petNames.length
+ if(s.frontGuest)taken.add(s.guest.name)
+ const start=(s.pets.length*11+newest(s).id*7)%petNames.length
  const rotated=petNames.slice(start).concat(petNames.slice(0,start))
  const available=rotated.filter(name=>!taken.has(name))
  return available.length>=4?available:rotated

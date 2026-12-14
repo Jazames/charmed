@@ -4,6 +4,7 @@ import {mantle} from './clothing/capes.mjs'
 import {bodice,armMesh,legMesh} from './clothing/fit.mjs'
 import * as T from './vendor/three.module.js'
 import {colors} from './rules.mjs'
+import {bikeFor} from './bikes.mjs'
 const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
 /// <summary>Round the crust on a diagonal half sandwich. The same profile forms each thin filling.</summary>
 function sandwichSlice(){
@@ -103,19 +104,48 @@ function wicker(){
  willow=new T.CanvasTexture(canvas);willow.colorSpace=T.SRGBColorSpace
  return willow
 }
-/// <summary>Fit the royal city bicycle with fenders, spokes, saddle, brass bell and wicker carrier.</summary>
-export function bicycle(root){
- const teal='#126463',brass='#e2a84c',leather='#804126',rim='#eee2bd'
+/// <summary>Turn the buckles outwards on both ends of the bike, with a raised rack at the front.</summary>
+function carrier(root,front){
+ const rack=group(root,0,front?.154:0,front?.098:0)
+ if(front)rack.rotation.y=Math.PI
+ const basket=new T.Mesh(new T.CylinderGeometry(.342,.268,.293,32,1,true),new T.MeshStandardMaterial({map:wicker(),side:T.DoubleSide}))
+ basket.name=front?'Front basket':'Rear basket'
+ basket.scale.z=.823;basket.position.set(0,1.036,-.782);rack.add(basket)
+ tube(rack,'#804126',0,.889,-.782,.269,.024,.222)
+ for(let [y,r] of [[.905,.269],[1.181,.339]]){
+  const rim=part(rack,'#e3a45e',0,y,-.782,r,r*.821,.184,'ring')
+  rim.rotation.x=Math.PI/2
+ }
+ for(let j of [-1,1]){
+  const strap=box(rack,'#804126',.145*j,1.036,-1.006,.025,.146,.017)
+  strap.rotation.set(-.195,-.424*j,0)
+  part(rack,'#e2a84c',.15*j,1.079,-1.03,.018)
+  rod(root,'#e2a84c',.013,[.07*j,.396,front?.68:-.68],[.198*j,front?1.018:.864,front?.915:-.817])
+ }
+}
+/// <summary>Fit the selected frame with fenders, spokes, saddle, brass bell and wicker carriers.</summary>
+export function bicycle(root,s={}){
+ const bike=bikeFor(s),extra=!!s.garage?.basket
+ const teal=bike.color,brass='#e2a84c',leather='#804126',rim='#eee2bd'
  let front=group(root,0,0,.68),wheels=[]
  for(let s of [-1,1]){
   let mount=s>0?front:root,z=s>0?0:-.68
   let wheel=group(mount,0,.39,z);wheel.rotation.y=Math.PI/2;wheels.push(wheel)
-  for(let [radius,thickness,c] of [[.36,.032,'#251c27'],[.333,.014,rim],[.312,.007,brass]]){
+  for(let [radius,thickness,c] of [[bike.mountain?.347:.36,bike.mountain?.045:.032,'#251c27'],[.323,.014,rim],[.306,.007,brass]]){
    let ring=new T.Mesh(new T.TorusGeometry(radius,thickness,7,40),new T.MeshStandardMaterial({color:c}))
    wheel.add(ring)
   }
   for(let j=0;j<10;j++)part(wheel,'#a7aaa6',0,0,0,.316,.003,.003,'box',j*Math.PI/10)
   part(wheel,brass,0,0,0,.045,.045,.086)
+  if(bike.mountain){
+   const tread=group(wheel)
+   for(let j=0;j<32;j++){
+    const angle=j*Math.PI/16
+    const lug=box(tread,'#403341',.388*Math.cos(angle),.388*Math.sin(angle),0,.008,.019,.043)
+    lug.rotation.z=angle;lug.rotation.y=j%2?.08:-.08
+   }
+   batchParts(tread)
+  }
   let fender=new T.Mesh(new T.TorusGeometry(.417,.026,6,28,2.32),new T.MeshStandardMaterial({color:teal}))
   fender.rotation.set(0,Math.PI/2,.4);fender.position.set(0,.39,z);mount.add(fender)
   for(let j of [-1,1]){
@@ -130,26 +160,28 @@ export function bicycle(root){
  rod(root,teal,.039,[0,.425,.02],[0,.53,.29])
  rod(root,teal,.034,[0,.53,.29],[0,.96,.51])
  rod(root,brass,.017,[0,.69,-.07],[0,.71,.38])
+ if(bike.mountain){
+  rod(root,teal,.026,[0,.89,-.14],[0,.934,.49])
+  for(const j of [-1,1])rod(root,brass,.029,[j*.057,.54,.63],[j*.044,.79,.544])
+ }
+ if(bike.electric){
+  const battery=group(root,0,.709,.365)
+  battery.name='Battery';battery.rotation.x=.46
+  box(battery,'#243048',0,0,0,.073,.208,.062)
+  for(const y of [-.18,.18])box(battery,brass,0,y,0,.075,.014,.064)
+  for(const j of [-1,1])for(const y of [-.064,0,.064])box(battery,'#79efcf',j*.074,y,0,.004,.017,.034)
+  part(root,teal,0,.39,-.68,.082,.092,.092)
+ }
  rod(root,brass,.026,[0,.86,.53],[0,1.27,.44])
  part(root,leather,0,1,-.17,.174,.068,.225)
  rod(root,brass,.022,[-.32,1.27,.44],[.32,1.27,.44])
  for(let s of [-1,1])rod(root,leather,.032,[s*.29,1.27,.46],[s*.33,1.265,.35])
  part(root,brass,.215,1.32,.44,.06,.065,.06)
- part(root,brass,0,1.035,.65,.092,.092,.11)
- part(root,white,0,1.035,.72,.078,.078,.054)
- const basket=new T.Mesh(new T.CylinderGeometry(.342,.268,.293,32,1,true),new T.MeshStandardMaterial({map:wicker(),side:T.DoubleSide}))
- basket.scale.z=.823;basket.position.set(0,1.036,-.782);root.add(basket)
- tube(root,leather,0,.889,-.782,.269,.024,.222)
- for(let [y,r] of [[.905,.269],[1.181,.339]]){
-  let rim=part(root,'#e3a45e',0,y,-.782,r,r*.821,.184,'ring')
-  rim.rotation.x=Math.PI/2
- }
- for(let j of [-1,1]){
-  let strap=box(root,leather,.145*j,1.036,-1.006,.025,.146,.017)
-  strap.rotation.set(-.195,-.424*j,0)
-  part(root,brass,.15*j,1.079,-1.03,.018)
-  rod(root,brass,.013,[.07*j,.396,-.68],[.198*j,.864,-.817])
- }
+ const lamp=extra?1.064:.65
+ part(root,brass,0,1.035,lamp,.092,.092,.11)
+ part(root,white,0,1.035,lamp+.07,.078,.078,.054)
+ carrier(root,false)
+ if(extra)carrier(root,true)
  for(let j of [-1,1])rod(root,'#583f37',.01,[-.098,.425+.094*j,.005],[-.098,.39+.048*j,-.68])
  for(let [z,y,r] of [[.005,.425,.098],[-.68,.39,.051]])part(root,brass,-.098,y,z,r,r,r,'ring').rotation.y=Math.PI/2
  part(root,'#cb183e',0,.863,-1.008,.054,.046,.03)

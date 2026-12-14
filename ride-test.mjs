@@ -1,14 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites} from './game/world.mjs'
+import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater} from './game/paths.mjs'
-import {shop} from './game/town.mjs'
+import {shop,bikeShop} from './game/town.mjs'
+import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
@@ -19,7 +20,7 @@ valley(scene)
 const {trees}=plantValley(scene,()=>{})
 
 /// <summary>Check the entire curve, including the space between even the fastest frames.</summary>
-function checkTrip(from,to){
+function checkTrip(from,to,bike=city){
  const p={x:from.x,z:from.z,face:Math.PI,steps:0}
  stop(p)
  const path=route(p,to)
@@ -41,8 +42,8 @@ function checkTrip(from,to){
   }
   assert.ok(path.length)
   const dt=[.016,.027,.08][i%3],x=p.x,z=p.z
-  guide(p,path,dt,offRoad(x,z),distance)
-  assert.ok(Math.hypot(p.x-x,p.z-z)<=11.8*dt+.00001)
+  guide(p,path,dt,offRoad(x,z),distance,bike)
+  assert.ok(Math.hypot(p.x-x,p.z-z)<=11.8*(bike.electric?1.35:1)*dt+.00001)
   assert.ok(clear(p.x,p.z))
  }
  assert.fail('Guide stalled going to '+JSON.stringify(to))
@@ -50,14 +51,88 @@ function checkTrip(from,to){
 
 test('guide reaches every encounter and market in both directions, and uses all five bridges',()=>{
  const gate={x:0,z:180}
- for(const to of [...sites,shop]){
+ for(const to of [...sites,shop,bikeShop]){
   checkTrip(gate,to)
   checkTrip(to,home)
+  checkTrip(gate,to,hybrid)
+  checkTrip(to,home,hybrid)
  }
  for(const z of bridges)checkTrip({x:117,z:z-1.7},{x:155,z:z+1.7})
  const path=route(gate,sites[0])
  const headings=path.slice(1).map((point,i)=>Math.round(Math.atan2(point.x-path[i].x,point.z-path[i].z)*50))
  assert.ok(new Set(headings).size>15)
+})
+
+test('bike upgrades credit earlier purchases, swap for free and survive old and new saves',()=>{
+ for(const path of [[mountain,electric],[electric,mountain],[electric,hybrid],[mountain,hybrid],[hybrid]]){
+  const s=fresh(),before=structuredClone(s)
+  assert.equal(bikeFor(s),city)
+  assert.ok(validGarage(s))
+  assert.equal(purchase(s,hybrid),false)
+  assert.deepEqual(s,before)
+  s.coins=hybrid.cost+basket.cost
+  assert.ok(purchase(s,basket))
+  for(const bike of path)assert.ok(purchase(s,bike))
+  assert.equal(s.coins,0)
+  const loaded=JSON.parse(JSON.stringify(s))
+  assert.ok(validGarage(loaded))
+  for(const bike of [city,electric,mountain,hybrid]){
+   assert.equal(price(loaded,bike),0)
+   assert.ok(purchase(loaded,bike))
+   assert.equal(bikeFor(loaded),bike)
+   assert.equal(loaded.garage.basket,true)
+  }
+ }
+ assert.equal(validGarage({garage:{model:'hybrid',mountain:true}}),false)
+})
+
+test('electric speed, mountain traction and water limits apply on manual and guided rides',()=>{
+ for(const auto of [false,true]){
+  const speed=(bike,slow,x=0,z=180)=>{
+   const p={x,z,face:0,steps:0};stop(p)
+   for(let i=0;i<100;i++){
+    p.z=z
+    if(auto)guide(p,[{x,z:z+100}],.08,slow,100,bike)
+    else cycle(p,.08,0,1,0,slow,(r,dx,dz)=>{r.z+=dz},bike)
+   }
+   return p.speed
+  }
+  assert.ok(speed(city,true)<speed(city,false))
+  assert.equal(speed(mountain,true),speed(city,false))
+  assert.ok(speed(electric,false)>speed(city,false)*1.34)
+  assert.ok(speed(electric,true)<speed(electric,false))
+  assert.equal(speed(hybrid,true),speed(electric,false))
+  assert.ok(speed(hybrid,true,...pools[0])<=1.85)
+ }
+})
+
+test('both seats, snack counts, unique names, occupied sites and rewards survive a reload',()=>{
+ const s=fresh(),first=sites[0],second=sites[1]
+ s.closet=[0];s.bag[0]=3
+ assert.equal(lunchPartner(s,first),null)
+ assert.ok(purchase(s,basket))
+ assert.equal(lunchPartner(s,first),second)
+ assert.ok(offer(s,first,0))
+ assert.equal(offer(s,second,1),false)
+ s.guest.name='Pip'
+ assert.equal(offer(s,first,0),false)
+ assert.equal(ridingPartners(s,first)[0].i,1)
+ assert.ok(offer(s,second,1))
+ assert.equal(deliver(s).length,0)
+ assert.equal(s.pets.length,0)
+ const loaded=JSON.parse(JSON.stringify(s))
+ assert.ok(!nameChoices(loaded).includes('Pip'))
+ loaded.frontGuest.name='Coco'
+ assert.equal(offer(loaded,first,40),false)
+ assert.equal(loaded.bag[0],1)
+ assert.deepEqual([...occupiedSites(loaded)],[0,1])
+ assert.equal(deliver(loaded).length,2)
+ assert.equal(deliver(loaded).length,0)
+ assert.deepEqual(loaded.pets.map(q=>q.name),['Pip','Coco'])
+ assert.deepEqual(loaded.stock.slice(0,2),[1,1])
+ assert.equal(loaded.goal,2)
+ assert.equal(loaded.frontGuest,undefined)
+ assert.deepEqual([...occupiedSites(loaded)],[0,1])
 })
 
 test('a front wheel catches the trunk, the rider clears it, and reverse remains available',()=>{

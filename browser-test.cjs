@@ -69,6 +69,7 @@ async function smoke(){
   await see('Pip lives')
   await press(0)
   await see('Pack PB and J')
+  assert.equal(await page.locator('#wish .wishLine').getAttribute('aria-label'),'Pigeon wants Rose and PB and J')
   assert.match(await page.locator('#lessonDetail').innerText(),/LB to visit Kitchen/)
   await press(0);await see('Pick a snack')
   assert.equal(await page.locator('.grid button').count(),3) // Two learned recipes and Back.
@@ -114,7 +115,53 @@ async function smoke(){
   console.log('All player outfits, hand contacts and mesh disposal passed')
   await drivetrainCheck(page)
   console.log('Separate chain clicks at three speeds, freewheel and silence at rest passed')
+  await upgradesCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Bike shop, free switches, castle wish list and packing for two passed')
  }finally{await browser.close()}
+}
+/// <summary>Check the actual shop and kitchen menus using a flower created without bike data.</summary>
+async function upgradesCheck(page){
+ const load=async()=>{
+  await page.reload()
+  await page.getByRole('button',{name:'Sunflower Continue'}).click()
+  await page.locator('#hud').waitFor({state:'visible'})
+ }
+ const click=name=>page.getByRole('button',{name}).click()
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.1')))
+ await page.reload()
+ await page.getByText('Choose your flower').waitFor()
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs'),{bikeShop}=await import('./town.mjs')
+  const s=fresh()
+  s.closet=[0];s.rare=[];s.coins=16
+  s.position={x:bikeShop.x,z:bikeShop.z,face:Math.PI,yaw:0,pitch:0,steps:0,bike:true}
+  localStorage.setItem('charmed.v1.1',JSON.stringify(s))
+ })
+ await load()
+ await page.locator('#action').filter({hasText:'Bike shop'}).click()
+ await click('Front basket')
+ await click(/^Mountain bike/)
+ await click('Electric mountain bike')
+ await click(/^City bike/)
+ await click('Electric mountain bike')
+ await click('Back')
+ assert.equal((await saved()).coins,0)
+ await page.reload()
+ await page.getByText('Choose your flower').waitFor()
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('charmed.v1.1'))
+  s.position={x:0,z:4.33,face:Math.PI,yaw:0,pitch:0,steps:0,inside:true,bike:false}
+  localStorage.setItem('charmed.v1.1',JSON.stringify(s))
+ })
+ await load()
+ await page.locator('#compass').click()
+ await click('Pack for two')
+ const result=await saved()
+ assert.equal(result.bag[0],2)
+ assert.equal(result.garage.model,'hybrid')
+ assert.ok(result.garage.basket)
+ assert.equal(await page.locator('#wish .wishItem em').count(),2)
 }
 /// <summary>Pose every garment on the playable rig, independently of a save's unlocks.</summary>
 async function playerCheck(page){
@@ -251,7 +298,7 @@ async function tutorialCheck(page){
  const button=name=>page.getByRole('button',{name})
  await page.keyboard.press('Escape')
  await button('How to play').click()
- for(const title of ['Make a friend','Come home','Host a ball']){
+ for(const title of ['Make a friend','Come home','Host a ball','Upgrade your bike']){
   await button('Next').click()
   await page.locator('#panel h2').filter({hasText:title}).waitFor()
  }

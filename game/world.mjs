@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
-import {animals} from './rules.mjs'
+import {animals,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
 import {park,houses,shops} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
@@ -17,7 +17,7 @@ for(const [id,x,z] of [
 /// <summary>Old saves without a site came from the original species location. Separate siblings keep their own sites.</summary>
 export function occupiedSites(s){
  const taken=new Set()
- for(const pet of s.pets){
+ for(const pet of [...s.pets,...passengers(s)]){
   const index=Number.isInteger(pet.site)&&sites[pet.site]?.id===pet.id?pet.site:pet.id
   taken.add(index)
  }
@@ -28,6 +28,21 @@ export function destination(s,index=s.goalSite){
  const taken=occupiedSites(s)
  if(Number.isInteger(index)&&sites[index]?.id===s.goal&&!taken.has(index))return sites[index]
  return sites.find((a,i)=>a.id===s.goal&&!taken.has(i))
+}
+/// <summary>Offer only reachable second passengers whose food and color already match this trip.</summary>
+export function ridingPartners(s,p){
+ if(!s.guest||!hasSeat(s))return []
+ const taken=occupiedSites(s)
+ return sites.flatMap((a,i)=>taken.has(i)||!ready(s,a)?[]:[{a,i,d:Math.round(Math.hypot(a.x-p.x,a.z-p.z))}])
+  .sort((a,b)=>a.d-b.d)
+}
+/// <summary>Find a second stop for the kitchen using only recipes learned and sites still occupied.</summary>
+export function lunchPartner(s,next){
+ if(!s.garage?.basket||!next||!canPrepare(s,next))return null
+ const taken=occupiedSites(s)
+ const distance=a=>Math.hypot(a.x-next.x,a.z-next.z)
+ return sites.filter((a,i)=>a!==next&&!taken.has(i)&&favorite(s,a)===favorite(s,next)&&canPrepare(s,a))
+  .sort((a,b)=>distance(a)-distance(b))[0]??null
 }
 const blocks=[]
 // Include trees just outside a cell so one lookup covers a full frame of travel.

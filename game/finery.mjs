@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js'
-import {part,group,box,tube} from './art.mjs'
+import {part,group,box,tube,rod} from './art.mjs'
 
 const gold='#ffbf52',cream='#fff0c9',wine='#992e56',ink='#302044',leaf='#4a8e54'
 const sides=[-1,1]
@@ -7,6 +7,19 @@ const sides=[-1,1]
 function sunburst(g,x,y,z,r){
  for(let i=0;i<4;i++)part(g,gold,x,y,z,r*(i%2?.68:1),r*.106,r*.056,'rock',i*Math.PI/4)
  part(g,'#40b9af',x,y,z,r*.298,r*.298,r*.139)
+}
+/// <summary>Display two enamel bikes on the workshop counters with brass hubs and handlebars.</summary>
+function displayBike(g,x,z,color){
+ for(const side of sides){
+  part(g,ink,x+side*.515,1.17,z,.31,.31,.42,'ring')
+  part(g,gold,x+side*.515,1.17,z,.06,.06,.085)
+ }
+ const seat=[x-.243,1.54,z],crank=[x+.04,1.17,z],post=[x+.351,1.55,z]
+ for(const [a,b] of [[[x-.515,1.17,z],seat],[seat,crank],[crank,[x-.515,1.17,z]],[crank,post],[seat,post],[post,[x+.515,1.17,z]]])rod(g,color,.036,a,b)
+ part(g,ink,x-.243,1.59,z,.13,.049,.09)
+ rod(g,gold,.033,post,[x+.315,1.73,z])
+ rod(g,ink,.031,[x+.315,1.73,z-.196],[x+.315,1.73,z+.196])
+ part(g,gold,x+.04,1.17,z,.095,.095,.074)
 }
 /// <summary>Batch timber shutters, transoms, carved doors and market produce with the existing street.</summary>
 export function frontage(g,x,z,color,market){
@@ -40,15 +53,15 @@ export function frontage(g,x,z,color,market){
     tube(g,'#66402d',x+3.451*j,1.311,z+5.241*s,.066,1.311,.066)
     box(g,'#aa6a39',x0,.412,z+4.627*s,.94,.424,.429)
     for(let k=0;k<3;k++)box(g,'#e9ac65',x0,.162+.25*k,z+5.072*s,1.008,.096,.034)
+     if(market.icon==='🚲'){
+      displayBike(g,x0,z+4.73*s,j>0?'#c7433b':'#375cbd')
+      continue
+     }
     for(let k=0;k<10;k++){
      let px=x0-.69+.351*(k%5),pz=z+(4.81-.34*Math.floor(k/5))*s
      if(market.icon==='🥖'){
       part(g,k%2?'#d78237':'#efb251',px,1.058,pz,.136,.324,.119,'ball',.23)
       for(let n=0;n<3;n++)part(g,cream,px,1.01+.1*n,pz+.118*s,.097,.017,.021,'ball',-.24)
-     }else if(market.icon==='🍭'){
-      tube(g,cream,px,1.091,pz,.021,.253,.021)
-      part(g,k%2?'#ed688a':'#a96ab6',px,1.357,pz,.163,.179,.112)
-      part(g,cream,px,1.357,pz+.104*s,.076,.076,.021,'ring')
      }else if(market.icon==='🌷'){
       part(g,leaf,px,1.04,pz,.073,.24,.055,'ball',.24)
       part(g,k%2?'#fa5a89':'#f7bc33',px,1.293,pz,.157,.18,.15)

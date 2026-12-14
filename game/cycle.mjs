@@ -17,15 +17,16 @@ function bearing(p,path,reach){
  return Math.atan2(last.x-p.x,last.z-p.z)
 }
 /// <summary>Spend the entire distance budget along the checked curve. Anticipate bends before banking.</summary>
-export function guide(p,path,dt,slow,remaining){
+export function guide(p,path,dt,slow,remaining,bike){
  const speed=p.speed||0,near=bearing(p,path,1.1),ahead=bearing(p,path,3.4+speed*.32)
  const heading=turnTo(near,ahead,.45),turn=turnTo(near,ahead,1)-near
  const error=turnTo(p.face,heading,1)-p.face
  const wet=inWater(p.x,p.z)
- const limit=Math.min(wet?1.85:slow?8.8:11.8,11.8/(1+1.7*Math.abs(turn)),Math.max(1.8,2*(remaining-3)))
+ const boost=bike?.electric?1.35:1
+ const limit=Math.min(wet?1.85:(slow&&!bike?.mountain?8.8:11.8)*boost,11.8*boost/(1+1.7*Math.abs(turn)),Math.max(1.8,2*(remaining-3)))
  // Turn the bike around before setting off on the return trip.
  const target=limit*Math.max(0,Math.cos(error))
- p.speed=Math.max(speed-dt*12,Math.min(speed+dt*6,target))
+ p.speed=Math.max(speed-dt*12*boost,Math.min(speed+dt*6*boost,target))
  if(wet)p.speed=Math.min(p.speed,1.85)
  p.face+=error*(1-Math.exp(-dt*8))
  p.lean+=(-Math.max(-.32,Math.min(.32,turn*p.speed*.099))-p.lean)*(1-Math.exp(-dt*6))
@@ -43,13 +44,14 @@ export function guide(p,path,dt,slow,remaining){
  p.steps+=dt*p.speed/.4;p.cadence=(p.cadence||0)+dt*p.speed*1.36
 }
 /// <summary>Low-pass steering, coast between pedal strokes and bank toward the center of a turn.</summary>
-export function cycle(p,dt,steering,pedal,brake,slow,advance){
+export function cycle(p,dt,steering,pedal,brake,slow,advance,bike){
  const ease=n=>1-Math.exp(-n*dt)
  let speed=p.speed||0
  if(brake>.02)p.cruise=false
  let effort=Math.max(pedal,p.cruise?.78:0)
  const wet=inWater(p.x,p.z)
- const limit=wet?1.85:slow?8.6:11.8
+ const rough=slow&&!bike?.mountain
+ const limit=wet?1.85:(rough?8.6:11.8)*(bike?.electric?1.35:1)
  // A short brake stops at zero. Holding it through the stop backs out at walking speed.
  if(brake>0){
   if(speed>0){
@@ -57,7 +59,7 @@ export function cycle(p,dt,steering,pedal,brake,slow,advance){
   }else if(p.brakePause>0||pedal>0){
    p.brakePause=Math.max(0,(p.brakePause||0)-dt)
    speed=Math.min(0,speed+dt*10)
-  }else speed+=(-(slow?2.45:3.25)*brake-speed)*ease(2.6)
+  }else speed+=(-(rough?2.45:3.25)*brake-speed)*ease(2.6)
  }else{
   p.brakePause=0
   if(effort>0)speed=speed<0?Math.min(0,speed+dt*10):speed+(limit*effort-speed)*ease(speed>limit?2.8:1.02)

@@ -104,22 +104,35 @@ export function make(s,type,i,style=0){
  }
  return true
 }
-/// <summary>Consume one matching meal only on successful friendship.</summary>
-export function offer(s,a){
- if(s.guest||!ready(s,a))return false
+/// <summary>Keep the original guest field for one-passenger saves, in boarding order.</summary>
+export function passengers(s){return [s.guest,s.frontGuest].filter(Boolean)}
+/// <summary>Both baskets use the same naming and recovery screen.</summary>
+export function newest(s){return s.frontGuest||s.guest}
+/// <summary>Only a named passenger can share the ride with a second friend.</summary>
+export function hasSeat(s){return !s.guest||!!(s.garage?.basket&&s.guest.name&&!s.frontGuest)}
+/// <summary>Distinguish two encounters of the same species by their original locations.</summary>
+export function onBoard(s,site){
+ return (s.guest?.site??s.guest?.id)===site||(s.frontGuest?.site??s.frontGuest?.id)===site
+}
+/// <summary>Consume one matching meal only when a distinct animal can board.</summary>
+export function offer(s,a,site=a.id){
+ if(!hasSeat(s)||onBoard(s,site)||!ready(s,a))return false
  s.bag[a.food]--
- s.guest={id:a.id,rare:!!s.rare?.includes(a.id)}
+ s[s.guest?'frontGuest':'guest']={id:a.id,site,rare:!!s.rare?.includes(a.id)}
  return true
 }
-/// <summary>Deliver a passenger, award the first harvest and identify new patterns.</summary>
+/// <summary>Settle both baskets together. Each resident earns a harvest, each species teaches once.</summary>
 export function deliver(s){
- let p=s.guest
- if(!p?.name)return []
- const first=!s.pets.some(q=>q.id===p.id)
- s.pets.push(p);s.stock[p.id]++;s.guest=null;delete s.goalSite
- s.rare=s.rare?.filter(i=>i!==p.id)
+ const riding=passengers(s),lessons=[]
+ if(!riding.length||riding.some(q=>!q.name))return []
+ for(const p of riding){
+  if(!s.pets.some(q=>q.id===p.id))lessons.push(lesson(s,animals[p.id]))
+  s.pets.push(p);s.stock[p.id]++
+  s.rare=s.rare?.filter(i=>i!==p.id)
+ }
+ s.guest=null;delete s.frontGuest;delete s.goalSite
  s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
- return first?[lesson(s,animals[p.id])]:[]
+ return lessons
 }
 /// <summary>Produce each minute of play, with a separate shelf for every material.</summary>
 export function tick(s,dt){

@@ -5,9 +5,10 @@ export const shops=[
  {x:10,z:62,name:'Market',icon:'🛍️',color:'#b73356'},
  {x:21,z:62,name:'Bakery',icon:'🥖',color:'#d27426'},
  {x:32,z:62,name:'Flower shop',icon:'🌷',color:'#24786a'},
- {x:43,z:62,name:'Sweet shop',icon:'🍭',color:'#9450af'}
+ {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'}
 ]
 export const shop=shops[0]
+export const bikeShop=shops[3]
 export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
 export const parkTrees=[[-26,55],[-21,66],[-11,50],[-10,63],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
 const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]

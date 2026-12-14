@@ -3,7 +3,7 @@ import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament,station} from './finery.mjs'
-import {part,group,pet,box,tube,release,batchParts} from './art.mjs'
+import {part,group,pet,box,tube,release,batchParts,bicycle} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites} from './world.mjs'
@@ -11,7 +11,7 @@ import {createHall,rooms} from './hall.mjs'
 import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
-import {animals,foods,favorite,colors,teacher} from './rules.mjs'
+import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
 renderer.shadowMap.enabled=true
@@ -85,7 +85,7 @@ const markets=shops.map(vendor=>{
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let reaching=0,hero,passenger,showRider,showPet,start=0,pose=0,dish
+let reaching=0,hero,riders=[],showRider,showPet,start=0,pose=0,dish
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -103,16 +103,17 @@ export function rebuild(s,p){
  }else scene.add(actors)
  hero=createPlayer(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
- passenger=dish=null;reaching=0
- if(s.guest){
-  passenger=pet(hero.frame,animals[s.guest.id],s.guest.rare)
+ dish=null;reaching=0
+ riders=passengers(s).map((q,i)=>{
+  const passenger=pet(hero.frame,animals[q.id],q.rare)
   const size=Math.min(.43,.76/passenger.userData.height)
-  passenger.scale.setScalar(size);passenger.rotation.y=-Math.PI*.86
-  const seat=Math.max(.958,1.59-size*passenger.userData.height)
-  passenger.userData.seat=seat
-  passenger.position.set(0,seat,-.79)
-  part(hero.frame,'#efabb4',0,seat-.018,-.782,.299,.069,.234)
- }
+  const seat=Math.max(.958,1.59-size*passenger.userData.height)+(i?.154:0)
+  const z=i?.88:-.782,angle=i?.4:-Math.PI*.86
+  passenger.scale.setScalar(size);passenger.rotation.y=angle
+  passenger.position.set(0,seat,z)
+  part(hero.frame,'#efabb4',0,seat-.018,z,.299,.069,.234)
+  return {passenger,seat,z,angle,side:i?-1:1}
+ })
  const taken=occupiedSites(s)
  for(let e of entries){
   e.adopted=taken.has(e.i)
@@ -126,7 +127,7 @@ export function rebuild(s,p){
  batchParts(garden)
 }
 /// <summary>Frame a recipe or outfit, or play a pet's walk to its work station.</summary>
-export function preview(s,q=null,arrival=false,recipe=null){
+export function preview(s,q=null,arrival=false,recipe=null,garage=null){
  release(model);spinStart=-10;showRider=showPet=null;start=performance.now()/1000
  pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
@@ -134,7 +135,11 @@ export function preview(s,q=null,arrival=false,recipe=null){
  tube(model,'#ffce77',0,-.044,0,1.39,.025,1.11)
  tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
- if(recipe!=null){
+ if(garage){
+  const frame=group(model)
+  bicycle(frame,{garage});frame.rotation.y=1.28;frame.scale.setScalar(1.58)
+  shadow(frame,.52)
+ }else if(recipe!=null){
   const plate=displayDish(model,recipe)
   batchParts(model)
   shadow(plate,.185)
@@ -265,18 +270,18 @@ function parkBike(p,transfer,seat,y){
  frame.scale.setScalar(scale)
 }
 /// <summary>Jump down from the parked basket and follow the rider into the hall.</summary>
-function escort(p,c,t){
- const start=c.riding?.71:0
+function escort(p,c,t,{passenger,seat,z,side,angle}){
+ const start=(c.riding?.71:0)+(side<0?.13:0)
  const hop=T.MathUtils.smoothstep(c.time,start,start+.61)
  const trail=T.MathUtils.smoothstep(c.time,start+.5,start+1.25)
  const frame=hero.frame
- v.set(0,passenger.userData.seat,-.79)
+ v.set(0,seat,z)
  frame.localToWorld(v)
- v.x+=(.86-v.x)*hop
+ v.x+=(side*.86-v.x)*hop
  v.z+=(p.z-.55-v.z)*hop
  v.y+=(.064-v.y)*hop+(reducedMotion.matches?0:Math.sin(Math.PI*hop)*.68)
  passenger.position.copy(frame.worldToLocal(v))
- passenger.rotation.y=turnTo(-Math.PI*.86,-.27,hop)
+ passenger.rotation.y=turnTo(angle,-.27*side,hop)
  passenger.rotation.z=.116*hop
  passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
 }
@@ -360,7 +365,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
  hero.root.rotation.x=fall?0:-mounted*Math.atan(slope/1.36)
  hero.root.rotation.z=p.bike?p.lean||0:0
- const serving=target&&!menu&&!target.miss&&(!s.guest||target.gift)
+ const serving=target&&!menu&&!target.miss&&(hasSeat(s)||target.gift)
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
  const whistle=target&&!target.escape&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
  parkBike(p,transfer,fall?0:seat,y)
@@ -370,9 +375,9 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  }
  hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side,fall)
  if(dish)dish.plate.visible=false
- if(passenger){
-  if(crossing&&!crossing.out)escort(p,crossing,t)
-  else passenger.userData.pose(t,.26,0,true)
+ for(const rider of riders){
+  if(crossing&&!crossing.out)escort(p,crossing,t,rider)
+  else rider.passenger.userData.pose(t+rider.side*.31,.26,0,true)
  }
  yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
  bubbleRoot.hidden=!!menu||!!fall||!!crossing
@@ -382,7 +387,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  }
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
-  if(e.adopted||dist>(s.lightMode?55:86)||title||(s.guest?.site===e.i&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
+  if(e.adopted||dist>(s.lightMode?55:86)||title||(onBoard(s,e.i)&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
   if(!e.toy){
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
