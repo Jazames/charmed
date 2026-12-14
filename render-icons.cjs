@@ -7,9 +7,10 @@ async function renderIcons(){
  try{
   const page=await browser.newPage()
   await page.goto('http://127.0.0.1:4173/rules.mjs')
-  const pictures=await page.evaluate(async()=>{
+  const pictures=await page.evaluate(async wardrobeOnly=>{
    const T=await import('./vendor/three.module.js')
-   const {pet,rider,release}=await import('./art.mjs'),{animals,fresh,styles,colors}=await import('./rules.mjs')
+   const {createPlayer}=await import('./player/player.mjs')
+   const {pet,release}=await import('./art.mjs'),{animals,fresh,styles,colors}=await import('./rules.mjs')
    const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
    const camera=new T.OrthographicCamera(-.985,.985,1.25,-1.25,.01,20)
    const scene=new T.Scene(),key=new T.DirectionalLight('#fff0da',2.45)
@@ -33,13 +34,14 @@ async function renderIcons(){
    const wardrobe=styles.map((_,style)=>{
     ctx.clearRect(0,0,sheet.width,sheet.height)
     colors.forEach((_,color)=>{
-     rider(model,{...fresh(),style,color,cut:[0,1,3,2][style%4],skin:style%4,hair:style%5},false)
+     createPlayer(model,{...fresh(),style,color,cut:[0,1,3,2][style%4],skin:style%4,hair:style%5},false)
      renderer.render(scene,camera)
      ctx.drawImage(renderer.domElement,color%4*160,Math.floor(color/4)*204)
      release(model)
     })
     return sheet.toDataURL('image/webp',.92).split(',')[1]
    })
+   if(wardrobeOnly)return {wardrobe}
    renderer.setSize(168,168)
    const friends=animals.map(a=>{
     const friend=pet(model,a)
@@ -65,7 +67,7 @@ async function renderIcons(){
     return render()
    })
    return {wardrobe,friends}
-  })
+  },process.argv.includes('--wardrobe-only'))
   for(let [name,images] of Object.entries(pictures)){
    fs.mkdirSync('game/'+name,{recursive:true})
    images.forEach((data,i)=>fs.writeFileSync('game/'+name+'/'+i+'.webp',Buffer.from(data,'base64')))

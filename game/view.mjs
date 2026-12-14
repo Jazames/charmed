@@ -3,7 +3,8 @@ import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament,station} from './finery.mjs'
-import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
+import {part,group,pet,box,tube,release,batchParts} from './art.mjs'
+import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
@@ -100,7 +101,7 @@ export function rebuild(s,p){
  if(p.inside){
   hall??=createHall();hall.sync(s);hall.scene.add(actors)
  }else scene.add(actors)
- hero=rider(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ hero=createPlayer(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  passenger=dish=null;reaching=0
  if(s.guest){
@@ -161,7 +162,7 @@ export function preview(s,q=null,arrival=false,recipe=null){
    part(model,'#633749',0,1.08,-.08,.53,.53,.039)
    part(model,'#e8ac53',0,2.08,-.05,.139,.139,.046,'ring')
   }
- }else{showRider=rider(model,s,false);showRider.root.scale.setScalar(1.32)}
+ }else{showRider=createPlayer(model,s,false);showRider.root.scale.setScalar(1.32)}
 }
 /// <summary>Project a bubble above a visible friend.</summary>
 function label(b,x,y,z){

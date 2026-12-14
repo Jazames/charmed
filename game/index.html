@@ -154,7 +154,7 @@ canvas:active{cursor:grabbing}
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='ball ballroom festoons waltz animal-voices art behavior controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery hall landscape main paths pictures pools rules sculpt snacks sound town trees view wetlands wildlife world'
+const modules='ball ballroom festoons waltz animal-voices art behavior controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery hall landscape main paths pictures player/player player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

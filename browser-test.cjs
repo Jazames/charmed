@@ -96,9 +96,53 @@ async function smoke(){
   await ballCheck(page)
   assert.deepEqual(errors,[])
   console.log('Ball planning, dancing, save reload, waltz, hall restoration and wardrobe passed')
+  await playerCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('All player outfits, hand contacts and mesh disposal passed')
   await drivetrainCheck(page)
   console.log('Separate chain clicks at three speeds, freewheel and silence at rest passed')
  }finally{await browser.close()}
+}
+/// <summary>Pose every garment on the playable rig, independently of a save's unlocks.</summary>
+async function playerCheck(page){
+ const count=await page.evaluate(async()=>{
+  const {createPlayer}=await import('./player/player.mjs')
+  const {release}=await import('./art.mjs')
+  const {fresh,styles}=await import('./rules.mjs')
+  const {Group,Vector3}=await import('./vendor/three.module.js')
+  const parent=new Group(),v=new Vector3()
+  for(const [style,name] of styles.entries()){
+   const save={...fresh(),style,color:style%12,skin:style%4,cut:style%4,hair:style%5}
+   const actor=createPlayer(parent,save,true)
+   const maps=new Set()
+   actor.root.traverse(node=>{
+    const map=node.material?.map
+    if(!map||actor.frame.getObjectById(node.id))return
+    maps.add(map)
+    map.addEventListener('dispose',()=>maps.delete(map))
+   })
+   if(!maps.size)throw Error(name+' has no player textures')
+   for(const [seat,offer,call,dance] of [[0,0,0,0],[.54,0,0,0],[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]){
+    actor.animate(.625,{steps:1.48,cadence:style,bike:seat===1,moving:true},offer,seat,call,1,null,{dance})
+    parent.updateMatrixWorld()
+    parent.traverse(node=>{
+     if(!node.matrixWorld.elements.every(Number.isFinite))throw Error(name+' transform')
+     if(!node.isMesh)return
+     const {position,normal}=node.geometry.attributes
+     if(!position.array.every(Number.isFinite)||!normal.array.every(Number.isFinite))throw Error(name+' surface')
+    })
+    if(seat===1||offer)actor.palms.forEach((hand,i)=>{
+     const side=i?1:-1
+     const target=offer?new Vector3(side*.118,1.239,.441):new Vector3(side*.304,1.294,.405)
+     if(hand.getWorldPosition(v).distanceTo(target)>.01)throw Error(name+' lost hand contact')
+    })
+   }
+   release(parent)
+   if(maps.size||parent.children.length)throw Error(name+' was not released')
+  }
+  return styles.length
+ })
+ assert.equal(count,30)
 }
 /// <summary>Exercise both hosts' menus with enough friends to make a second page.</summary>
 async function ballCheck(page){

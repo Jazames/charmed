@@ -104,7 +104,7 @@ function wicker(){
  return willow
 }
 /// <summary>Fit the royal city bicycle with fenders, spokes, saddle, brass bell and wicker carrier.</summary>
-function bicycle(root){
+export function bicycle(root){
  const teal='#126463',brass='#e2a84c',leather='#804126',rim='#eee2bd'
  let front=group(root,0,0,.68),wheels=[]
  for(let s of [-1,1]){

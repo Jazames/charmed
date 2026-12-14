@@ -132,11 +132,11 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 ## Development and release
 
-The clothing catalog and save key conversion live in `game/clothing/catalog.mjs`. The rest of that folder contains the wardrobe menus, fitted sleeves and leg meshes, tailoring, skirt and sleeve patterns, cape animation and woven textures. The game keeps the original garment numbers.
+The [playable character and animation notes](CHARACTER.md) cover the new rig, outfits and research sources. The catalog and save key conversion live in `game/clothing/catalog.mjs`. The wardrobe menus still use those garment numbers. Player garments live in `game/player`, and town guests retain the original tailoring in `game/clothing`.
 
-Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
+Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits. Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
 
-Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+Run `node --test ride-test.mjs player-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
 The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, individual drivetrain clicks, recovery from a crash with a passenger, ball planning, dancing, a ballroom reload, violin playback and switching outfits.
 

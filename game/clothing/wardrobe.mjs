@@ -3,7 +3,7 @@ const {shades,styles,teacher}=R
 /// <summary>Crop the actual fabric color from the twelve rendered poses of this style.</summary>
 export function garmentPicture(style,color){
  const x=color%4*100/3,y=Math.floor(color/4)*50
- return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=3);background-position:'+x+'% '+y+'%"></span>'
+ return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=4);background-position:'+x+'% '+y+'%"></span>'
 }
 /// <summary>Keep fitting, dye and closet menus on the currently selected flower slot.</summary>
 export function wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin,dot}){

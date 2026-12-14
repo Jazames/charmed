@@ -1,0 +1,178 @@
+import * as T from '../vendor/three.module.js'
+import {loft,cord,bead,fuse,weave,smooth,joint,tau,blend} from './surface.mjs'
+import {jacket,textile,midnight,gold,ivory,denim} from './textiles.mjs'
+import {swing} from './motion.mjs'
+
+// Flat pattern measurements: hem radius, drop from the belt, folds, optional second layer.
+const skirts={
+ 0:[.41,.535,12],4:[.354,.437,18],5:[.663,1.089,10,'petals'],8:[.513,.355,19,'tulle'],
+ 9:[.362,.531,10],10:[.352,1.05,16],11:[.56,1.053,12,'bustle'],12:[.413,.832,14,'apron'],
+ 13:[.462,1.012,15,'petals'],14:[.306,.649,23],15:[.294,.636,10],16:[.528,.649,14],
+ 17:[.369,.433,17,'tulle'],20:[.338,.528,9],21:[.369,1.031,14],22:[.401,.968,14],
+ 23:[.362,.886,12,'apron'],24:[.569,1.033,17,'petals'],25:[.45,1.051,20,'wrap'],
+ 26:[.282,1.012,9],27:[.377,1.019,15,'wrap'],28:[.276,.814,8],29:[.302,.906,10]
+}
+/// <summary>Fit one layered skirt around the hips. Raise the front over the thighs before pedaling.</summary>
+function skirt(hips,palette){
+ const f=palette.style,[width,drop,folds,overlay]=skirts[f],sides=72,rows=18
+ const layers=[null]
+ if(overlay)layers.push(overlay)
+ const panels=layers.map((kind,layer)=>{
+  const cloth=weave(hips,'white',sides,rows,textile(palette,layer))
+  const {position,uv}=cloth.geometry.attributes
+  const rest=[],seated=[]
+  for(let j=0;j<=rows;j++)for(let i=0;i<=sides;i++){
+   const a=tau*(i/sides-.5),x=Math.sin(a),z=Math.cos(a),u=1-j/rows,n=j*(sides+1)+i
+   let fraction=1
+   if(kind==='petals')fraction=.63+.116*Math.cos(6*a)
+   if(kind==='bustle')fraction=.25+.63*(1-z)*.5+.082*Math.cos(8*a)
+   if(kind==='tulle')fraction=.75+.05*Math.sin(8*a)
+   if(kind==='apron')fraction=.09+.76*T.MathUtils.smoothstep(z,.42,.52)
+   if(kind==='wrap')fraction=.55+.346*Math.sin(a)
+   const t=u*fraction,fold=Math.cos(a*folds+.33*t),flounce=[5,11,16,8].includes(f)
+   const flare=Math.pow(t,flounce?.6:.89)
+   const extra=layer*(.009+.027*t)+(.002+.022*t)*fold
+   const w=Math.max(.166+(width-.166)*flare,.174+.077*Math.sin(Math.min(1,t*4.5)*1.57))+extra
+   const hem=f===20?.056*Math.cos(9*a):f===14?.048*Math.cos(22*a):.009*fold
+   const y=.14-t*(drop-.038-hem)
+   // Keep both the base and the overskirt tucked inside the belt until its bottom edge.
+   const tuck=T.MathUtils.smoothstep(t,0,.126)
+   const flareRadius=.173+(w-.173)*tuck
+   rest.push([flareRadius*x,y,flareRadius*.858*z,t,z,flareRadius*.858])
+   const r=.166+(.155+Math.min(.079,(width-.28)*.46))*Math.sin(t*1.84)+extra
+   const front=Math.max(0,z)
+   const seatedRadius=.17+(r-.17)*tuck
+   seated.push([seatedRadius*x,.14-t*(.426-.16*front)+.044*front*Math.sin(Math.PI*t),seatedRadius*z*.85+.24*t*tuck])
+   uv.setXY(n,i/sides,1-u)
+  }
+  return {cloth,position,rest,seated}
+ })
+ /// <summary>Carry the hem along with each walking knee and fan it out on dance turns.</summary>
+ return function poseSkirt(sit,legs,dance,flutter){
+  for(const {cloth,position,rest,seated} of panels){
+   for(let i=0;i<rest.length;i++){
+    const [x,y,z,t,front,radius]=rest[i],[a,b,c]=seated[i],flow=t*t*(1-sit)
+    // Sample both leg segments at this height. Widen the oval only on the
+    // side of the body where cloth would otherwise intersect a moving knee.
+    let sweep=0
+    if(y<0&&sit<1)for(const {knee,ankle} of legs){
+     const above=y>=knee.y
+     const travel=above?knee.z*y/knee.y:
+      T.MathUtils.lerp(knee.z,ankle.z,T.MathUtils.clamp((y-knee.y)/Math.min(-.001,ankle.y-knee.y),0,1))
+     const clearance=.174+1.31*(front<0?-travel:travel)
+     sweep=Math.max(sweep,clearance-radius)
+    }
+    position.setXYZ(i,x+(a-x)*sit+flow*(flutter*.039+x*dance*.15),
+     y+(b-y)*sit+flow*(.075*dance+flutter*.026*z),
+     z+(c-z)*sit+front*sweep*(1-sit))
+   }
+   smooth(cloth,sides)
+  }
+ }
+}
+/// <summary>Curve a short traveling cape from the neck to the hem, printed on both faces.</summary>
+function cape(body,palette){
+ const knot=joint(body,0,.583,-.096),fall=swing(knot,38)
+ const m=weave(knot,'white',32,18,textile(palette)),p=m.geometry.attributes.position
+ for(let j=0;j<=18;j++)for(let i=0;i<=32;i++){
+  const t=1-j/18,x=i/16-1
+  p.setXYZ(j*33+i,x*(.181+.24*t),-t*(.904+.046*Math.cos(9*x)),
+   -.05-.121*t+.107*x*x+.034*Math.sin(12*x))
+ }
+ m.geometry.computeVertexNormals()
+ return fall
+}
+/// <summary>Make a star clasp of polished metal with an inset stone.</summary>
+function brooch(parent,metal,dye,x,y,z,r){
+ for(let i=0;i<4;i++)bead(parent,metal,x,y,z,r*.195,i%2?r*.72:r,r*.14,i*Math.PI/4)
+ bead(parent,dye,x,y,z+r*.17,r*.325,r*.421,r*.22)
+}
+/// <summary>Dress the player in separate fitted layers above and below the waist.</summary>
+export function outfit(hips,body,head,skin,palette){
+ const {style:f,main,trim,metal}=palette
+ const short=[1,3,17,18,24].includes(f),wide=f===2||f===19,wrap=[25,26,27,29].includes(f)
+ const waist=joint(hips),neck=joint(body),accessories=joint(head)
+ loft(neck,skin,[[.537,.122,.083],[.615,.093,.079],[.683,.068,.063],[.795,.069,.067],[.834,.097,.083]])
+ if(short)loft(neck,skin,[[.131,.126,.092],[.193,.136,.099],[.312,.139,.109],[.439,.168,.121]])
+ // A curved shoulder seam and modest forward shift over the rib cage anchor the sleeves.
+ const edge=short?.294:.088
+ loft(body,'white',[[edge,.153,.12,.006],[edge+.017,.158,.124,.007],
+  [Math.max(.221,edge+.029),.15,.119,.006],[.364,.165,.13,.008],[.446,.193,.152,.016],
+  [.513,.202,.148,.013],[.581,.228,.116],[.616,.219,.094],[.646,.15,.081],
+  [.664,.085,.075]],{sides:48,map:jacket(palette),shape(p,a,u,uv,i){
+   uv.setXY(i,a/tau+.5,(p.y-.07)/.624)
+   if(wide){p.x*=1+.14*u;p.z*=1+.14*u}
+  }})
+ const contrast=[0,3,4,5,14,15,17,19,28].includes(f)?midnight:trim
+ loft(neck,contrast,[[.643,.111,.086],[.661,.1,.086],[.684,.088,.076]])
+ loft(neck,metal,[[.676,.089,.078],[.684,.089,.078]])
+ if(short)loft(neck,contrast,[[edge-.004,.161,.129,.007],[edge+.029,.161,.128,.006]])
+ if([0,5,8,9,11,13,16,24].includes(f)){
+  cord(neck,metal,[[-.117,.632,.064],[-.085,.591,.112],[0,.53,.168],[.085,.591,.112],[.117,.632,.064]],.005)
+  brooch(neck,metal,main,0,.522,.171,.043)
+ }
+ if([2,17,19].includes(f)){
+  cord(neck,main,[[-.133,.604,.082],[-.147,.644,-.029],[-.112,.59,-.14],
+   [0,.526,-.168],[.112,.59,-.14],[.147,.644,-.029],[.133,.604,.082]],.059,.42,.42)
+  cord(neck,trim,[[-.121,.639,-.104],[0,.559,-.184],[.121,.639,-.104]],.014)
+ }
+ if([2,17,19].includes(f))for(let s of [-1,1]){
+  cord(neck,ivory,[[s*.067,.654,.078],[s*.051,.578,.135],[s*.043,.434,.197]],.006)
+  bead(neck,metal,s*.043,.433,.197,.009,.017,.009)
+ }
+ if(!skirts[f]){
+  const pants=[1,7,18].includes(f)?denim:f===3?midnight:main
+  loft(waist,pants,[[-.099,.11,.068],[-.064,.19,.118],[.039,.214,.152],[.123,.188,.14],[.19,.16,.119]])
+  for(let s of [-1,1]){
+   cord(waist,metal,[[s*.069,.127,.134],[s*.124,.079,.126],[s*.196,.059,.062]],.004)
+   if([1,3,7,18].includes(f)){
+    const stitching=blend(pants,metal,.32)
+    cord(waist,stitching,[[s*.045,.086,-.148],[s*.051,.014,-.15],[s*.111,-.007,-.132],
+     [s*.159,.018,-.102],[s*.16,.083,-.098]],.0029)
+    cord(waist,stitching,[[s*.045,.086,-.148],[s*.103,.084,-.132],[s*.16,.083,-.098]],.005)
+    bead(waist,metal,s*.051,.076,-.15,.005)
+   }
+  }
+ }
+ if(skirts[f])loft(waist,midnight,[[-.088,.133,.078],[-.036,.193,.119],[.064,.183,.136],[.116,.161,.124]])
+ const sash=wrap||[10,21,24].includes(f)
+ const belt=sash?trim:contrast
+ loft(waist,belt,[[.103,.212,.174],[.126,.2,.161],[.19,.18,.15],[sash?.26:.205,.177,.146]])
+ for(let [y,w,d] of [[.103,.214,.176],[sash?.245:.189,.182,.153]])loft(waist,metal,[[y,w,d],[y+.009,w,d]])
+ brooch(waist,metal,main,0,.149,.169,.046)
+ if([0,1,3,4,14,17,18,19].includes(f)){
+  const chain=[[.033,.151,.157],[.093,.103,.163],[.158,.084,.132],[.209,.094,.058],[.183,.151,-.011]]
+  cord(waist,metal,chain,.005)
+  for(const point of chain.slice(1,-1))bead(waist,metal,...point,.009)
+ }
+ if([0,1,3,17,18,19].includes(f)){
+  // Individual shoulder bands frame the printed front like a short stage jacket.
+  for(let s of [-1,1]){
+   cord(neck,contrast,[[.111*s,.555,.114],[.144*s,.621,.074],[.165*s,.643,.009],
+    [.168*s,.614,-.061],[.152*s,.573,-.084]],.016,.4,.43)
+   for(let i=0;i<3;i++)bead(neck,metal,s*(.144+.008*i),.63+i*.009,.084-i*.027,.008)
+  }
+ }
+ if([0,5,8,11,13,24].includes(f)){
+  cord(accessories,metal,[[-.18,.104,.111],[-.129,.133,.176],[0,.138,.21],[.129,.133,.176],[.18,.104,.111]],.009)
+  for(let j=-2;j<=2;j++){
+   const x=j*.046
+   brooch(accessories,metal,main,x,.157-.015*Math.abs(j),.212-x*x*1.7,.052-.011*Math.abs(j))
+  }
+ }else if([23,25,26,27,28,29].includes(f)){
+  for(let j=0;j<6;j++){
+   const a=j*tau/6
+   bead(accessories,j%2?ivory:main,-.18+.034*Math.sin(a),.082+.034*Math.cos(a),.124,.021,.028,.017,-a)
+  }
+  bead(accessories,gold,-.18,.082,.14,.02)
+ }else if([1,3,4,17,18,19].includes(f)){
+  for(let j=0;j<2;j++)cord(accessories,j?main:metal,[[.14,.108-j*.027,.178],[.18,.126-j*.027,.131],[.196,.133-j*.027,.08]],.007)
+ }
+ if(wrap||f===16||f===8){
+  for(let s of [-1,1])bead(waist,main,s*.094,.176,-.172,.1,.084,.048,s*.47)
+  bead(waist,metal,0,.174,-.197,.044)
+ }
+ fuse(waist);fuse(neck);fuse(accessories)
+ return {clearance:({5:.137,8:.201,11:.102,16:.069,24:.041,17:.035,0:.034,4:.024})[f]||0,
+  drape:skirts[f]?skirt(hips,palette):null,train:f===9?cape(body,palette):null}
+}
