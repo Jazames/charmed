@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
 import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
-import {guide,stop} from './game/cycle.mjs'
-import {offRoad,bridges} from './game/paths.mjs'
+import {cycle,guide,stop} from './game/cycle.mjs'
+import {launch,tumblePose} from './game/fall.mjs'
+import {pools} from './game/pools.mjs'
+import {minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
+import {offRoad,bridges,inWater} from './game/paths.mjs'
 import {shop} from './game/town.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
@@ -73,6 +76,74 @@ test('a front wheel catches the trunk, the rider clears it, and reverse remains 
  const oldSave={x:tree.x,z:tree.z}
  assert.ok(freePosition(oldSave)&&clear(oldSave.x,oldSave.z))
  assert.ok(Math.hypot(oldSave.x-tree.x,oldSave.z-tree.z)<2)
+})
+
+test('impact carries the rider forward immediately and leaves her face down before she rises',()=>{
+ const start={x:12,z:91.68,face:Math.PI}
+ const fall=treeImpact(start,0,-.48)
+ assert.ok(fall&&!fall.blocked)
+ const parked={...fall.park}
+ launch(fall,8,.48,.06)
+ const first=tumblePose(fall)
+ assert.ok(first.z<parked.z&&first.seat<1)
+ assert.ok(fall.flight<.9&&fall.end<2)
+ for(const reduced of [false,true]){
+  fall.time=fall.flight+.18
+  const flat=tumblePose(fall,reduced)
+  assert.ok(Math.abs(Math.sin(flat.angle)-1)<.001)
+  assert.equal(flat.prone,1)
+  assert.ok(flat.height<-.68)
+  fall.time=fall.end
+  const upright=tumblePose(fall,reduced)
+  assert.ok(Math.abs(Math.sin(upright.angle))<.001)
+  assert.equal(upright.prone,0)
+  assert.equal(upright.crouch,0)
+  assert.deepEqual(fall.park,parked)
+ }
+})
+
+test('every inlet slows pedaling, coasting, cruise, reverse and the guide without slowing bridges',()=>{
+ for(const [x,z] of pools){
+  assert.ok(inWater(x,z))
+  for(const [speed,pedal,brake,cruise] of [[11,1,0,false],[10,0,0,false],[8,0,0,true],[-3,0,1,false]]){
+   const p={x,z,face:0,steps:0,steer:0,lean:0,speed,cruise}
+   cycle(p,.08,0,pedal,brake,true,(r,dx,dz)=>{r.x+=dx;r.z+=dz})
+   assert.ok(Math.abs(p.speed)<=1.85&&Math.abs(p.z-z)<=.149)
+  }
+  const p={x,z,face:0,steps:0,steer:0,lean:0,speed:11}
+  guide(p,[{x,z:z+20}],.08,false,20)
+  assert.ok(p.speed>0&&p.speed<=1.85)
+ }
+ for(const z of bridges){
+  assert.equal(inWater(136,z),false)
+  const p={x:136,z,face:Math.PI/2,steps:0,steer:0,lean:0,speed:11}
+  guide(p,[{x:156,z}],.08,false,20)
+  assert.ok(p.speed>=11)
+ }
+})
+
+test('only food producers cook and only cloth or dye producers decorate, including duplicate species',()=>{
+ const s=fresh()
+ s.pets=animals.slice(0,minimumGuests-1).map(a=>({id:a.id}))
+ const plan={chef:0,decorator:1}
+ assert.ok(!canHost(s,plan))
+ s.pets.push({id:5})
+ assert.ok(canHost(s,plan))
+ assert.ok(!canHost(s,{chef:1,decorator:0}))
+ s.pets=animals.map(a=>({id:a.id}))
+ const cooks=candidates(s,'chef'),designers=candidates(s,'decorator')
+ assert.equal(cooks.length,20)
+ assert.equal(designers.length,20)
+ assert.ok(cooks.every(i=>i%2===0&&foods[contribution(i).food]))
+ assert.equal(new Set(designers.map(i=>contribution(i).label)).size,20)
+ for(const chef of cooks)for(const decorator of designers)assert.ok(canHost(s,{chef,decorator}))
+ s.pets.push({id:0})
+ s.ball={chef:40,decorator:3,elapsed:19}
+ restoreBall(s,{inside:true})
+ assert.equal(s.ball.chef,40)
+ s.ball.decorator=404
+ restoreBall(s,{inside:true})
+ assert.equal(s.ball,undefined)
 })
 
 test('only flowers swept by a moving tire bend, including across a patch boundary',()=>{

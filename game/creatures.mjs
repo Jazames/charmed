@@ -74,6 +74,7 @@ export function creature(parent,a,rare,skeleton,joint){
   shape(head,c,0,0,0,.61,.337,.424)
   shape(head,light,0,-.086,.118,.555,.226,.354)
   const throat=shape(head,ivory,0,-.222,.123,.423,.147,.31)
+  throat.userData.flex=true
   const knees=[]
   for(let s of sides){
    shape(head,c,s*.318,.216,.092,.236,.235,.243)
@@ -181,14 +182,22 @@ export function creature(parent,a,rare,skeleton,joint){
   const feet=[],ears=[],tail=joint(body,0,.554,-.498)
   const sock=wolf?'#867391':desert?'#d68b56':'#703a32'
   shape(body,c,0,.636,-.045,.347,.385,.632)
+  shape(body,c,0,.744,.244,.309,.409,.294)
+  shape(body,c,0,.595,-.356,.323,.352,.333)
   shape(body,ivory,0,.567,.319,.312,.371,.27)
   for(let i=0;i<11;i++){
    let q=i/10,r=.094+.113*sin(q*PI)-.073*q**9
    shape(tail,i>=8?ivory:c,.491*q,.719*q*q,-.89*q,r,r*1.17,r,0,.67)
   }
-  shape(head,c,0,0,0,.551,.476,.473)
+  shape(head,c,0,.048,-.042,.487,.443,.455)
+  shape(head,c,0,-.063,.093,.49,.336,.413)
+  shape(head,c,0,-.04,.297,.235,.224,.288)
   shape(head,ivory,0,-.152,.392,.221,.159,.241)
-  shape(head,ink,0,-.087,.594,.084,.059,.064)
+  shape(head,ink,0,-.087,.62,.084,.059,.064)
+  for(const s of sides){
+   shape(head,'#643639',s*.053,-.203,.627,.062,.011,.011,s*.29)
+   for(let k=0;k<3;k++)shape(head,'#714834',s*(.104+.029*k),-.16+.019*(k%2),.605-.017*k,.009)
+  }
   for(let s of sides){
    for(let i=0;i<3;i++){
     const tuft=shape(head,ivory,s*(.23+i*.05),-.174+i*.046,.35-.045*i,.243,.116,.128,s*(.118+i*.13))

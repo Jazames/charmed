@@ -93,7 +93,101 @@ async function smoke(){
   await crashCheck(page)
   assert.deepEqual(errors,[])
   console.log('Forward crash, passenger, get-up, remount and save passed')
+  await ballCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Ball planning, dancing, save reload, waltz, hall restoration and wardrobe passed')
+  await drivetrainCheck(page)
+  console.log('Separate chain clicks at three speeds, freewheel and silence at rest passed')
  }finally{await browser.close()}
+}
+/// <summary>Exercise both hosts' menus with enough friends to make a second page.</summary>
+async function ballCheck(page){
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs')
+  const {petNames}=await import('./pictures.mjs')
+  const pets=Array.from({length:16},(_,id)=>({id,site:id,name:petNames[id]}))
+  const data={...fresh(),rare:[],pets,closet:[0],position:{x:0,z:3,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false,inside:true}}
+  localStorage.setItem('charmed.v1.2',JSON.stringify(data))
+ })
+ const click=i=>page.locator('.grid button').nth(i).click()
+ const open=async()=>{
+  await page.reload()
+  await page.getByText('Choose your flower').waitFor()
+  await click(2)
+ }
+ const save=()=>page.evaluate(()=>{
+  window.dispatchEvent(new Event('pagehide'))
+  return JSON.parse(localStorage.getItem('charmed.v1.2'))
+ })
+ await open()
+ await page.locator('#ball').click()
+ await page.getByText('Choose the cook').waitFor()
+ await page.locator('.grid button').filter({hasText:'Next'}).click()
+ await click(0)
+ await page.getByText('Choose the decorator').waitFor()
+ await click(3)
+ await page.getByText('Invite the town').click()
+ await page.locator('#chatter').waitFor({state:'visible'})
+ let data=await save()
+ assert.equal(data.ball.chef,12)
+ assert.equal(data.ball.decorator,7)
+ assert.equal(data.pets.length,16)
+ await page.keyboard.press('Space')
+ await page.getByText('Stop dancing').waitFor()
+ const continued=await save()
+ assert.ok(continued.ball.dancing)
+ await open()
+ await page.getByText('Sunflower meadow ball').first().waitFor()
+ data=await save()
+ assert.equal(data.ball.chef,12)
+ assert.equal(data.ball.decorator,7)
+ await page.keyboard.press('b')
+ await page.getByText('End the ball').click()
+ await page.locator('#signs').waitFor({state:'visible'})
+ assert.ok(!(await save()).ball)
+ await page.locator('[data-room=sewing]').click()
+ await page.getByText('Pick a color.').waitFor()
+ await click(0)
+ await page.getByText('Pick an outfit to wear.').waitFor()
+ await click(5)
+ assert.equal((await save()).style,5)
+ const volume=await page.evaluate(async()=>{
+  const {soundscape}=await import('./sound.mjs')
+  const ctx=new OfflineAudioContext(1,24000,24000)
+  soundscape(ctx).update({music:true,sound:false,ball:{elapsed:0}},{inside:true,x:0,z:0},'')
+  const samples=(await ctx.startRendering()).getChannelData(0)
+  return samples.slice(5000,10000).reduce((n,v)=>Math.max(n,Math.abs(v)),0)
+ })
+ assert.ok(volume>.005&&volume<1)
+}
+/// <summary>Render the actual drivetrain offline. Count distinct attacks and silent gaps, independent of ambient wind.</summary>
+async function drivetrainCheck(page){
+ const series=await page.evaluate(async()=>{
+  const {drivetrain}=await import('./sound.mjs')
+  const results=[]
+  for(const [speed,pedaling] of [[0,true],[.2,true],[.55,true],[1,true],[1,false]]){
+   const ctx=new OfflineAudioContext(1,24000,24000)
+   const spin=drivetrain(ctx,ctx.destination)
+   spin(speed,pedaling)
+   const ticks=[]
+   for(let j=1;j<8;j++)ticks.push(ctx.suspend(j/8).then(()=>{spin(speed,pedaling);return ctx.resume()}))
+   const samples=(await ctx.startRendering()).getChannelData(0)
+   await Promise.all(ticks)
+   let active=0,hits=0,last=-1000
+   for(let i=0;i<samples.length;i++)if(Math.abs(samples[i])>.001){
+    if(i-last>600)hits++
+    active++;last=i
+   }
+   results.push({hits,occupancy:active/samples.length})
+  }
+  return results
+ })
+ assert.equal(series[0].hits,0)
+ for(let i=1;i<series.length;i++){
+  assert.ok(series[i].hits>series[i-1].hits&&series[i].hits<=20)
+  assert.ok(series[i].occupancy>0&&series[i].occupancy<.29)
+ }
+ console.log(series)
 }
 /// <summary>Orbit while stationary, resume pedaling, then follow the guide with focus elsewhere.</summary>
 async function cameraCheck(page){

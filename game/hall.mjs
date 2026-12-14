@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js'
 import {group,part,box,tube,rod,batchParts,release,pet} from './art.mjs'
 import {animals,colors} from './rules.mjs'
 import {turnTo} from './cycle.mjs'
+import {ballroom} from './ballroom.mjs'
 import {station} from './finery.mjs'
 
 const brass='#e9ae50',ivory='#fff0cb',oak='#914b36',walnut='#502633',plum='#442641',blue='#234765',rose='#ae2855',jade='#197971'
@@ -247,9 +248,16 @@ export function createHall(){
  batchParts(front)
  const cabinets=rooms.filter(r=>r.id!=='exit').map(r=>({r,g:workshop(scene,r)}))
  const pets=group(scene)
- let roster=[],members=[],lastCall=-10
+ let roster=[],members=[],lastCall=-10,party=null,active=null
  /// <summary>Keep all residents, including regional friends and legacy duplicates, in the hall.</summary>
  function sync(s){
+  if(active!==(s.ball||null)){
+   party?.end()
+   active=s.ball||null
+   party=active?ballroom(scene,s):null
+   pets.visible=!party
+   sun.intensity=party?1.37:1.93
+  }
   if(roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
   release(pets);roster=s.pets.slice()
   const mats=group(pets)
@@ -265,19 +273,24 @@ export function createHall(){
  }
  /// <summary>Frame the room as a cutaway, removing only the wall between the camera and the player.</summary>
  function draw(renderer,hero,p,t,dt,menu,aspect,label,onCue){
-  const yaw=p.yaw,x=p.x*.69,z=p.z*.59
-  const d=11.55+Math.max(0,1.42-aspect)*6
+  const yaw=p.yaw,x=p.x*(party?.49:.69),z=p.z*(party?.39:.59)
+  const d=(party?13.38:11.55)+Math.max(0,1.42-aspect)*6
   camera.aspect=aspect;camera.updateProjectionMatrix()
-  camera.position.set(x+Math.sin(yaw)*d,8.9+p.pitch,z+Math.cos(yaw)*d)
+  camera.position.set(x+Math.sin(yaw)*d,(party?6.71:8.9)+p.pitch,z+Math.cos(yaw)*d)
   camera.lookAt(x,1.16,z);camera.updateMatrixWorld()
   back.visible=camera.position.z> -8.7;left.visible=camera.position.x> -10.8;right.visible=camera.position.x<10.8
   for(const {g,r} of cabinets){
-   g.visible=r.x< -8?left.visible:r.x>8?right.visible:back.visible
+   g.visible=!party&&(r.x< -8?left.visible:r.x>8?right.visible:back.visible)
   }
   hero.root.visible=!menu
   hero.frame.visible=false
   hero.root.position.set(p.x,.025,p.z);hero.root.rotation.set(0,p.face,0)
-  hero.animate(t,p,0,0)
+  if(!active?.dancing)hero.animate(t,p,0,0)
+  if(party){
+   party.draw(hero,p,camera,menu)
+   renderer.clear();renderer.render(scene,camera)
+   return
+  }
   let closest=null
   for(const b of members){
    const {q,m,x,z,i}=b,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz)

@@ -1,4 +1,7 @@
-import {skirt,tailor,hasSkirt,drapedSleeve} from './fashion.mjs'
+import {skirt,hasSkirt,drapedSleeve} from './clothing/garments.mjs'
+import {tailor} from './clothing/tailoring.mjs'
+import {mantle} from './clothing/capes.mjs'
+import {bodice,armMesh,legMesh} from './clothing/fit.mjs'
 import * as T from './vendor/three.module.js'
 import {colors} from './rules.mjs'
 const geo={portrait:new T.SphereGeometry(1,40,32),ball:new T.SphereGeometry(1,16,12),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(2,2,2),cone:new T.CylinderGeometry(.02,1,2,12),tube:new T.CylinderGeometry(1,1,2,16),skirt:new T.CylinderGeometry(.48,1,2,16),ring:new T.TorusGeometry(1,.1,6,24)}
@@ -79,47 +82,6 @@ function span(m,a,b){
 /// <summary>Place a round frame tube.</summary>
 export function rod(g,c,r,a,b){return span(tube(g,c,0,0,0,r,1,r),new T.Vector3(...a),new T.Vector3(...b))}
 
-let embroidery
-/// <summary>Weave a star medallion and double gold piping into the cape.</summary>
-function silk(){
- if(embroidery)return embroidery
- let cloth=document.createElement('canvas');cloth.width=256;cloth.height=384
- let ctx=cloth.getContext('2d')
- ctx.fillStyle='#fff';ctx.fillRect(0,0,256,384);ctx.fillStyle='#000';ctx.strokeStyle='#000'
- for(let inset of [5,13]){ctx.lineWidth=inset===5?5:1.8;ctx.strokeRect(inset,inset,256-inset*2,384-inset*2)}
- ctx.translate(128,209)
- for(let i=0;i<8;i++){
-  ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-11,19);ctx.lineTo(0,i%2?43:63);ctx.lineTo(11,19);ctx.fill()
-  ctx.beginPath();ctx.arc(0,76,3.5,0,tau);ctx.fill()
- }
- ctx.beginPath();ctx.arc(0,0,68,0,tau);ctx.stroke()
- embroidery=new T.CanvasTexture(cloth)
- return embroidery
-}
-/// <summary>Anchor fabric at the shoulders and lift the free edge with air speed.</summary>
-function mantle(g,c,guest){
- let geo=new T.PlaneGeometry(1,1,16,20),v=geo.attributes.position
- let mat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.49,map:silk()})
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.fabric={value:new T.Color(c).multiplyScalar(.72)}
-  shader.fragmentShader='uniform vec3 fabric;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(1.,.68,.23),fabric,diffuseColor.r);')
- }
- let m=new T.Mesh(geo,mat);m.frustumCulled=false;g.add(m)
- return (t,p,seat)=>{
-  let lift=Math.min(1,Math.max(0,p.speed||0)*.128)
-  for(let i=0;i<v.count;i++){
-   let u=i%17/8-1,k=Math.floor(i/17)/20
-   let wave=Math.sin(k*7-t*5+u*1.9)*(.028+lift*.09)
-   let tail=k*k
-   let x=u*(.185+.247*k)+tail*(.53*seat+Math.sin(t*2.7)*.08+(p.lean||0)*.75)
-   let y=1.47-k*(.98-.56*seat)+tail*(lift*.39+.05*u*u+wave)
-   let z=-.112-k*(.41+seat*(.46+lift*.43))+k*.04*Math.cos(11*u)+tail*(wave-.07*(1-u*u))
-   if(guest){x+=seat*(.84*k-.27*u*k);z+=seat*k*(.58+.26*lift)}
-   v.setXYZ(i,x,y,z)
-  }
-  v.needsUpdate=true;geo.computeVertexNormals()
- }
-}
 let willow
 /// <summary>Paint alternating strands over the ribs of the oval bicycle basket.</summary>
 function wicker(){
@@ -232,6 +194,7 @@ function coiffure(head,hair,cut,c){
   lock([[.21*s,.18,.086],[.267*s,.046,.091],[.268*s,-.078,.068],[.246*s,-.118,.115]],.038)
  }
  for(let j=-5;j<=5;j++){
+  if(cut===4)break
   const a=j*.297,x=Math.sin(a),z=Math.cos(a),length=cut===3?.526:cut===1?.26:.206
   lock([[x*.068,.341,-.093*z],[x*.196,.261,-.212*z-.043],[x*.242,.109,-.256*z-.033],
    [x*.257-.025,-.069,-.24*z-.053],[x*.235+.04,-length*.76,-.171*z-.125],
@@ -254,6 +217,7 @@ function coiffure(head,hair,cut,c){
  strands.setIndex(indices);strands.computeVertexNormals()
  head.add(new T.Mesh(strands,new T.MeshStandardMaterial({vertexColors:true,roughness:.46})))
  const ribbon=new T.Color(c).lerp(new T.Color(white),.21)
+ if(cut===4){batchParts(comb);return}
  const bow=group(comb,0,cut===2?.032:-.045,-.333)
  for(let s of [-1,1]){
   part(bow,c,s*.077,.02,0,.09,.065,.032,'ball',s*.42)
@@ -277,31 +241,75 @@ function complexion(head,skin){
   const blush=Math.exp(-(((Math.abs(x)-.584)/.243)**2+((y+.308)/.151)**2))
   tone.copy(base).lerp(rose,z>0?.38*blush:0)
   tones.push(tone.r,tone.g,tone.b)
-  p.setX(i,x*(1-.16*Math.min(0,y)**2))
+  const jaw=Math.min(0,y)
+  p.setX(i,x*(1-.29*jaw*jaw))
+  if(z>0){
+   const bridge=.067*Math.exp(-((x/.091)**2+((y+.231)/.18)**2))
+   const nose=.053*Math.exp(-((x/.106)**2+((y+.297)/.056)**2))
+   p.setZ(i,z+bridge+nose+.084*jaw*jaw)
+  }
  }
  face.setAttribute('color',new T.Float32BufferAttribute(tones,3));face.computeVertexNormals()
  const model=new T.Mesh(face,new T.MeshStandardMaterial({vertexColors:true,roughness:.76}))
  model.scale.set(.272,.305,.255);head.add(model)
 }
+let eyesMap
+/// <summary>Paint a single soft iris with a dark lash line, reflected light and a tapered outer corner.</summary>
+function eyeTexture(){
+ if(eyesMap)return eyesMap
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=224
+ const ctx=canvas.getContext('2d')
+ ctx.beginPath();ctx.moveTo(16,130);ctx.bezierCurveTo(30,33,120,8,220,58)
+ ctx.bezierCurveTo(214,179,165,204,93,185);ctx.quadraticCurveTo(32,173,16,130)
+ ctx.fillStyle='#fff9f6';ctx.fill()
+ ctx.save();ctx.clip()
+ const iris=ctx.createLinearGradient(0,36,0,184)
+ iris.addColorStop(0,'#1b1028');iris.addColorStop(.55,'#583031');iris.addColorStop(.89,'#c27c42');iris.addColorStop(1,'#f7ce80')
+ ctx.beginPath();ctx.ellipse(110,106,73,89,0,0,tau);ctx.fillStyle=iris;ctx.fill()
+ ctx.strokeStyle='#29172b';ctx.lineWidth=8;ctx.stroke()
+ for(const [x,y,r,h,tint] of [[109,93,44,66,'#1e1226'],[77,70,23,20,'#ffffff'],[147,146,10,8,'#ffedcf'],[61,106,7,6,'#ffffff']]){
+  ctx.fillStyle=tint;ctx.beginPath();ctx.ellipse(x,y,r,h,0,0,tau);ctx.fill()
+ }
+ ctx.restore()
+ ctx.fillStyle='#2b1526';ctx.beginPath();ctx.moveTo(12,129);ctx.bezierCurveTo(24,21,115,4,204,39)
+ ctx.quadraticCurveTo(222,48,242,18);ctx.quadraticCurveTo(241,42,222,56)
+ ctx.lineTo(250,47);ctx.quadraticCurveTo(229,74,207,77);ctx.bezierCurveTo(116,25,42,49,12,129);ctx.fill()
+ ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(112,189);ctx.quadraticCurveTo(174,199,201,145);ctx.stroke()
+ eyesMap=new T.CanvasTexture(canvas);eyesMap.colorSpace=T.SRGBColorSpace;eyesMap.anisotropy=4
+ return eyesMap
+}
+/// <summary>Wrap the painted eyes around the cheeks so the lids blink against the face.</summary>
+function eyelid(socket,sign){
+ const geo=new T.PlaneGeometry(.158,.137,16,10),v=geo.attributes.position
+ for(let i=0;i<v.count;i++){
+  const x=v.getX(i),y=v.getY(i)
+  v.setXYZ(i,x*sign,y,.01-1.86*x*x-1.45*y*y+.064*y)
+ }
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:eyeTexture(),transparent:true,side:T.DoubleSide,depthWrite:false}))
+ socket.add(mesh)
+ return mesh
+}
 /// <summary>Create a jointed rider in a fitted outfit and crown.</summary>
-export function rider(parent,s,bike){
+export function rider(parent,s,bike,townGuest=false){
  const root=group(parent),riderPivot=group(root),g=group(riderPivot),c=colors[s.color],f=s.style
  const frame=bike?group(root):null
  let hair=['#54272a','#241b2c','#c77e33','#96351c','#814da0'][s.hair],skin=['#ffceaa','#db9264','#96543c','#5d382c'][s.skin]
  let dress=hasSkirt(f),denim='#31517a',legs=[],eyes=[],arms=[],palms=[],sleeves=[]
  let body=group(g,0,1,0);body.rotation.x=bike?.29:0
- let head=group(body,0,.827,0);head.rotation.x=bike?-.26:0
+ let head=group(body,0,.805,0);head.rotation.x=bike?-.26:0
+ head.scale.set(.886,.918,.893)
  tube(body,skin,0,.54,0,.088,.124,.086)
- part(body,c,0,.268,0,.205,.264,.139)
- part(body,c,0,.063,0,.153,.185,.113)
- if(f===1)tube(body,skin,0,.026,0,.148,.052,.114)
+ bodice(body,c,f,skin)
  if(f===6)part(body,white,0,.38,.127,.078,.115,.021,'cone').rotation.x=Math.PI
  if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
  tube(body,gold,0,.005,0,.163,.025,.132)
  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
+ if(!dress){
+  const fabric=[1,7,18].includes(f)?denim:c
+  part(g,fabric,0,.911,0,.195,.131,.136)
+ }
  if(f===18){
   // The waistband overlaps the moving hips even at the top of the pedal stroke.
-  part(g,denim,0,.911,0,.198,.133,.136)
   tube(g,denim,0,.958,0,.178,.049,.132)
   for(const y of [.931,.984])tube(g,'#d6aa70',0,y,0,.18,.004,.134)
   for(const sign of [-1,1])box(g,'#3e6190',.099*sign,.911,-.102,.055,.048,.02).rotation.y=-sign*.34
@@ -312,79 +320,46 @@ export function rider(parent,s,bike){
  for(let sign of [-1,1]){
   part(head,skin,.255*sign,-.045,0,.048,.062,.042)
   part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
-  let socket=group(head,.11*sign,-.018,.222);socket.rotation.y=.36*sign
-  let eye=group(socket);eyes.push(eye)
-  part(eye,white,0,0,0,.065,.068,.024)
-  part(eye,'#49322a',0,0,.016,.049,.061,.021)
-  part(eye,ink,0,.009,.028,.036,.048,.016)
-  part(eye,white,-.014,.032,.043,.014)
-  part(socket,hair,0,.098,-.016,.062,.011,.012,'ball',-sign*.16)
-  part(eye,ink,sign*.051,.046,.013,.032,.008,.011,'ball',sign*.36)
-  part(eye,white,.017,-.016,.044,.006)
-  part(eye,ink,sign*.059,.033,.011,.019,.005,.006,'ball',sign*.08)
+  const socket=group(head,.11*sign,-.018,.233);socket.rotation.y=.395*sign
+  eyes.push(eyelid(socket,sign))
+  part(socket,hair,.005*sign,.081,-.009,.056,.008,.011,'ball',-sign*.135)
   for(let k=0;k<3;k++){
    const x=.127+k*.022,y=-.09+(k%2)*.012,z=.255*Math.sqrt(1-(x/.27)**2-(y/.305)**2)
    part(head,new T.Color(skin).multiplyScalar(.58),sign*x,y,z,.004)
   }
   let arm=group(body,sign*.196,.419,0);arms.push(arm)
-  let elbow=[sign*.106,-.245,0],hand=[sign*.126,-.443,.105]
-  part(arm,c,0,-.04,0,.098,.118,.105)
-  rod(arm,c,.058,[0,0,0],elbow);part(arm,c,...elbow,.061)
-  rod(arm,white,.049,elbow,hand);part(arm,white,...hand,.058,.069,.058)
+  const hand=[sign*.126,-.443,.105]
+  armMesh(arm,c,f,sign)
+  part(arm,white,...hand,.048,.056,.042)
+  for(let i=0;i<4;i++)part(arm,white,hand[0]+sign*.006,hand[1]-.034,hand[2]-.028+i*.019,.029,.04-.006*Math.abs(i-1),.014)
   // Preserve the grip joint after batching removes the individual glove meshes.
   palms.push(group(arm,...hand))
   part(arm,white,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
-  part(arm,gold,...elbow,.063,.023,.063)
-  let pants=[1,7,18].includes(f)?denim:c
-  if([25,26,29].includes(f)){
-   sleeves.push(drapedSleeve(arm,c,f,sign))
-  }else if([0,5,10,11,13,16,17,24].includes(f)){
-   for(let j=0;j<8;j++)part(arm,j%2?c:new T.Color(c).lerp(new T.Color(white),.14),.067*Math.cos(j*tau/8),-.056,.068*Math.sin(j*tau/8),.045,.099,.045)
-   tube(arm,gold,sign*.05,-.142,.012,.08,.014,.077)
-  }
-  if(f===19||f===2)part(arm,c,sign*.051,-.124,.013,.083,.165,.085,'ball',sign*.36)
+  if([25,26,29].includes(f))sleeves.push(drapedSleeve(arm,c,f,sign))
   batchParts(arm)
-  let thigh=tube(riderPivot,dress?c:pants,0,0,0,f===2?.12:.084,1,.094)
-  let calf=tube(riderPivot,dress||f===3?white:pants,0,0,0,f===2?.11:.064,1,.067)
-  const seat=f===18?part(riderPivot,denim,0,0,0,.104,.107,.106):null
-  const joint=f===18?part(riderPivot,denim,0,0,0,.093,.094,.098):null
-  if(!dress){
-   let trim=[1,7,18].includes(f)?'#cfab76':white
-   let wide=f===2||f===19
-   if(wide){thigh.scale.x=.108;calf.scale.x=.093}
-   box(thigh,trim,0,.51,1.015,.59,.025,.045)
-   box(thigh,wide?'#355068':'#243e60',sign*.56,.21,.75,.44,.36,.135)
-   part(thigh,gold,sign*.62,.37,.93,.102,.055,.08)
-   box(calf,trim,sign*.92,0,0,.074,.96,.118)
-   if(f!==18)tube(calf,trim,0,-.821,0,1.044,.097,1.054)
-   if(f===18){
-    thigh.scale.x=.099;thigh.scale.z=.104
-    calf.scale.x=.083;calf.scale.z=.087
-    part(calf,denim,0,.265,0,1.41,.74,1.41,'skirt').rotation.x=Math.PI
-    tube(calf,trim,0,.926,0,1.391,.022,1.391)
-   }
-   if(f===3)tube(thigh,white,0,-.76,0,1.055,.123,1.086)
-  }
+  const fit=legMesh(riderPivot,c,f)
   let shoe=group(riderPivot)
   part(shoe,c,0,0,.044,.078,.061,.139)
   part(shoe,gold,0,-.043,.045,.077,.021,.14)
   part(shoe,gold,0,.046,.117,.044,.022,.03)
-  legs.push({sign,thigh,calf,shoe,seat,joint,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
+  legs.push({sign,fit,shoe,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
  }
- part(head,skin,0,-.079,.241,.025,.023,.025)
+ const lips=group(head,0,-.144,.23)
+ part(lips,'#983c49',0,0,0,.046,.006,.007)
+ part(lips,'#fbb7a4',0,-.009,.001,.027,.004,.005)
  const jewelry=group(body),headdress=group(head)
- for(let j=-5;j<=5;j++)part(headdress,'#9b3346',j*.012,-.143+j*j*.00086,.225,.009,.007,.008)
- tailor(jewelry,headdress,g,c,f,bike,{part,tube,box,rod})
+ for(let j=-5;j<=5;j++)part(headdress,'#9b3346',j*.012,-.145+j*j*.00069,.23,.009,.007,.008)
+ tailor(jewelry,headdress,g,c,f,bike,{part,tube,box,rod},townGuest)
  batchParts(jewelry);batchParts(headdress)
  let bikeParts=bike?bicycle(frame):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
  /// <summary>Resolve each knee from the crank position and animate pedal rotation independently of coasting wheels.</summary>
- function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1,fall=null){
+ function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1,fall=null,pose=null){
   const step=T.MathUtils.smoothstep(boarding,.09,.89)
   const settle=T.MathUtils.smoothstep(boarding,.37,1)
   const lift=Math.sin(Math.PI*step)
   const bob=.011*step*Math.cos((p.cadence||0)*2)
-  const tuck=fall?.tuck||0,crouch=fall?.crouch||0
+  const tuck=fall?.tuck||0,crouch=fall?.crouch||0,prone=fall?.prone||0
   // Rotate around the hips, keeping the bicycle, its basket and both shadows grounded.
   const angle=fall?.angle||0
   riderPivot.rotation.x=angle
@@ -395,30 +370,44 @@ export function rider(parent,s,bike){
   body.rotation.set(.29*step+.206*lift,-sideStep*.19*lift,sideStep*.099*lift)
   body.rotation.x+=tuck*.67+crouch*.8
   gather?.(Math.max(tuck,crouch,T.MathUtils.smoothstep(boarding,.01,.59)))
-  flutter?.(t,p,Math.max(step,tuck,crouch))
+  flutter?.(t,p,Math.max(step,tuck,crouch),prone)
   let blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10)
-  for(let eye of eyes)eye.scale.y=1-.937*blink
+  for(let eye of eyes)eye.scale.y=1-.937*Math.max(blink,prone)
+  const dance=pose?.dance||0,talk=pose?.talk||0
+  lips.scale.y=1+talk*3
   let stride=!p.bike&&p.moving?Math.sin(p.steps):0
-  head.rotation.y=(p.steer||0)*-.23+.078*Math.sin(t*1.17)*(1-attention)
+  head.rotation.y=(p.steer||0)*-.23+prone*.22+.078*Math.sin(t*1.17)*(1-attention)
   head.rotation.x=-.26*step+.026*Math.sin(t*1.93)+attention*.301+.128*lift-.09*whistle+tuck*.47-crouch*.24
   head.rotation.z=(p.lean||0)*-.44+.027*Math.sin(t*.98)
-  body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)
+  body.position.y=1+.006*Math.sin(t*2.63)+.027*Math.abs(stride)+dance*(.024+.028*Math.cos(p.steps*2))
+  body.rotation.z+=dance*.082*Math.sin(p.steps)
+  head.rotation.x+=talk*.084
+  head.rotation.y+=dance*.179*Math.sin(p.steps*.5)
   for(let j=0;j<2;j++){
    const side=j?1:-1,lead=side===sideStep,grip=T.MathUtils.smoothstep(boarding,lead?.02:.21,lead?.59:.75)
    const call=j?whistle:0
-   arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34-tuck*.98-crouch*.96,
-    -side*.49*attention-.72*call+.28*lift,side*(lift*.14+tuck*.39+crouch*.23),'YXZ')
+   arms[j].rotation.set(-side*stride*.44-attention*1.04-grip*.955-call*2.34-tuck*.98-crouch*.96-prone*2.63,
+    -side*.49*attention-.72*call+.28*lift,side*(lift*.14+tuck*.39+crouch*.23+prone*.53),'YXZ')
+   arms[j].rotation.x-=dance*(1.4+side*.26)+talk*(j?.25:.69)
+   arms[j].rotation.y+=side*dance*.29
+   arms[j].rotation.z+=side*(dance*.42+talk*.2)
+   if(pose?.violin){
+    const stroke=Math.sin(pose.bow)
+    arms[j].rotation.set(j?-1.54-.33*stroke:-1.397,j?-.574:.29,j?-.142:.366,'YXZ')
+    head.rotation.z=.184
+   }
    sleeves[j]?.(t,body,riderPivot)
   }
   if(bike){
    bikeParts.front.rotation.y=-(p.steer||0)*.34
    for(let wheel of bikeParts.wheels)wheel.rotation.z=p.steps
   }
-  for(let {sign,thigh,calf,shoe,seat,joint,crank} of legs){
+  for(let {sign,fit,shoe,crank} of legs){
    const a=(p.cadence||0)+(sign===1?0:Math.PI)
    const hip=new T.Vector3(sign*(.095+.059*step),.92-.03*step,0).add(g.position)
    const foot=shoe.position
    foot.set(sign*.103,.082+(p.moving&&!p.bike?.18*Math.max(0,sign*Math.cos(p.steps)):0),sign*.322*stride)
+   foot.x+=sign*dance*(.05+.052*Math.sin(p.steps))
    if(bike){
     const pedal=new T.Vector3(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))
     span(crank,new T.Vector3(sign*.126,.425,.014),new T.Vector3(pedal.x,pedal.y-.077,pedal.z))
@@ -431,16 +420,16 @@ export function rider(parent,s,bike){
     shoe.rotation.x=.19*arc
    }
    if(fall){
-    foot.x+=sign*(.06*tuck+.099*crouch)
+    foot.x+=sign*(.06*tuck+.099*crouch+.125*prone)
     foot.y+=.57*tuck
     foot.z+=.31*tuck+sign*.175*crouch
-    shoe.rotation.x+=tuck*.56
+    shoe.rotation.x+=tuck*.56-prone*.99
+    foot.z+=.075*prone
    }
    const length=f===26||f===29?.421+.014*step:.435
    let leg=hip.clone().sub(foot),bend=Math.sqrt(Math.max(.001,length**2-leg.lengthSq()*.25))
    let knee=hip.clone().lerp(foot,.5).addScaledVector(new T.Vector3(0,-leg.z,leg.y).normalize(),bend)
-   seat?.position.copy(hip);joint?.position.copy(knee)
-   span(thigh,hip,knee);span(calf,knee,foot)
+   fit(hip,knee,foot)
   }
  }
  animate(0,{steps:0})

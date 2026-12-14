@@ -1,4 +1,4 @@
-import {inletHeight} from './pools.mjs'
+import {inletHeight,bank} from './pools.mjs'
 import {townRoad} from './town.mjs'
 const {sin,cos,abs}=Math
 export const clamp=x=>Math.max(0,Math.min(1,x))
@@ -16,6 +16,8 @@ export function road(x,z){
 export function offRoad(x,z){
  return road(x,z)>3.15&&!(abs(x-river)<12&&bridges.some(b=>abs(z-b)<3.6))
 }
+/// <summary>Use the same shoreline as the water shader. The river remains passable only on dry bridges.</summary>
+export function inWater(x,z){return bank(x,z)<0}
 /// <summary>Rolling terrain with level town foundations and bridge approaches.</summary>
 export function height(x,z){
  let bank=abs(x-river)

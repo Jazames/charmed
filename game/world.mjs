@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
-import {road,bridges,river,height,lane} from './paths.mjs'
+import {inWater,road,bridges,river,height,lane} from './paths.mjs'
 import {animals} from './rules.mjs'
 import {park,houses,shops} from './town.mjs'
 export const home={x:0,z:192}
@@ -109,7 +109,7 @@ export function treeImpact(p,dx,dz){
   const landing={x:park.x+sin*forward+cos*lateral,z:park.z+cos*forward-sin*lateral}
   if(!clear(landing.x,landing.z,.22))continue
   const bend=sign*(tree.r+.83)-lateral*.5+side
-  const fall={park,landing,bend,sign,time:0}
+  const fall={park,landing,bend,sign,contact,time:0}
   let safe=true
   for(let i=1;i<32;i++){
    const point=flightPoint(fall,i/32)
@@ -243,7 +243,7 @@ export function route(from,to){
    if(dx&&dz&&Math.abs(x-river)<12&&(!openCell(x-dx,z)||!openCell(x,z-dz)))continue
    if(!weights[k]){
     let laneDistance=road(x,z)
-    weights[k]=1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
+    weights[k]=inWater(x,z)?6:1+Math.min(1.05,.07*laneDistance+.36*Math.max(0,laneDistance-1.92))
    }
    let surfaceCost=weights[k]
    let cost=p.cost+(dx&&dz?2.828427:2)*surfaceCost+(p.prev&&(p.dx!==dx||p.dz!==dz)?.44:0)

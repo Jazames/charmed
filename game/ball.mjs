@@ -1,0 +1,90 @@
+import {animals,foods,goods,word} from './rules.mjs'
+import {icon,petLabel} from './pictures.mjs'
+
+export const minimumGuests=6
+// The Garden and Pantry grow food. Spinners and the Dye Garden supply cloth and ornaments.
+// The permanent lesson a resident taught on arrival may be unrelated to its daily harvest.
+const courses=[21,2,4,3,6,5,7,8,14,9,25,11,13,26,16,15,17,28,19,20]
+const themes=[
+ ['Ribbon reels','#5e49a4','#d1a3ff','bow'],['Blossom shower','#af3761','#ffd1d6','petal'],
+ ['Golden stitches','#135163','#f8c966','spool'],['Sunflower meadow','#86411f','#ffcf41','sun'],
+ ['Woven sky','#266095','#b4edee','braid'],['Lavender garden','#50377c','#c6a4fd','sprig'],
+ ['Peacock plume','#103f65','#46dbc6','feather'],['Citrus lanterns','#9c3227','#ff9b36','orange'],
+ ['Cotton clouds','#3787a2','#fff9e9','cloud'],['Crystal palace','#623791','#d4acf7','gem'],
+ ['Fleece curls','#81616b','#ffeadb','curl'],['First snow','#1c4a80','#c5f3ff','snow'],
+ ['Pearl shells','#9d4666','#ffcfac','shell'],['Sapphire night','#16285e','#428ef1','gem'],
+ ['Silk fans','#85203a','#ff9f90','fan'],['Leaf canopy','#135343','#9fdf68','leaf'],
+ ['Velvet bows','#641d52','#c963a0','bow'],['Rose garden','#8a1937','#ff90a2','rose'],
+ ['Starlight','#302559','#ffe18f','star'],['Rainbow ribbons','#6d3da0','#ffb537','rainbow']
+]
+/// <summary>Read the role and its specific contribution from the material this resident produces.</summary>
+export function contribution(id){
+ if(!animals[id])return null
+ if(id%2===0){
+  const food=courses[id/2]
+  return {role:'chef',food,label:id===16?'Pear fruit salad':word(foods[food])}
+ }
+ const [label,dark,light,motif]=themes[(id-1)/2]
+ return {role:'decorator',label,dark,light,motif}
+}
+/// <summary>Return household indices so two friends of the same species can lead individually.</summary>
+export function candidates(s,role){
+ return s.pets.flatMap((q,index)=>contribution(q.id)?.role===role?[index]:[])
+}
+/// <summary>Validate both appointments on invitation and on reload, without changing any inventory.</summary>
+export function canHost(s,plan){
+ return s.pets.length>=minimumGuests&&['chef','decorator'].every(role=>
+  Number.isInteger(plan?.[role])&&contribution(s.pets[plan[role]]?.id)?.role===role)
+}
+/// <summary>Continue a saved celebration only in its own hall and with eligible hosts.</summary>
+export function restoreBall(s,p){
+ if(!p.inside||!canHost(s,s.ball)){delete s.ball;return}
+ const {chef,decorator,elapsed}=s.ball
+ s.ball={chef,decorator,elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0}
+}
+/// <summary>Pick two residents, preview the menu and colors and invite the twelve Bell Town households.</summary>
+export function invitations(s,{show,card,closeCard,go,begin}){
+ const cooks=candidates(s,'chef'),designers=candidates(s,'decorator')
+ const plan=canHost(s,s.lastBall)?{...s.lastBall}:{chef:cooks[0],decorator:designers[0]}
+ const title='The castle ball'
+ if(!canHost(s,plan)){
+  const missing=Math.max(0,minimumGuests-s.pets.length)
+  const note=missing?'Bring '+missing+' more '+(missing===1?'friend':'friends')+' home.':
+   !cooks.length?'Invite a friend who grows food.':'Invite a friend who makes cloth or dye.'
+  return show('invitation',title,note+' We need a cook and a decorator.',[closeCard(go)],go)
+ }
+ /// <summary>Browse only the animals who can do this job.</summary>
+ function pick(role,page=0){
+  const cooking=role==='chef',people=cooking?cooks:designers
+  const start=page*6
+  const list=people.slice(start,start+6).map(index=>{
+   const q=s.pets[index],item=contribution(q.id)
+   const desc=word(goods[q.id])+' · '+item.label
+   const option=card(icon(animals[q.id].label),petLabel(q.name)+'<small>'+desc+'</small>',()=>{
+    plan[role]=index
+    if(cooking)pick('decorator')
+    else confirm()
+   },'',q.name+' · '+desc)
+   option.friend=q
+   return option
+  })
+  if(page)list.push(card('‹','Previous',()=>pick(role,page-1)))
+  if(start+6<people.length)list.push(card('›','Next',()=>pick(role,page+1)))
+  const back=cooking?go:()=>pick('chef')
+  show('hosts',cooking?'Choose the cook':'Choose the decorator',cooking?'Who will cook the feast?':'Whose colors will fill the hall?',list.concat(closeCard(back)),back,s.pets[people[start]],Math.max(0,people.slice(start,start+6).indexOf(plan[role])))
+ }
+ /// <summary>Confirm both hosts, with a route back to either appointment.</summary>
+ function confirm(){
+  const cook=s.pets[plan.chef],decorator=s.pets[plan.decorator]
+  const dish=contribution(cook.id),theme=contribution(decorator.id)
+  const again=()=>pick('decorator')
+  const meal=card(icon(foods[dish.food]),cook.name+'<small>'+dish.label+'</small>',()=>pick('chef'))
+  meal.recipe=dish.food
+  const fabric=card('<i style="background:'+theme.dark+'"></i><i style="background:'+theme.light+'"></i>',decorator.name+'<small>'+theme.label+'</small>',again)
+  fabric.friend=decorator
+  show('invitation',theme.label+' ball','Twelve invitations for Bell Town. Ready to open the doors?',[
+   card('✉','Invite the town',()=>begin(plan),'main wide'),meal,fabric,closeCard(go)
+  ],again,cook)
+ }
+ pick('chef')
+}

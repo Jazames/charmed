@@ -1,5 +1,8 @@
+import {minimumGuests,invitations,restoreBall,canHost,contribution} from './ball.mjs'
+import {wardrobe,garmentPicture} from './clothing/wardrobe.mjs'
 import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
+import {launch} from './fall.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {controller} from './controls.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
@@ -10,11 +13,6 @@ import {rooms,walkHall,beds,hallRoute} from './hall.mjs'
 import {shops,shop,streetMap} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-/// <summary>Crop the actual fabric color from the twelve rendered poses of this style.</summary>
-function garmentPicture(style,color){
- const x=color%4*100/3,y=Math.floor(color/4)*50
- return '<span class="look" role="img" aria-label="'+shades[color]+' '+styles[style]+'" style="background-image:url(./wardrobe/'+style+'.webp?dyes=2);background-position:'+x+'% '+y+'%"></span>'
-}
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
@@ -108,6 +106,7 @@ function go(){
  pad.releaseMotion();hudAt=0
  transfer=null;menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
  $('hud').classList.toggle('indoor',!!p.inside)
+ $('hud').classList.toggle('celebrating',!!s.ball)
  rebuild(s,p)
  if(p.inside){residents=beds(s.pets);indoorHud()}
  else navigate()
@@ -134,6 +133,7 @@ function slots(){
    if(p.inside&&!s.guest){
     p.bike=false;walkHall(p,0,0)
    }else if(p.inside||s.mapVersion!==2||!freePosition(p)){p=initial();s.mapVersion=2}
+   restoreBall(s,p)
    stop(p)
    if(!p.bike&&!p.inside&&!p.park)p.park=alongside()
    if(s.guest&&!s.guest.name)return naming()
@@ -148,7 +148,7 @@ function create(idx=0){
  const cycle=(prop,n,i)=>()=>{s[prop]=(s[prop]+1)%n;create(i)}
  show('create','Your little rider','Choose your look. Take a sandwich when you are ready.',[
  card('👧','Skin',cycle('skin',4,0)),card('🎨','Hair color',cycle('hair',5,1)),card('🎀','Hair style',cycle('cut',4,2)),
- card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style,s.color),styles[s.style],()=>fitting(s.style,s.color,true)),
+ card(dot(s.color),shades[s.color],cycle('color',12,3)),card(garmentPicture(s.style,s.color),styles[s.style],()=>outfits().fitting(s.style,s.color,true)),
  card('🥪','Pack & ride',()=>{
   s.start=s.color;s.closet=[R.garment(s.color,s.style)];s.bag[0]=1;s.rare=animals.filter(()=>Math.random()<.06).map(a=>a.id)
   depart();sound(523,659,784)
@@ -326,9 +326,10 @@ function stepAcross(dt){
  }
 }
 /// <summary>Stop at a trunk before the front wheel can tunnel through it, even on a slow frame.</summary>
-function pedalStep(rider,dx,dz){
+function pedalStep(rider,dx,dz,speed,dt){
  tumble=treeImpact(rider,dx,dz)
  if(!tumble)return advance(rider,dx,dz)
+ if(!tumble.blocked)launch(tumble,speed,Math.hypot(dx,dz),dt)
  rider.x=tumble.park.x;rider.z=tumble.park.z
 }
 /// <summary>Store a stable landing and parked bicycle immediately. No animation state goes into a save.</summary>
@@ -344,9 +345,9 @@ function dismountOnImpact(){
 function getUp(dt){
  const previous=tumble.time
  tumble.time+=dt
- if(previous<1.16&&tumble.time>=1.16)effect('land')
- if(previous<1.51&&tumble.time>=1.51)effect('stand')
- if(tumble.time<2.2)return
+ if(previous<tumble.flight&&tumble.time>=tumble.flight)effect('land')
+ if(previous<tumble.push&&tumble.time>=tumble.push)effect('stand')
+ if(tumble.time<tumble.end)return
  tumble=null;pad.releaseMotion();keys={}
  navigate();hudAt=0;$('hud').hidden=false
 }
@@ -448,6 +449,51 @@ function gateStep(dt){
   card('+1 '+icon(goods[q.id])+(lesson?' ✦ '+reward(lesson):''),'🏰 Castle',go,'wide main','One '+word(goods[q.id])+'. Continue.')
  ],go,q)
 }
+/// <summary>Open the invitation book from either the floor or the Rooms list.</summary>
+function planBall(){
+ if(!p.inside||s.ball)return
+ invitations(s,{show,card,closeCard,go,begin:beginBall})
+}
+/// <summary>Start the celebration with a clear dance floor and no charge to the pantry.</summary>
+function beginBall(plan){
+ if(!canHost(s,plan))return go()
+ const {chef,decorator}=plan
+ s.lastBall={chef,decorator}
+ s.ball={chef,decorator,elapsed:0}
+ p={...initial(),inside:true,bike:false,z:3.64}
+ go();sound(587,740,880)
+}
+/// <summary>Keep a player in control of when to join and leave the dance.</summary>
+function dance(){
+ const event=s.ball
+ if(!event)return
+ event.dancing=!event.dancing;stop(p);keys={};pad.releaseMotion()
+ p.x=0;p.z=3.64;p.face=Math.PI;p.yaw=0;p.pitch=0;hudAt=0
+ if(event.dancing)effect('choose')
+}
+/// <summary>Provide a way to hear the music or end the event without leaving the player stranded in a menu.</summary>
+function ballMenu(){
+ const {chef,decorator}=s.ball
+ const cook=s.pets[chef],artist=s.pets[decorator],dish=contribution(cook.id),theme=contribution(artist.id)
+ const summary=cook.name+'’s menu features '+dish.label.toLowerCase()+'. '+artist.name+' decorated with '+word(goods[artist.id]).toLowerCase()+'.'
+ show('ball',theme.label+' ball',summary,[
+  card('♪','Back to the ball',go,'main'),
+  card(s.music?'♫ ✓':'♫','Music',()=>{s.music=!s.music;save();ballMenu()}),
+  card('☾','End the ball',()=>{
+   delete s.ball;p={...initial(),inside:true,bike:false,z:3.64}
+   go();sound(880,740,587)
+  })
+ ],go,cook)
+}
+/// <summary>Display both hosts' contributions while the rider explores or dances.</summary>
+function partyHud(){
+ const {chef,decorator,dancing}=s.ball
+ const theme=contribution(s.pets[decorator].id),dish=contribution(s.pets[chef].id)
+ $('stats').innerHTML=illustrated(icon(foods[dish.food])+' '+theme.label+' ball')
+ $('mount').hidden=false
+ $('mount').innerHTML='B · Finish'
+ $('action').innerHTML=primaryKey()+(dancing?' · Stop dancing':' · Dance')
+}
 /// <summary>Recommend one useful stop without taking control of the player's feet.</summary>
 function suggestedRoom(){
  const next=chosenFriend()
@@ -470,8 +516,8 @@ function useRoom(id){
  switch(id){
   case 'exit':return beginGate(true)
   case 'kitchen':return kitchen(next?.food??0)
-  case 'sewing':return sewing(next?favorite(s,next):s.color)
-  case 'closet':return closet()
+  case 'sewing':return outfits().sewing(next?favorite(s,next):s.color)
+  case 'closet':return outfits().closet()
   case 'book':return book(undefined,go)
   case 'friends':return s.pets.length?friends():toast('🐾','Bring a friend home first.')
   case 'sell':return s.stock.some(n=>n>0)?sell():toast('🪙','Wait for your friends to produce something.')
@@ -496,6 +542,8 @@ function indoorAction(){
 }
 /// <summary>Show the current indoor interaction and one highlighted route for early readers.</summary>
 function indoorHud(){
+ if(s.ball)return partyHud()
+ $('ball').textContent='♫ Ball'+(s.pets.length<minimumGuests?' '+s.pets.length+'/'+minimumGuests:'')
  const room=rooms.find(r=>r.id===suggestedRoom())
  $('signs').dataset.next=walkTo?.id||room.id
  $('guide').hidden=false;$('mount').hidden=false
@@ -511,6 +559,13 @@ function stroll(dt){
  const turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=dt*turn*2.6*s.sensitivity
  if(x||z)walkTo=null
+ if(s.ball){
+  s.ball.elapsed+=dt
+  if(s.ball.dancing){
+   if(!x&&!z)return
+   s.ball.dancing=false;hudAt=0
+  }
+ }
  faceForward(x||z,dt)
  let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw)
  if(walkTo){
@@ -525,7 +580,10 @@ function stroll(dt){
   const d=walkTo?Math.min(dt*5.1,len):dt*4.65*Math.min(1,len)
   p.face=turnTo(p.face,Math.atan2(dx,dz),1-Math.exp(-dt*15))
   walkHall(p,dx/len*d,dz/len*d);p.steps+=d*2.4
-  if(p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
+  if(s.ball){
+   p.x=Math.max(-5.44,Math.min(5.44,p.x))
+   p.z=Math.max(-4.02,Math.min(6.51,p.z))
+  }else if(p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
  }
 }
 /// <summary>Open an optional room list while retaining a walkable castle.</summary>
@@ -541,6 +599,7 @@ function castle(){
   card('📖','Book',()=>approachRoom('book')),
   card('👗','Closet',()=>approachRoom('closet'))
  ]
+ list.push(card('♫','Host a ball',planBall))
  if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>approachRoom('decor')))
  if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>approachRoom('friends')))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',()=>approachRoom('sell')))
@@ -581,46 +640,8 @@ function kitchen(preferred){
  if(start+6<known.length)list.push(card('▶','Next',()=>kitchen(known[start+6])))
  show('kitchen','🍳 Kitchen','Pick a snack to pack.',[...list,closeCard(go)],go,null,selected-start)
 }
-/// <summary>Try on available colors without changing the outfit until a style is chosen.</summary>
-function sewing(preferred=s.color){
- const known=shades.map((_,i)=>i).filter(i=>!teacher(s,'cloth',i))
- const list=known.map(color=>{
-  const item=card(dot(color),shades[color],()=>fitting(s.style,color))
-  item.outfit={color}
-  return item
- })
- show('sew','🧵 Sewing room','Pick a color.',[...list,closeCard(go)],go,null,Math.max(0,known.indexOf(preferred)))
-}
-/// <summary>Preview a style on focus. Commit only when the player chooses the pictured outfit.</summary>
-function outfitCard(style,color,starting=false){
- const owned=s.closet.includes(R.garment(color,style))
- const item=card(garmentPicture(style,color),styles[style],()=>{
-  if(starting){s.style=style;create(4);return}
-  if(!R.make(s,'cloth',color,style))return sewing()
-  save();if(owned)sound(523,784);else effect('sew')
-  go()
- },'',shades[color]+' '+styles[style])
- item.outfit={style,color}
- return item
-}
-/// <summary>Keep the chosen shade as the player pages through all thirty cuts.</summary>
-function fitting(i,color,starting=false){
- const start=Math.floor(i/6)*6
- const exit=starting?()=>create(4):()=>sewing(color)
- const pageAt=offset=>()=>fitting((start+styles.length+offset)%styles.length,color,starting)
- show('fit',dot(color)+' '+shades[color]+' · '+(1+start/6)+'/5','Pick an outfit to wear.',[
-  ...styles.slice(start,start+6).map((_,j)=>outfitCard(start+j,color,starting)),
-  card('◀','Previous',pageAt(-6)),card('↻','Turn',spin,'turn'),card('▶','Next',pageAt(6)),
-  closeCard(exit)
- ],exit,null,i-start)
-}
-/// <summary>Show owned outfits in their saved colors, including multiple versions of one style.</summary>
-function closet(n=0){
- const list=s.closet.slice(n,n+9).map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
- if(n)list.push(card('◀','Previous',()=>closet(n-9)))
- if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
- show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(go)],go)
-}
+/// <summary>Open the wardrobe for this household.</summary>
+function outfits(){return wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin,dot})}
 /// <summary>Only offer decorations that still have a place in the courtyard.</summary>
 function decor(inTown=false){
  const exit=go
@@ -688,7 +709,7 @@ $('importer').onchange=async e=>{
    !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||d.stock.length!==40||![21,foods.length].includes(d.bag.length)||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
    ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,42)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
-  R.upgrade(d);d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
+  R.upgrade(d);delete d.ball;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
  }catch{toast('⚠️ Invalid backup')}
 }
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
@@ -718,6 +739,12 @@ function input(code){
   return
  }
  if(p.inside){
+  if(s.ball){
+   if(code==='a')dance()
+   if(code==='b'||code==='start')ballMenu()
+   return
+  }
+  if(code==='ball')planBall()
   if(code==='a')indoorAction()[1]()
   else if(code==='b')castle()
   else if(code==='x'||code==='ride')approachRoom(suggestedRoom())
@@ -734,14 +761,14 @@ function input(code){
  if(code==='bell'&&p.bike)effect('bell')
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
-for(const [id,code] of Object.entries({action:'a',mount:'b',help:'x',book:'y',pause:'start',compass:'ride'})){
+for(const [id,code] of Object.entries({action:'a',mount:'b',ball:'ball',help:'x',book:'y',pause:'start',compass:'ride'})){
  $(id).onclick=()=>input(code)
 }
 $('signs').onclick=event=>{
  const button=event.target.closest('[data-room]')
  if(button&&!menu)approachRoom(button.dataset.room)
 }
-const bindings={Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise',KeyF:'bell'}
+const bindings={KeyV:'ball',Space:'a',Enter:'a',KeyB:'b',Escape:'start',KeyX:'x',KeyY:'y',KeyG:'ride',KeyC:'cruise',KeyF:'bell'}
 const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS:3,KeyW:-3}
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -966,7 +993,7 @@ function advanceTo(t,background){
  const seconds=(t-last)/1000
  last=t
  axis=focused&&!background?pad.poll(t):[0,0,0,0]
- const catchUp=background||!focused
+ const catchUp=background||!focused||!!s.ball
  let remaining=catchUp?Math.min(seconds,60):Math.min(seconds,.08)
  while(remaining>.00001){
   const dt=Math.min(.08,remaining)

@@ -4,7 +4,8 @@ import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament,station} from './finery.mjs'
 import {part,group,pet,rider,box,tube,release,batchParts} from './art.mjs'
-import {sites,valley,flightPoint,openStretch,occupiedSites} from './world.mjs'
+import {tumblePose} from './fall.mjs'
+import {sites,valley,openStretch,occupiedSites} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
 import {shops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
@@ -278,21 +279,6 @@ function escort(p,c,t){
  passenger.rotation.z=.116*hop
  passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
 }
-/// <summary>Roll over the bars, open the legs for landing, then push up from a crouch.</summary>
-function tumblePose(fall){
- const t=fall.time,smooth=T.MathUtils.smoothstep
- const u=Math.max(0,Math.min(1,(t-.08)/1.08))
- const air=4*u*(1-u),land=smooth(t,.96,1.22)
- const tuck=smooth(t,.11,.46)*(1-smooth(t,.8,1.11))
- const crouch=land*(1-smooth(t,1.51,2.17))
- return {
-  ...flightPoint(fall,u),seat:1-smooth(t,.04,.37),tuck,crouch,
-  angle:reducedMotion.matches?0:Math.PI*2*smooth(t,.06,1.12),
-  height:air*(reducedMotion.matches?.46:1.45)+.094*Math.sin(Math.PI*smooth(t,1.22,1.44)),
-  pitch:.31*Math.sin(Math.PI*smooth(t,0,.51)),
-  pan:reducedMotion.matches?0:fall.sign*.76*Math.sin(Math.PI*smooth(t,0,2.2))
- }
-}
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
 export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing){
  let t=performance.now()/1000
@@ -309,7 +295,8 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing)
   if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
   elapsed=frames=0
  }
- signs.hidden=!!menu||!p.inside
+ signs.hidden=!!menu||!p.inside||!!s.ball
+ if(menu||!s.ball)document.getElementById('chatter').hidden=true
  const key=(p.inside?'hall':menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
  if(!menu||backgroundKey!==key){
   if(menu){
@@ -317,7 +304,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing)
    backdrop.setSize(Math.round(innerWidth*ratio),Math.round(innerHeight*ratio))
    renderer.setRenderTarget(backdrop)
   }
-  const fall=tumble?tumblePose(tumble):null
+  const fall=tumble?tumblePose(tumble,reducedMotion.matches):null
   if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
   if(p.inside){
    bubbleRoot.hidden=true;framing=false
@@ -355,7 +342,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
   const spread=Math.hypot(focusX,focusZ)
   const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
-  const lift=fall?fall.height*.47-fall.crouch*.41:0
+  const lift=fall?fall.height*.76-fall.crouch*.41-fall.prone*.34:0
   const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch+lift)
   camera.position.set(x,cameraY,z)
   camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup+lift,p.z+focusZ+.33*mounted*Math.sin(dir))

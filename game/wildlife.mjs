@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js'
+import {sculpt} from './sculpt.mjs'
 import {animate,behavior} from './behavior.mjs'
 import {creature,enamel,irisSurface} from './creatures.mjs'
 
@@ -13,6 +14,21 @@ coat.onBeforeCompile=shader=>{
   float side=smoothstep(-.88,.85,normal.y);
   float fringe=pow(abs(normal.x),3.)*max(0.,normal.z);
   vColor.rgb*=mix(vec3(.67,.59,.68),vec3(1.14,1.10,1.06),side)+.19*fringe;
+ `)
+}
+const hide=coat.clone()
+hide.vertexColors=true
+/// <summary>Break up the flat coat with fine directional strands that soften into the base color at a distance.</summary>
+hide.onBeforeCompile=shader=>{
+ coat.onBeforeCompile(shader)
+ shader.vertexShader='varying vec3 coatPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoatPoint=position;')
+ shader.fragmentShader='varying vec3 coatPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  #include <color_fragment>
+  vec3 p=coatPoint;
+  float stripe=dot(p,vec3(1.0,.14,.77))+.033*sin(p.y*9.+p.z*4.);
+  float fine=sin(331.*stripe+5.*sin(p.y*17.+stripe*33.))*sin(42.*p.y+38.*p.z);
+  float detail=1.-smoothstep(.004,.021,fwidth(stripe));
+  diffuseColor.rgb*=1.+detail*(.076*fine+.039*sin(142.*stripe+3.*sin(p.z*34.)));
  `)
 }
 const gloss=new T.MeshStandardMaterial({roughness:.21})
@@ -36,9 +52,29 @@ function skeleton(parent){
  }
  /// <summary>Allocate the shared geometry batches and return their pose uploader.</summary>
  function finish(head,drop,reach){
+  // Blend contiguous coat patches on a single bone. Keep eyes, moving parts, claws and whiskers independent.
+  const groups=new Map()
+  for(const piece of parts.values()){
+   if(piece.material!==coat||![round,detail].includes(piece.geometry))continue
+   for(const entry of piece.nodes){
+    const [node]=entry,{x,y,z}=node.scale
+    if(node.userData.flex||(node.parent===head&&node.position.z>.43)||Math.min(x,y,z)<.052||Math.max(x,y,z)<.097)continue
+    if(!groups.has(node.parent))groups.set(node.parent,[])
+    groups.get(node.parent).push(entry)
+   }
+  }
+  const baked=new Set()
+  for(const [bone,list] of groups){
+   if(list.length<2)continue
+   const geo=sculpt(list)
+   shape(bone,'#ffffff',0,0,0,1,1,1,0,0,geo,hide)
+   for(const entry of list)baked.add(entry)
+  }
   const mouth=new T.Vector3()
   root.userData.mouth=mouth
-  for(const part of parts.values()){
+  for(const [key,part] of parts){
+   part.nodes=part.nodes.filter(entry=>!baked.has(entry))
+   if(!part.nodes.length){parts.delete(key);continue}
    let mesh=new T.InstancedMesh(part.geometry,part.material,part.nodes.length)
    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.7)
    part.nodes.forEach(([,color],i)=>mesh.setColorAt(i,color))
@@ -71,7 +107,7 @@ export function pet(parent,a,rare=false){
  const bodyY=flat?.39:hooves?.88:id===26?.93:quad?.66:seal?.39:.59
  const headY=flat?.56:seal?.81:id===26?1.98:tall?1.67:hooves?1.23:quad?1.02:1.19
  const headZ=crab?0:flat?.54:hooves?.696:quad?.56:bird?.22:.29
- const headSize=hooves?.88:wader?.66:bird?.81:flat?.85:1
+ const headSize=hooves?.8:wader?.66:bird?.75:flat?.83:.926
  const body=joint(rig),chest=joint(body,0,bodyY,-.09),neck=joint(body,0,bodyY+.08,headZ*.58)
  const head=joint(neck,0,headY-bodyY-.08,headZ*.42);head.scale.setScalar(headSize)
  const tail=joint(body,0,bodyY-.01,quad?-.72:-.53)
@@ -81,13 +117,24 @@ export function pet(parent,a,rare=false){
  const depth=id===20?.39:hooves?.91:quad||reptile||seal?.776:small?.426:.593
  const width=crab?.68:bear||id===5?.582:small?.385:.46
  const height=id===20?.647:flat?.303:seal?.349:small?.518:.487
- shape(chest,c,0,0,0,width,height,depth)
+ shape(chest,c,0,0,0,width*.96,height,depth)
+ if(!flat&&!seal){
+  if(quad){
+   shape(chest,c,0,.054,.36*depth,width*.89,height*1.08,depth*.63)
+   shape(chest,c,0,-.02,-.56*depth,width*.91,height*.92,depth*.519)
+  }else{
+   shape(chest,c,0,.282,.092,width*.756,height*.86,depth*.692)
+   shape(chest,c,0,-.129,-.064,width*1.035,height*.776,depth*.928)
+  }
+ }
  if(!flat&&!hooves)shape(chest,is(2,13)?light:cream,0,-.046,depth*.536,width*.79,height*.843,depth*.535)
  if(tall||hooves){
   shape(neck,c,0,(headY-bodyY)*.43,.061,wader?.123:.274,(headY-bodyY)*.68+.092,wader?.14:.274,0,.26)
  }
  if(!crab){
-  shape(head,c,0,0,0,.562,frog?.405:.504,.514)
+  shape(head,c,0,.036,-.036,.519,flat?.389:.47,.497)
+  shape(head,c,0,-.081,.124,.49,flat?.316:.35,.388)
+  if(hooves)shape(head,c,0,-.06,.296,.292,.252,.316)
   if(id===20)for(let s of sides)shape(head,cream,.185*s,-.044,.327,.26,.312,.157,s*.31)
   if(id===37)shape(head,'#814225',-.259,.059,.328,.246,.281,.162,-.33)
   if(is(14,17,23))for(let s of sides)shape(head,cream,.237*s,-.181,.322,.275,.112,.17,s*.211)
@@ -98,16 +145,19 @@ export function pet(parent,a,rare=false){
   if(id===29)for(let s of sides)shape(head,'#ffd571',s*.502,.037,.083,.041,.068,.226)
   if(!bird&&!frog&&!shell&&!reptile){
    shape(head,hooves?light:cream,0,-.163,.433,hooves?.306:.243,.172,hooves?.291:.164)
-   shape(head,nose,0,-.099,hooves?.658:.574,hooves?.124:.084,.054,.055,0,0,detail,gloss)
+   shape(head,nose,0,-.099,hooves?.698:.592,hooves?.108:.075,.054,.055,0,0,detail,gloss)
    for(let s of sides){
-    shape(head,hooves?dark:cream,s*.116,-.17,.47,.146,.107,.117)
-    if(hooves)shape(head,nose,.118*s,-.158,.684,.033,.044,.016)
-    if(cat||is(10,21,22,11,4,38))for(let k=-1;k<=1;k++)shape(head,'#b48c6f',s*.299,-.17+k*.048,.542,.157,.006,.006,s*k*.132)
+    shape(head,hooves?dark:cream,s*.105,-.17,.471,.122,.091,.108)
+    if(hooves)shape(head,nose,.118*s,-.158,.723,.033,.044,.016)
+    if(cat||is(10,21,22,11,4,38))for(let k=-1;k<=1;k++)shape(head,'#b48c6f',s*.299,-.17+k*.048,.573,.157,.006,.006,s*k*.132)
    }
    shape(jaw,hooves?dark:cream,0,-.077,hooves?.136:.047,hooves?.229:.134,.078,hooves?.174:.092)
    if(is(0,3,11,4,38))for(let s of sides)shape(jaw,snow,.037*s,-.058,.129,.034,.051,.026)
    if(id===37)r.tongue=shape(jaw,peach,0,-.11,.097,.074,.101,.046)
   }
+ }
+ if(!flat&&!bird&&!hooves){
+  for(const s of sides)shape(head,'#61353a',s*.046,-.232,.59,.052,.009,.011,s*.31)
  }
  for(let s of sides){
   if(frog||crab)shape(head,c,s*.298,.286,.298,.214,.216,.179)
@@ -116,14 +166,14 @@ export function pet(parent,a,rare=false){
   let eye=joint(head,s*(frog||crab?.318:.233),frog||crab?.302:.058,frog||crab?.44:is(13,15,34,12,27,20,37)?.47:.446)
   eye.rotation.y=s*.354;eyes.push(eye)
   let iris=is(35,23,38,39)?'#408497':is(2,13,14,17)?'#d9912e':'#69402e'
-  shape(eye,'#ffffff',0,0,.012,.12,.138,.079,0,0,irisSurface(iris),enamel)
-  shape(eye,snow,-.031,.055,.085,.026,.029,.013)
-  shape(eye,cream,.039,-.039,.083,.012)
+  shape(eye,'#ffffff',0,0,.024,.103,.119,.069,0,0,irisSurface(iris),enamel)
+  shape(eye,snow,-.03,.049,.086,.021,.025,.011)
+  shape(eye,cream,.033,-.033,.084,.011)
   if(!flat&&!is(34,15,13,20))shape(head,hooves?dark:light,.212*s,.226,.411,.077,.018,.019,-.22*s)
   if(!flat&&!bird&&!hooves){
    for(let j=0;j<3;j++){
     shape(head,dark,s*(.117+.035*j),-.148-(j%2)*.045,.59-.008*j,.009)
-    shape(head,nose,s*(.017+j*.031),-.199+.009*Math.abs(j-1),.596-.003*j,.022,.008,.006,s*(j-1)*.38)
+    shape(head,nose,s*(.017+j*.031),-.209+.014*Math.abs(j-1),.605-.003*j,.022,.008,.006,s*(j-1)*.38)
    }
    if(small||bunny||cat||bear||id===37)for(let j=0;j<3;j++){
     shape(head,j===2?light:c,s*(.449-.024*j),-.103-.068*j,.196,.109,.123,.105,-s*(1.13-.25*j),-.25)
@@ -138,7 +188,8 @@ export function pet(parent,a,rare=false){
    }else{
    let ew=id===17?.285:hooves?.134:.163,eh=bunny?.46:id===17?.394:pointed?.25:.169
    let y=bunny?.342:pointed?.157:.08
-   shape(ear,is(34,15,5)?ink:c,0,y,0,ew,eh,.143,0,0,pointed?tip:round)
+   shape(ear,is(34,15,5)?ink:c,0,y,0,ew,eh,.125,0,0,pointed?tip:round)
+   if(bunny)shape(ear,c,0,.185,-.011,.114,.327,.13)
    if(small)for(let j=0;j<3;j++)shape(ear,j===1?light:c,s*(.015+j*.044),.208,.01,.041,.085-j*.014,.041,-s*.23,0,tip)
    shape(ear,hooves?dark:peach,0,y-.01,.093,ew*.57,eh*.72,.054,0,0,pointed?tip:detail)
    }
@@ -185,7 +236,9 @@ export function pet(parent,a,rare=false){
      for(let k=-1;k<=1;k++)shape(leg,id===2?ink:amber,k*.056,-dy+.051,.095,.043,.045,.158).rotation.y=k*.32
     }else{
      let legColor=is(34,15)?ink:c
-     shape(leg,legColor,0,-dy*.4,0,hooves?.119:.131,dy*.51,.148)
+     const bend=(j?-.064:.076)*dy
+     shape(leg,legColor,0,-dy*.239,bend*.47,hooves?.143:.141,dy*.418,.157)
+     shape(leg,legColor,0,-dy*.589,bend,hooves?.083:.091,dy*.344,.098,0,j?-.097:.12)
      if((small||bunny)&&!j)shape(leg,c,.045*s,-.159,-.074,.201,.247,.24)
      shape(leg,hooves?nose:bunny||cat||canine?cream:legColor,0,-dy+.094,.061,.139,.104,bunny?.292:.179)
      if(!flat&&!hooves)for(let k=-1;k<=1;k++)shape(leg,small||bunny?cream:light,k*.069,-dy+.071,(bunny?.299:.205)-.02*Math.abs(k),.046,.047,.059)
@@ -195,8 +248,9 @@ export function pet(parent,a,rare=false){
   }
   if(paws||bunny){
    let arm=joint(hands,s*.174,0,0);arms.push(arm)
-   shape(arm,id===34?ink:c,s*.115,.004,-.162,.104,.117,.247).rotation.y=-s*.61
-   shape(arm,id===34?ink:light,0,0,.018,.094,.102,.095)
+   shape(arm,id===34?ink:c,s*.14,.009,-.214,.104,.114,.211).rotation.y=-s*.5
+   shape(arm,id===34?ink:c,s*.067,-.027,-.097,.072,.085,.172).rotation.y=-s*.69
+   shape(arm,id===34?ink:light,0,0,.018,.093,.101,.097)
    for(let j=-1;j<=1;j++)shape(arm,id===34?dark:cream,s*.01+j*.039,.008,.094,.021,.035,.032)
   }
  }
@@ -210,7 +264,7 @@ export function pet(parent,a,rare=false){
   shape(jaw,id===2?ink:'#d4762b',0,.009,.107,bill?.173:.127,.048,bill?.219:.127)
   if(parrot||id===26)shape(head,ink,0,-.151,bill?.718:.626,.088,.103,.085,0,.46,tip)
   for(let j=-2;j<=2;j++)shape(tail,id===12?'#2565a5':dark,j*.07,.014,-.245,.063,.077,parrot?.542:.324,0,.25).rotation.y=-j*.1
-  if(id===1)for(let i=0;i<3;i++)shape(body,['#416578','#388988','#625395'][i],0,.857+i*.048,.228,.36,.128,.293)
+  if(id===1)for(let i=0;i<3;i++)shape(chest,['#416578','#388988','#625395'][i],0,.267+i*.048,.29,.36,.128,.293)
   if(id===1||id===2)for(let j=-5;j<=5;j++){
    const a=j*.25
    const plumage=id===1?['#429891','#3c7182','#65518c']:['#423957','#33476d','#433c6a']

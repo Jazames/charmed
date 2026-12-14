@@ -1,5 +1,6 @@
 import {river,road,bridges} from './paths.mjs'
 import {bank} from './pools.mjs'
+import {orchestra} from './waltz.mjs'
 import {reply} from './animal-voices.mjs'
 
 const {max,min,abs,sin,random}=Math
@@ -15,27 +16,55 @@ const score=[
  [48,55,64, 72,0,0,0,0,0],[48,55,62, 0,0,0,0,0,0]
 ]
 const hz=note=>440*2**((note-69)/12)
-/// <summary>Loop a short run of links meshing with a sprocket. A finer ratchet takes over while coasting.</summary>
-function drivetrain(ctx,bus){
- const links=24,period=Math.round(ctx.sampleRate/72)
- const track=ctx.createBuffer(1,links*period,ctx.sampleRate),data=track.getChannelData(0)
- for(let j=0;j<links;j++){
-  const strength=(j%6===0?1:.72)+random()*.11
-  for(let i=0;i<period;i++){
-   const t=i/ctx.sampleRate
-   const tooth=sin(6283*t*1.41)+.48*sin(6283*t*2.61)+.23*sin(6283*t*3.76)
-   data[j*period+i]=strength*Math.exp(-t*468)*(tooth*.31+.56*(random()-.5))
-  }
+/// <summary>Record short uneven metal contacts into reusable buffers with no continuous tone.</summary>
+function linkClick(ctx,coasting){
+ const rate=ctx.sampleRate
+ const buffer=ctx.createBuffer(1,Math.ceil(rate*.021),rate),data=buffer.getChannelData(0)
+ const second=coasting?.003+random()*.001:.005+random()*.004
+ let low=0,high=0,peak=.001
+ const cut=1-Math.exp(-Math.PI*2*(coasting?5700:3750)/rate)
+ const body=1-Math.exp(-Math.PI*2*(coasting?1800:860)/rate)
+ for(let i=0;i<data.length;i++){
+  const t=i/rate
+  const air=random()*2-1
+  high+=cut*(air-high);low+=body*(air-low)
+  // A sharp pawl strike or a slightly heavier link seating, followed by a quieter return tap.
+  let hit=Math.exp(-t*(coasting?1190:784))
+  if(t>=second)hit+=(coasting?.26:.53)*Math.exp(-(t-second)*747)
+  data[i]=(high-low)*hit
+  peak=max(peak,abs(data[i]))
  }
- const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
- source.buffer=track;source.loop=true;filter.type='lowpass';filter.Q.value=.64
- volume.gain.value=0
- source.connect(filter).connect(volume).connect(bus);source.start()
- return (speed,pedaling)=>{
+ for(let i=0;i<data.length;i++)data[i]/=peak
+ return buffer
+}
+/// <summary>Change the spacing of distinct chain clicks with wheel speed, keeping the sound of each click fixed.</summary>
+export function drivetrain(ctx,bus){
+ const links=Array.from({length:8},()=>linkClick(ctx,false))
+ const pawls=Array.from({length:8},()=>linkClick(ctx,true))
+ const pending=new Set()
+ let next=0,stroke=0,driven=false
+ return function spin(speed,pedaling){
   const now=ctx.currentTime
-  source.playbackRate.setTargetAtTime(max(.16,speed*(pedaling?1.06:1.47)),now,.065)
-  filter.frequency.setTargetAtTime((pedaling?1680:2830)+speed*1300,now,.08)
-  volume.gain.setTargetAtTime((pedaling?.22:.157)*min(1,speed*3.7),now,.044)
+  if(speed<.025||driven!==!!pedaling){
+   for(const source of pending)source.stop()
+   pending.clear();next=0;driven=!!pedaling
+  }
+  if(speed<.025)return
+  const clicks=1+speed*(driven?13:17)
+  const level=(driven?.185:.128)*min(1,.43+speed*1.74)
+  if(next<now)next=now
+  next=min(next,now+1/clicks)
+  while(next<now+.19){
+   const source=ctx.createBufferSource(),volume=ctx.createGain()
+   const variants=driven?links:pawls
+   source.buffer=variants[Math.floor(random()*variants.length)]
+   volume.gain.value=level*(stroke%4===0?1:.66+random()*.22)
+   source.connect(volume).connect(bus)
+   pending.add(source);source.onended=()=>pending.delete(source)
+   source.start(next)
+   next+=(1+(stroke%2?.032:-.032)+random()*.066-.033)/clicks
+   stroke++
+  }
  }
 }
 /// <summary>Mix music, short effects and environmental loops with independent volume and pause controls.</summary>
@@ -64,7 +93,7 @@ export function soundscape(ctx){
    volume.gain.setTargetAtTime(level,now,time);filter.frequency.setTargetAtTime(freq,now,time)
   }
  }
- const breeze=bed(690,.6),tires=bed(170,1.3),water=bed(1210,.57)
+ const breeze=bed(690,.6),tires=bed(170,.76),water=bed(1210,.57)
  const chain=drivetrain(ctx,outside)
  /// <summary>Sculpt an oscillator or noise transient with pitch, envelope and optional stereo placement.</summary>
  function voice(bus,start,end,level,duration,delay=0,kind='sine',pan=0,attack=.008){
@@ -95,6 +124,7 @@ export function soundscape(ctx){
   voice(bus,hz*2.001,hz*2,volume*.29,length*.47,delay,'sine',0,.005)
   voice(bus,hz*3.004,hz*3,volume*.093,length*.24,delay)
  }
+ const conduct=orchestra(ctx,music,pluck)
  /// <summary>Schedule ahead on the audio clock. Leave space for birdsong between phrases.</summary>
  function playMusic(now,menu,woods){
   if(nextNote<now)nextNote=now
@@ -249,24 +279,24 @@ export function soundscape(ctx){
   effects.gain.setTargetAtTime(s.sound?1:0,now,.017)
   music.gain.setTargetAtTime(s.music?(menu?.94:.67):0,now,.075)
   outside.gain.setTargetAtTime(menu?0:1,now,.053)
-  if(s.music&&ctx.state==='running')playMusic(now,menu,woods)
-  if(menu||!s.sound)return
+  conduct(!!s.music&&!!s.ball,s.ball?.elapsed||0)
+  if(!s.ball&&s.music&&ctx.state==='running')playMusic(now,menu,woods)
   const v=p.bike?min(1,abs(p.speed||0)/11):0
-  chain(v,p.pedaling)
+  chain(menu||!s.sound?0:v,p.pedaling)
+  if(menu||!s.sound)return
   const onRoad=road(p.x,p.z)<2.62
   const wood=abs(p.x-river)<11&&bridges.some(z=>abs(z-p.z)<3.5)
   const cobbles=onRoad&&p.z>94&&p.z<214&&abs(p.x)<36
   const town=onRoad&&abs(p.x)<57&&abs(p.z-52)<42
   const stream=max(0,1-abs(p.x-river)/32)
   const shore=max(0,1-max(0,bank(p.x,p.z))/14)
-  breeze(p.inside?0:.006+v*v*.067,660+80*sin(now*.66),.22)
+  breeze(p.inside?0:.006+v*v*.034,660+80*sin(now*.66),.22)
   water(p.inside?0:stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
-  tires(v*(wood?.136:cobbles?.113+.036*sin(p.steps*7):town?.078:.069),(wood?121:cobbles?172:town?304:onRoad?390:810)+v*140,.033)
+  tires(v*(wood?.067:cobbles?.055+.013*sin(p.steps*7):town?.032:.027),wood?121:cobbles?172:town?304:onRoad?390:810,.033)
   if(v>.09&&now>=nextWheel){
    nextWheel=now+(wood?.072:.133)/max(.22,v)
    if(wood||cobbles||town){
     voice(outside,wood?526:920,236,(wood?.091:.043)*v,.071,0,'noise')
-    voice(outside,wood?229:156,75,.023*v,.099,0,'triangle')
    }
   }
   if(!p.bike&&p.moving&&now>=nextFoot&&abs(p.steps-lastStep)>2.28){

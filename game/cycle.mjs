@@ -1,3 +1,5 @@
+import {inWater} from './paths.mjs'
+
 /// <summary>Allow old saves to acquire motion state without restoring momentum.</summary>
 export function stop(p){
  Object.assign(p,{speed:0,steer:0,lean:0,moving:false,cruise:false,pedaling:false,look:0,brakePause:0})
@@ -19,10 +21,12 @@ export function guide(p,path,dt,slow,remaining){
  const speed=p.speed||0,near=bearing(p,path,1.1),ahead=bearing(p,path,3.4+speed*.32)
  const heading=turnTo(near,ahead,.45),turn=turnTo(near,ahead,1)-near
  const error=turnTo(p.face,heading,1)-p.face
- const limit=Math.min(slow?8.8:11.8,11.8/(1+1.7*Math.abs(turn)),Math.max(1.8,2*(remaining-3)))
+ const wet=inWater(p.x,p.z)
+ const limit=Math.min(wet?1.85:slow?8.8:11.8,11.8/(1+1.7*Math.abs(turn)),Math.max(1.8,2*(remaining-3)))
  // Turn the bike around before setting off on the return trip.
  const target=limit*Math.max(0,Math.cos(error))
  p.speed=Math.max(speed-dt*12,Math.min(speed+dt*6,target))
+ if(wet)p.speed=Math.min(p.speed,1.85)
  p.face+=error*(1-Math.exp(-dt*8))
  p.lean+=(-Math.max(-.32,Math.min(.32,turn*p.speed*.099))-p.lean)*(1-Math.exp(-dt*6))
  p.steer+=(-Math.max(-1,Math.min(1,turn*1.55))-p.steer)*(1-Math.exp(-dt*8))
@@ -44,7 +48,8 @@ export function cycle(p,dt,steering,pedal,brake,slow,advance){
  let speed=p.speed||0
  if(brake>.02)p.cruise=false
  let effort=Math.max(pedal,p.cruise?.78:0)
- let limit=slow?8.6:11.8
+ const wet=inWater(p.x,p.z)
+ const limit=wet?1.85:slow?8.6:11.8
  // A short brake stops at zero. Holding it through the stop backs out at walking speed.
  if(brake>0){
   if(speed>0){
@@ -62,13 +67,14 @@ export function cycle(p,dt,steering,pedal,brake,slow,advance){
  p.pedaling=speed<0?brake>0:effort>0&&!brake
  // A stationary child can scoot through a tight turn with just the steering control.
  if(Math.abs(steering)>.24&&!brake&&!effort&&speed>=0&&speed<1.95)speed=Math.min(1.95,speed+dt*4)
+ if(wet)speed=Math.min(limit,Math.max(-1.15,speed))
  p.steer+=(steering-p.steer)*ease(steering?8:11)
  let angle=p.steer*(.78/(1+Math.abs(speed)*.29))
  let rate=speed*Math.tan(angle)/1.33
  p.face-=rate*dt
  p.lean+=(Math.atan(rate*speed/24)-p.lean)*ease(7)
  let d=speed*dt,x=p.x,z=p.z
- if(d)advance(p,Math.sin(p.face)*d,Math.cos(p.face)*d)
+ if(d)advance(p,Math.sin(p.face)*d,Math.cos(p.face)*d,speed,dt)
  let actual=Math.sign(d)*Math.hypot(p.x-x,p.z-z)
  if(Math.abs(actual)<Math.abs(d)*.22){speed=0;p.cruise=false}
  p.steps+=actual/.4

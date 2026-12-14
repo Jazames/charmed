@@ -25,7 +25,9 @@ Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard
 | Picture hint | X | X |
 | Friendship book | Y | Y |
 | Start or stop guided ride, or walk to the suggested room | Left bumper | G |
-| Settings | Menu | Escape |
+| Settings or ball menu | Menu | Escape |
+| Plan a castle ball | B, then Host a ball | V inside the castle |
+| Join or leave a dance | A | Space or Enter |
 
 Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press A for a ride home or steer there yourself.
 
@@ -39,15 +41,27 @@ Whistle on foot even with an empty bag. If the color is wrong, the animal darts 
 
 The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
 
-Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain buzz speeds up with the bike and changes to a lighter ratchet while coasting.
+Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain clicks more often as you speed up. Release the pedals for a lighter freewheel tick.
 
-Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Shallow inlets slow the bike to 1.85 m/s going forward and 1.15 m/s in reverse. The guide favors dry ground. Use a bridge to cross the deep river. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 
-Pedal into a tree and the rider flips over the handlebars, lands on the far side and gets back up. The bike and passenger stay at the trunk. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion replaces the spin with a hop. Wildflowers bend under the wheels and spring back after you pass.
+Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
 
 Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, the sweet shop carries the other snacks, and the florist sells courtyard decorations. The castle buys materials from your pets.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
+
+## The castle ball
+
+Bring six animal friends home, including at least one food producer and one textile or dye producer. Choose **Ball** inside the castle, use **V**, or choose **Host a ball** from Rooms.
+
+1. Pick a cook from the Garden or Pantry. The card shows their ingredient and the dish it will become.
+2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.
+3. Preview the plan and choose **Invite the town**. Select a host on the invitation to change your choice first.
+
+One guest comes from each of the twelve houses in Bell Town. Walk around the hall or press A or Space to dance to the violin waltz. Moving again takes you out of the dance. Press B or Escape to toggle music, return to the ball or end it. Ending the ball restores the regular hall. The animals supply the party without using your bag, stock or coins.
+
+The guest list uses daily products, independent of the lesson an animal taught. For example, the bison makes thread and can decorate even though its lesson is an egg salad sandwich. Party choices persist in each flower slot. Reloading in the ballroom returns you to the event on foot.
 
 ## Wardrobe
 
@@ -118,11 +132,13 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 ## Development and release
 
+The clothing catalog and save key conversion live in `game/clothing/catalog.mjs`. The rest of that folder contains the wardrobe menus, fitted sleeves and leg meshes, tailoring, skirt and sleeve patterns, cape animation and woven textures. The game keeps the original garment numbers.
+
 Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
 
-Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, gate access, names, production, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+Run `node --test ride-test.mjs` with Node 24 to check all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
-The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, bike audio and recovery from a crash with a passenger.
+The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, individual drivetrain clicks, recovery from a crash with a passenger, ball planning, dancing, a ballroom reload, violin playback and switching outfits.
 
 ### Publish on GitHub Pages
 
