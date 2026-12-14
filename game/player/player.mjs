@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js'
 import {bicycle,rod,box} from '../art.mjs'
 import {joint} from './surface.mjs'
-import {reach} from './motion.mjs'
+import {reach,walkCycle} from './motion.mjs'
 import {portrait,tones} from './face.mjs'
 import {hairstyle} from './hair.mjs'
 import {outfit} from './outfit.mjs'
@@ -38,7 +38,7 @@ export function createPlayer(parent,s,bike){
   ...hand(pivot,skin,side),boot:shoe(pivot,fabric),turn:bike?pedal(frame,side):null
  }))
  const palms=limbs.map(l=>l.palm)
- const legs=[]
+ const legs=[],gait=walkCycle()
  const forward=new T.Vector3(0,0,1),foot=new T.Vector3(),grasp=new T.Vector3(),pole=new T.Vector3()
  const shoulder=new T.Vector3(),hip=new T.Vector3(),line=new T.Vector3()
  /// <summary>Move a contact on the torso into hip-pivot space, independent of the world camera.</summary>
@@ -49,7 +49,8 @@ export function createPlayer(parent,s,bike){
  function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1,fall=null,pose=null){
   const phase=p.steps||0,crank=p.cadence||0,turn=p.steer||0
   const seat=ease(boarding,.03,.94),lift=Math.sin(Math.PI*seat)
-  const stride=p.moving&&!p.bike&&!fall?Math.sin(phase):0
+  const walk=gait(t,phase,!!p.moving&&!p.bike,root.rotation.y,!!fall||seat===1)
+  const {stride}=walk
   const tuck=fall?.tuck||0,crouch=fall?.crouch||0,prone=fall?.prone||0
   const angle=fall?.angle||0,dance=pose?.dance||0
   const idle=bike?0:.032
@@ -71,7 +72,7 @@ export function createPlayer(parent,s,bike){
   const speed=Math.min(1,Math.abs(p.speed||0)*.17)
   const breeze=.084*Math.sin(t*2.1)+stride*.265+turn*.47+lift*sideStep*.37
   tail?.(t,breeze,.046+.34*speed-prone*.14+lift*.13)
-  clothes.train?.(t,breeze*.5,.146+.56*speed+prone*.89)
+  clothes.train?.(t,breeze*.5+.18*walk.swish,.146+.56*speed+prone*.89)
   legs.length=0
   if(vehicle){
    vehicle.front.rotation.y=-turn*.34
@@ -79,7 +80,7 @@ export function createPlayer(parent,s,bike){
   }
   for(const {side,leg,arm,palm,fingers,boot,turn:spin} of limbs){
    const lead=side===sideStep,step=side*stride,call=side===1?whistle:0
-   const swing=p.moving&&!p.bike&&!fall?Math.max(0,side*Math.cos(phase)):0
+   const swing=Math.max(0,side*walk.lift)
    hip.set(side*(.101+.03*seat),0,0).add(hips.position)
    foot.set(side*(.112+.055*dance+idle*.54),.097+.132*swing,.269*step-idle*side*2.24)
    const mount=ease(boarding,lead?.1:.39,lead?.78:.985)
@@ -114,14 +115,14 @@ export function createPlayer(parent,s,bike){
    grasp.lerp(line.set(side*.379,.41,.316),crouch)
    pole.set(side*(.246+.53*call),-.86,-1+call*1.71).lerp(line.set(side,.1,-.29),prone)
    const links=reach(shoulder,grasp,pole,.323,.324)
-   arm(links)
+   arm(links,walk.swish)
    palm.position.copy(links[2])
    palm.quaternion.setFromUnitVectors(down,line.subVectors(links[2],links[1]).normalize())
    const closed=grip*(1-attention)*(1-call)
    palm.rotateX(.683*closed)
    fingers.rotation.z=-side*(.974*closed+.238*call)
   }
-  clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch),legs,dance,breeze)
+  clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch),legs,dance,walk)
  }
  animate(0,{steps:0})
  return {root,frame,palms,animate}

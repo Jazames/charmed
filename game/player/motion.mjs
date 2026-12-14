@@ -1,5 +1,37 @@
 import {Vector3,MathUtils} from '../vendor/three.module.js'
 
+/// <summary>Blend footfalls into a standing pose and let loose fabric follow the hips with a short delay.</summary>
+export function walkCycle(){
+ const pose={stride:0,lift:0,swish:0,twist:0}
+ let last,heading=0,weight=0,velocity=0,previous=0
+ /// <summary>Use the distance-driven foot phase for the beat. Substep the damped hem response across slow frames.</summary>
+ return function advance(t,phase,walking,yaw,reset=false){
+  const dt=t-last,change=yaw-heading
+  last=t;heading=yaw
+  const moving=Number(walking&&!reset)
+  const restart=reset||!(dt>=0&&dt<.35)
+  if(restart)weight=moving
+  else weight+=(moving-weight)*(1-Math.exp(-dt*(moving?21:17)))
+  pose.stride=Math.sin(phase)*weight
+  pose.lift=Math.cos(phase)*weight
+  const turn=dt>0&&!restart?MathUtils.clamp(Math.atan2(Math.sin(change),Math.cos(change))/dt,-6,6):0
+  const drive=pose.stride-.074*turn*weight
+  if(restart){
+   pose.swish=drive;velocity=0
+  }else if(dt>0){
+   const steps=Math.ceil(dt*120),h=dt/steps
+   for(let i=1;i<=steps;i++){
+    const target=MathUtils.lerp(previous,drive,i/steps)
+    velocity+=h*(256*(target-pose.swish)-19*velocity)
+    pose.swish+=h*velocity
+   }
+  }
+  previous=drive
+  pose.twist=MathUtils.clamp(velocity/11,-1,1)
+  return pose
+ }
+}
+
 /// <summary>Two-link inverse kinematics using the elbow circle from Tolani et al., equation 6. See CHARACTER.md for the paper and adaptations.</summary>
 export function reach(base,target,pole,upper,lower){
  const axis=target.clone().sub(base),distance=axis.length()

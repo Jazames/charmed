@@ -24,7 +24,13 @@ For each contact, `reach` in `motion.mjs` finds the circle of possible elbow or 
 
 The ponytail, braid and cape each use a simplified pinned pendulum. `swing` predicts the free end from a damped velocity, projects it back onto a fixed radius and recovers velocity from the corrected position. Steering and travel change the pull direction. Small substeps limit frame-rate sensitivity. A long pause resets the pendulum to its current rest direction.
 
-Skirts use separate standing and seated patterns. For walking, each ring samples the solved thighs and shins at its own height and expands the front or back to clear the moving legs. The model uses approximations for cloth clearance. It has no general cloth self-collision solver.
+## Clothing in motion
+
+[Watch the dress move during a walk through the valley](docs/valley-walk.webm) (2.85 seconds, captured in Chromium).
+
+The walking phase advances with the distance covered in the valley and castle. A damped spring follows that phase and changes of heading. The hem twists, lifts on alternating sides and keeps moving briefly after the last step. Flared skirts travel farther than fitted wraps. Long sleeves and the cape follow the same beat. Mounting the bike blends into a gathered riding shape, and a tumble clears residual walking motion.
+
+The waistband stays pinned. Each ring samples the thighs and shins at its own height to clear the legs. Each point on an overskirt follows the two nearest rings of the underlying fabric, with a small gap to keep prints from flickering through each other. These are fitted approximations without a general cloth self-collision solver.
 
 ## Checking changes
 

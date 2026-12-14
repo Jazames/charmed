@@ -110,7 +110,7 @@ async function playerCheck(page){
   const {release}=await import('./art.mjs')
   const {fresh,styles}=await import('./rules.mjs')
   const {Group,Vector3}=await import('./vendor/three.module.js')
-  const parent=new Group(),v=new Vector3()
+  const parent=new Group(),v=new Vector3(),swings=[]
   for(const [style,name] of styles.entries()){
    const save={...fresh(),style,color:style%12,skin:style%4,cut:style%4,hair:style%5}
    const actor=createPlayer(parent,save,true)
@@ -137,9 +137,37 @@ async function playerCheck(page){
      if(hand.getWorldPosition(v).distanceTo(target)>.01)throw Error(name+' lost hand contact')
     })
    }
+   const skirt=actor.root.getObjectByName('Skirt')
+   if(skirt){
+    const {position,uv}=skirt.geometry.attributes
+    const hem=[],belt=[]
+    for(let i=0;i<uv.count;i++){
+     if(uv.getX(i)===1)continue
+     if(uv.getY(i)===0)hem.push(i)
+     if(uv.getY(i)===1)belt.push(i)
+    }
+    const pins=belt.map(i=>v.fromBufferAttribute(position,i).clone())
+    /// <summary>Measure in hip space to exclude the sideways movement of the entire player.</summary>
+    function center(){
+     if(!belt.every((i,j)=>v.fromBufferAttribute(position,i).equals(pins[j])))throw Error(name+' slipping waist')
+     return hem.reduce((sum,i)=>sum+position.getX(i),0)/hem.length
+    }
+    const samples=[]
+    for(let i=0;i<=36;i++){
+     actor.animate(1+i/30,{steps:i*Math.PI/9,moving:true},0,0)
+     if(i>=18)samples.push(center())
+    }
+    if(!(Math.min(...samples)<-.034&&Math.max(...samples)>.034))throw Error(name+' stiff hem')
+    swings[style]=Math.max(...samples)
+    for(let i=1;i<=30;i++)actor.animate(2.2+i/30,{steps:4*Math.PI},0,0)
+    if(Math.abs(center())>.001)throw Error(name+' moving at rest')
+    actor.animate(3.24,{bike:true,moving:true,cadence:1.4,steps:2},0,1)
+    if(Math.abs(center())>.001)throw Error(name+' walking while seated')
+   }
    release(parent)
    if(maps.size||parent.children.length)throw Error(name+' was not released')
   }
+  if(swings.filter(Boolean).length!==23||swings[5]<2*swings[26])throw Error('Missing skirt or incorrect garment weight')
   return styles.length
  })
  assert.equal(count,30)

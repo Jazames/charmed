@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Group} from './game/vendor/three.module.js'
-import {reach,swing} from './game/player/motion.mjs'
+import {reach,swing,walkCycle} from './game/player/motion.mjs'
 
 /// <summary>Allow only floating point rounding in bone lengths and reachable target positions.</summary>
 function checkLinks(a,b,c,upper,lower){
@@ -45,4 +45,32 @@ test('secondary motion follows a turn, keeps the tip pinned to its radius and se
  assert.ok(down.clone().applyQuaternion(node.quaternion).distanceTo(rest)<.001)
  advance(8,0,0)
  assert.ok(down.clone().applyQuaternion(node.quaternion).equals(down))
+})
+
+test('the hem trails each step, follows through at a stop and settles across frame rates',()=>{
+ for(const hz of [15,30,60,120]){
+  const walk=walkCycle()
+  for(let i=0;i<=hz;i++){
+   const pose=walk(i/hz,3*Math.PI*i/hz,true,0)
+   if(i*3===hz*2)assert.ok(pose.swish<-.6)
+   if(i===hz){
+    assert.ok(Math.abs(pose.stride)<1e-6)
+    assert.ok(pose.swish>.6&&pose.swish<.74)
+   }
+  }
+  assert.ok(walk(1+1/hz,3*Math.PI,false,0).swish>.1)
+  for(let i=2;i<=hz;i++)walk(1+i/hz,3*Math.PI,false,0)
+  const rest=walk(2,3*Math.PI,false,0)
+  for(const value of Object.values(rest))assert.ok(Math.abs(value)<.001)
+ }
+})
+
+test('turns cross the angle seam smoothly and cycling clears the walk immediately',()=>{
+ const walk=walkCycle()
+ walk(0,0,true,Math.PI-.001)
+ assert.ok(Math.abs(walk(.02,0,true,-Math.PI+.001).swish)<.001)
+ walk(.08,1,true,-2)
+ const seated=walk(.09,1.2,false,-2,true)
+ for(const value of Object.values(seated))assert.ok(value===0)
+ assert.equal(walk(3,2,false,.5).swish,0)
 })

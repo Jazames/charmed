@@ -552,6 +552,12 @@ function indoorHud(){
  $('action').innerHTML=illustrated(primaryKey()+' '+indoorAction()[0])
  $('mount').innerHTML='B · Rooms'
 }
+/// <summary>Keep the gait and clothing synchronized to actual travel when sliding along a wall or tree.</summary>
+function measureStep(oldX,oldZ){
+ const distance=Math.hypot(p.x-oldX,p.z-oldZ)
+ p.moving=distance>.00001
+ p.steps+=distance*2.4
+}
 /// <summary>Walk camera-relative on the marble or follow an accessible route. Steering cancels assistance.</summary>
 function stroll(dt){
  let x=axis[0]+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
@@ -579,11 +585,14 @@ function stroll(dt){
  if(p.moving){
   const d=walkTo?Math.min(dt*5.1,len):dt*4.65*Math.min(1,len)
   p.face=turnTo(p.face,Math.atan2(dx,dz),1-Math.exp(-dt*15))
-  walkHall(p,dx/len*d,dz/len*d);p.steps+=d*2.4
+  const oldX=p.x,oldZ=p.z
+  walkHall(p,dx/len*d,dz/len*d)
   if(s.ball){
    p.x=Math.max(-5.44,Math.min(5.44,p.x))
    p.z=Math.max(-4.02,Math.min(6.51,p.z))
-  }else if(p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
+  }
+  measureStep(oldX,oldZ)
+  if(!s.ball&&p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
  }
 }
 /// <summary>Open an optional room list while retaining a walkable castle.</summary>
@@ -890,7 +899,7 @@ function move(dt){
   if(p.moving){
    let d=dt*4.2*Math.min(1,len)
    p.face=turnTo(p.face,Math.atan2(dx,dz),1-Math.exp(-dt*15))
-   advance(p,dx/len*d,dz/len*d);p.steps+=d*2.4
+   advance(p,dx/len*d,dz/len*d);measureStep(oldX,oldZ)
   }
  }
  if(p.bike&&p.moving&&brush(oldX,oldZ,p))effect('leaves')

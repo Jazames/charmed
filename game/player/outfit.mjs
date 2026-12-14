@@ -15,59 +15,84 @@ const skirts={
 /// <summary>Fit one layered skirt around the hips. Raise the front over the thighs before pedaling.</summary>
 function skirt(hips,palette){
  const f=palette.style,[width,drop,folds,overlay]=skirts[f],sides=72,rows=18
- const layers=[null]
- if(overlay)layers.push(overlay)
- const panels=layers.map((kind,layer)=>{
-  const cloth=weave(hips,'white',sides,rows,textile(palette,layer))
-  const {position,uv}=cloth.geometry.attributes
-  const rest=[],seated=[]
-  for(let j=0;j<=rows;j++)for(let i=0;i<=sides;i++){
-   const a=tau*(i/sides-.5),x=Math.sin(a),z=Math.cos(a),u=1-j/rows,n=j*(sides+1)+i
+ const fullness=T.MathUtils.smoothstep(width,.26,.57)
+ const travel=.047+.079*fullness
+ const cloth=weave(hips,'white',sides,rows,textile(palette))
+ cloth.name='Skirt'
+ const {position}=cloth.geometry.attributes,rest=[],seated=[]
+ const outer=overlay&&weave(hips,'white',sides,rows,textile(palette,1))
+ const binding=[]
+ if(outer)outer.name='Overskirt'
+ for(let j=0;j<=rows;j++)for(let i=0;i<=sides;i++){
+  const a=tau*(i/sides-.5),x=Math.sin(a),z=Math.cos(a),t=1-j/rows
+  if(outer){
    let fraction=1
-   if(kind==='petals')fraction=.63+.116*Math.cos(6*a)
-   if(kind==='bustle')fraction=.25+.63*(1-z)*.5+.082*Math.cos(8*a)
-   if(kind==='tulle')fraction=.75+.05*Math.sin(8*a)
-   if(kind==='apron')fraction=.09+.76*T.MathUtils.smoothstep(z,.42,.52)
-   if(kind==='wrap')fraction=.55+.346*Math.sin(a)
-   const t=u*fraction,fold=Math.cos(a*folds+.33*t),flounce=[5,11,16,8].includes(f)
-   const flare=Math.pow(t,flounce?.6:.89)
-   const extra=layer*(.009+.027*t)+(.002+.022*t)*fold
-   const w=Math.max(.166+(width-.166)*flare,.174+.077*Math.sin(Math.min(1,t*4.5)*1.57))+extra
-   const hem=f===20?.056*Math.cos(9*a):f===14?.048*Math.cos(22*a):.009*fold
-   const y=.14-t*(drop-.038-hem)
-   // Keep both the base and the overskirt tucked inside the belt until its bottom edge.
-   const tuck=T.MathUtils.smoothstep(t,0,.126)
-   const flareRadius=.173+(w-.173)*tuck
-   rest.push([flareRadius*x,y,flareRadius*.858*z,t,z,flareRadius*.858])
-   const r=.166+(.155+Math.min(.079,(width-.28)*.46))*Math.sin(t*1.84)+extra
-   const front=Math.max(0,z)
-   const seatedRadius=.17+(r-.17)*tuck
-   seated.push([seatedRadius*x,.14-t*(.426-.16*front)+.044*front*Math.sin(Math.PI*t),seatedRadius*z*.85+.24*t*tuck])
-   uv.setXY(n,i/sides,1-u)
+   if(overlay==='petals')fraction=.63+.116*Math.cos(6*a)
+   if(overlay==='bustle')fraction=.25+.63*(1-z)*.5+.082*Math.cos(8*a)
+   if(overlay==='tulle')fraction=.75+.05*Math.sin(8*a)
+   if(overlay==='apron')fraction=.09+.76*T.MathUtils.smoothstep(z,.42,.52)
+   if(overlay==='wrap')fraction=.55+.346*Math.sin(a)
+   // Bind this point to the two base rings at the same height. Both layers
+   // then share the same knee displacement, even during a sharp bend.
+   const length=t*fraction,row=(1-length)*rows,start=Math.min(rows-1,Math.floor(row))
+   const gap=.006+.032*length
+   binding.push({index:start*(sides+1)+i,mix:row-start,dx:x*gap,dz:z*gap})
   }
-  return {cloth,position,rest,seated}
- })
- /// <summary>Carry the hem along with each walking knee and fan it out on dance turns.</summary>
- return function poseSkirt(sit,legs,dance,flutter){
-  for(const {cloth,position,rest,seated} of panels){
-   for(let i=0;i<rest.length;i++){
-    const [x,y,z,t,front,radius]=rest[i],[a,b,c]=seated[i],flow=t*t*(1-sit)
-    // Sample both leg segments at this height. Widen the oval only on the
-    // side of the body where cloth would otherwise intersect a moving knee.
-    let sweep=0
-    if(y<0&&sit<1)for(const {knee,ankle} of legs){
-     const above=y>=knee.y
-     const travel=above?knee.z*y/knee.y:
-      T.MathUtils.lerp(knee.z,ankle.z,T.MathUtils.clamp((y-knee.y)/Math.min(-.001,ankle.y-knee.y),0,1))
-     const clearance=.174+1.31*(front<0?-travel:travel)
-     sweep=Math.max(sweep,clearance-radius)
-    }
-    position.setXYZ(i,x+(a-x)*sit+flow*(flutter*.039+x*dance*.15),
-     y+(b-y)*sit+flow*(.075*dance+flutter*.026*z),
-     z+(c-z)*sit+front*sweep*(1-sit))
+  const fold=Math.cos(a*folds+.33*t),flounce=[5,11,16,8].includes(f)
+  const flare=Math.pow(t,flounce?.6:.89)
+  const extra=(.002+.022*t)*fold
+  const w=Math.max(.166+(width-.166)*flare,.174+.077*Math.sin(Math.min(1,t*4.5)*1.57))+extra
+  const hem=f===20?.056*Math.cos(9*a):f===14?.048*Math.cos(22*a):.009*fold
+  const y=.14-t*(drop-.038-hem)
+  // Keep both the base and the overskirt tucked inside the belt until its bottom edge.
+  const tuck=T.MathUtils.smoothstep(t,0,.126)
+  const flareRadius=.173+(w-.173)*tuck
+  rest.push({side:x,front:z,y,radius:flareRadius,flow:t*t,fold:Math.sin(3*a+t*2.4)})
+  const r=.166+(.155+Math.min(.079,(width-.28)*.46))*Math.sin(t*1.84)+extra
+  const front=Math.max(0,z)
+  const seatedRadius=.173+(r-.173)*tuck
+  seated.push([seatedRadius*x,.14-t*(.426-.16*front)+.044*front*Math.sin(Math.PI*t),seatedRadius*z*(.858-.008*tuck)+.24*t*tuck])
+ }
+ /// <summary>Anchor the belt and carry motion down the layers in proportion to their actual hanging length.</summary>
+ return function poseSkirt(sit,legs,dance,{stride,swish,twist}){
+  const sway=T.MathUtils.clamp(swish,-1.12,1.12)
+  const roll=sway*(.026+.022*fullness)
+  const turn=(.13+.09*fullness)*(sway-.49*twist)
+  const rise=.019*sway*sway+.012*twist*twist
+  for(let i=0;i<rest.length;i++){
+   const {side,front,y,radius,flow,fold}=rest[i],[a,b,c]=seated[i]
+   // The upper folds follow the step first. At the hem, inertia carries the
+   // pleats past the centerline while the next foot is already advancing.
+   const angle=turn*flow,cos=Math.cos(angle),sin=Math.sin(angle)
+   const across=side*cos+front*sin,along=front*cos-side*sin
+   const wave=fold*twist
+   const width=radius+flow*(.012*wave+radius*dance*.15)
+   const offset=flow*travel*(sway+(stride-sway)*(1-flow))
+   const x=width*across+offset
+   const height=y+flow*(rise-roll*across+.012*wave+.075*dance)
+   // Sample both leg segments at this height. Widen the oval only on the
+   // side of the body where cloth would otherwise intersect a moving knee.
+   let depth=width*.858
+   if(height<0&&sit<1)for(const {knee,ankle} of legs){
+    const above=height>=knee.y
+    const reach=above?knee.z*height/knee.y:
+     T.MathUtils.lerp(knee.z,ankle.z,T.MathUtils.clamp((height-knee.y)/Math.min(-.001,ankle.y-knee.y),0,1))
+    depth=Math.max(depth,.174+1.31*(along<0?-reach:reach)+Math.abs(offset)*.65)
    }
-   smooth(cloth,sides)
+   const z=depth*along
+   position.setXYZ(i,x+(a-x)*sit,height+(b-height)*sit,z+(c-z)*sit)
   }
+  smooth(cloth,sides)
+  if(!outer)return
+  const surface=outer.geometry.attributes.position
+  for(let i=0;i<binding.length;i++){
+   const {index,mix,dx,dz}=binding[i],next=index+sides+1
+   surface.setXYZ(i,
+    T.MathUtils.lerp(position.getX(index),position.getX(next),mix)+dx,
+    T.MathUtils.lerp(position.getY(index),position.getY(next),mix),
+    T.MathUtils.lerp(position.getZ(index),position.getZ(next),mix)+dz)
+  }
+  smooth(outer,sides)
  }
 }
 /// <summary>Curve a short traveling cape from the neck to the hem, printed on both faces.</summary>

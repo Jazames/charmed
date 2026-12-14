@@ -67,7 +67,7 @@ export function limb(parent,arm,skin,palette,side){
  const start=new T.Vector3(),end=new T.Vector3()
  m.name=arm?'Sleeve':'Leg'
  /// <summary>Keep the underarm fabric hanging below the wrist, including while holding the bars.</summary>
- return function deform([a,b,c]){
+ return function deform([a,b,c],swish=0){
   start.subVectors(b,a).normalize();end.subVectors(c,b).normalize()
   let k=0
   for(const {t,r,weight} of samples){
@@ -83,7 +83,7 @@ export function limb(parent,arm,skin,palette,side){
      const hang=T.MathUtils.smoothstep(t,.13,1.7)*((1-z)*.5)**1.6
      p.y-=hang*(palette.style===26?.441:.303)
      p.x+=side*hang*(.093+.024*Math.cos(5*angle))
-     p.z-=hang*.195
+     p.z-=hang*(.195+side*swish*.069)
     }
     v.setXYZ(k++,p.x,p.y,p.z)
    }
