@@ -41,19 +41,36 @@ Each animal moves into the hall and leaves its outdoor spot empty. Other animals
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
+In the castle, look at the top of the screen for the next friend's face, favorite color and snack. A check mark beside the color means you're wearing it. A check mark beside the snack means it's packed. The same pictures appear in the Kitchen, Sewing room and Closet.
+
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
 The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
 
 Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain clicks more often as you speed up. Release the pedals for a lighter freewheel tick.
 
-Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass lowers the top speed. Shallow inlets slow the bike to 1.85 m/s going forward and 1.15 m/s in reverse. The guide favors dry ground. Use a bridge to cross the deep river. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
+Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass slows the city and electric bikes. Shallow inlets slow every bike to 1.85 m/s going forward and 1.15 m/s in reverse. The guide favors dry ground. Use a bridge to cross the deep river. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 
 Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
 
-Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, the sweet shop carries the other snacks, and the florist sells courtyard decorations. The castle buys materials from your pets.
+Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, and the florist sells courtyard decorations. The bike shop is at the far end of the row.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
+
+## Bike shop
+
+Open the book with **Y** and pick **Bike shop**. From inside the castle, use the compass after you ride out. Earn coins by selling your friends' goods at the castle.
+
+| Upgrade | Coins | What it does |
+|---|---:|---|
+| Front basket | 4 | Carry a second friend on any bike. |
+| Mountain bike | 6 | Ride as fast off-road as on pavement. |
+| Electric bike | 8 | Raise your top speed by 35%. |
+| Electric mountain bike | 12 | Combine both bike upgrades. |
+
+The shop credits your first bike upgrade toward the combined model. Buying both upgrades in either order costs 12 coins total. Switch between owned bikes for free.
+
+With the front basket fitted, the Kitchen offers **Pack for two** when you know recipes for two friends who like the same outfit color. Name the first friend, then pick a second stop or **Ride home**. Both friends move in together when you enter the castle.
 
 ## The castle ball
 
