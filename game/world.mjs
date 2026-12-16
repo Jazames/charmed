@@ -45,23 +45,26 @@ export function lunchPartner(s,next){
   .sort((a,b)=>distance(a)-distance(b))[0]??null
 }
 const blocks=[]
-// Include trees just outside a cell so one lookup covers a full frame of travel.
-const trunks=new Map()
+// Include obstacles just outside a cell so one lookup covers a full frame of travel.
+const obstacles=new Map()
 /// <summary>Map an eight-meter square to a unique key across the valley.</summary>
-const treeCell=(x,z)=>Math.floor(x/8)*128+Math.floor(z/8)
-/// <summary>Index the actual rendered trunks once, including the park, pines and palms.</summary>
-export function indexTrees(trees){
- trunks.clear();passable.fill(0)
- for(const {x,z,h,type} of trees){
-  const tree={x,z,r:h*(type===5?.039:type===4?.047:.056)}
-  for(let a=Math.floor((x-3.6)/8);a<=Math.floor((x+3.6)/8);a++){
-   for(let b=Math.floor((z-3.6)/8);b<=Math.floor((z+3.6)/8);b++){
+const obstacleCell=(x,z)=>Math.floor(x/8)*128+Math.floor(z/8)
+/// <summary>Index solid scenery once so manual riding and guidance share the same footprint.</summary>
+export function indexScenery(trees,rocks){
+ obstacles.clear();passable.fill(0)
+ /// <summary>Include clearance for the front tire, steering and route smoothing at cell edges.</summary>
+ function add(item){
+  const {x,z,r}=item,reach=r+2.8
+  for(let a=Math.floor((x-reach)/8);a<=Math.floor((x+reach)/8);a++){
+   for(let b=Math.floor((z-reach)/8);b<=Math.floor((z+reach)/8);b++){
     const cell=a*128+b
-    if(!trunks.has(cell))trunks.set(cell,[])
-    trunks.get(cell).push(tree)
+    if(!obstacles.has(cell))obstacles.set(cell,[])
+    obstacles.get(cell).push(item)
    }
   }
  }
+ for(const {x,z,h,type} of trees)add({x,z,r:h*(type===5?.039:type===4?.047:.056)})
+ for(const {x,z,r} of rocks)add({x,z,r,stone:true})
 }
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)
 const key=(x,z)=>(x+400)*801+z+400
@@ -82,16 +85,16 @@ function openGround(x,z,margin=0){
 }
 /// <summary>Check the rider's clearance from scenery and rooted trees.</summary>
 export function clear(x,z,margin=0){
- const nearby=trunks.get(treeCell(x,z))
+ const nearby=obstacles.get(obstacleCell(x,z))
  if(nearby)for(const t of nearby)if((x-t.x)**2+(z-t.z)**2<(t.r+.32+margin)**2)return false
  return openGround(x,z,margin)
 }
-/// <summary>Free a rider saved inside a formerly passable trunk without sending them across the map.</summary>
+/// <summary>Free a rider saved inside a new trunk or outcrop without sending them across the map.</summary>
 export function freePosition(p){
  if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return false
  if(clear(p.x,p.z))return true
  if(!openGround(p.x,p.z))return false
- for(let r=.5;r<=4;r+=.5)for(let i=0;i<16;i++){
+ for(let r=.5;r<=12;r+=.5)for(let i=0;i<16;i++){
   const x=p.x+r*Math.sin(i*Math.PI/8),z=p.z+r*Math.cos(i*Math.PI/8)
   if(clear(x,z,.18)){p.x=x;p.z=z;return true}
  }
@@ -99,12 +102,13 @@ export function freePosition(p){
 }
 /// <summary>Trace the front tire through a whole forward stroke and stop at the first trunk.</summary>
 export function treeImpact(p,dx,dz){
- const nearby=trunks.get(treeCell(p.x,p.z))
+ const nearby=obstacles.get(obstacleCell(p.x,p.z))
  if(!nearby)return null
  const sin=Math.sin(p.face),cos=Math.cos(p.face),travel=dx*sin+dz*cos
  if(travel<=0)return null
  let hit=null
  for(const tree of nearby){
+  if(tree.stone)continue
   const x=tree.x-p.x,z=tree.z-p.z
   const ahead=x*sin+z*cos,side=x*cos-z*sin,r=tree.r+.18
   if(ahead<=0||Math.abs(side)>=r)continue
@@ -400,7 +404,7 @@ function promenade(scene,g){
 }
 /// <summary>Build chateaux, a half-timbered village, riverside bridges and a mill.</summary>
 export function valley(scene){
- blocks.length=0;trunks.clear();passable.fill(0);weights.fill(0)
+ blocks.length=0;obstacles.clear();passable.fill(0);weights.fill(0)
  const g=new T.Group(),ivory='#ffefde',gold='#f2bd64',ink='#253654',wood='#674132',trim='#ddc3a2'
  const stone=(...args)=>{let m=box(g,ivory,...args);m.userData.tile=1;return m}
  const slate=(x,y,z,w,h,d,shape='cone')=>{let m=part(g,'#fff8ff',x,y,z,w,h,d,shape);m.userData.tile=2;return m}

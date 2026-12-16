@@ -3,7 +3,8 @@ import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {forest} from './trees.mjs'
 import {streetShader,buildings,parkTrees,park} from './town.mjs'
-import {sites,clear,indexTrees} from './world.mjs'
+import {sites,clear,indexScenery} from './world.mjs'
+import {sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
 // Low swells bend finer cross-ripples. Suppress distant highlights before they alias.
@@ -30,8 +31,8 @@ export function brushFlowers(clusters,x,z,p,t){
  const u=dx/length,v=dz/length
  let hit=false
  for(let i=Math.floor((x-2.5)/22);i<=Math.floor((x+2.5)/22);i++){
-  for(let j=Math.floor((z-2.5)/22);j<=Math.floor((z+2.5)/22);j++){
-   const plants=clusters.get(i+'/'+j+'/false')
+  for(let j=Math.floor((z-2.5)/22);j<=Math.floor((z+2.5)/22);j++)for(const layer of ['flowers','herbs']){
+   const plants=clusters.get(i+'/'+j+'/'+layer)
    if(!plants)continue
    const bend=plants.bend
    for(let k=0;k<plants.length;k++){
@@ -58,15 +59,18 @@ export function plantValley(scene,shade){
    if(x>191&&Math.abs(z)>142&&bank(x,z)<1.6)return
    if(type<2&&z<-217&&abs(x)<139)type=4
   }
-  if(type%4<2){
+  if(type<firstHerb&&type%4<2){
    trees.push({x,z,h,type,y:height(x,z)-.025})
    shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
    return
   }
-  let key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+(type>3)
+  const layer=type>=firstHerb?'herbs':type>3?'shore':'flowers'
+  const key=Math.floor(x/22)+'/'+Math.floor(z/22)+'/'+layer
   if(!clusters.has(key))clusters.set(key,[])
   clusters.get(key).push({x,z,h,type,y:height(x,z)-.035})
-  if(h>.56)shade(x,z,.63*h,.37*h,.42)
+  if(type>=firstHerb){
+   if(h>.61)shade(x,z,1.25*h,.84*h,.36)
+  }else if(h>.56)shade(x,z,.63*h,.37*h,.42)
  }
  for(let i=0;i<5200;i++){
   let x=rnd()*766-383,z=rnd()*766-383
@@ -95,8 +99,11 @@ export function plantValley(scene,shade){
  for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
  shade(park.x,park.z,4.5,4,.68)
  const ripple=wetlands(scene,sites,plant,rnd)
- indexTrees(trees)
- return {trees,clusters,ripple,rnd}
+ const rocks=sandstones()
+ indexScenery(trees,rocks)
+ buildSandstones(scene,rocks,shade)
+ undergrowth(plant,rocks)
+ return {trees,rocks,clusters,ripple,rnd}
 }
 /// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
 export function landscape(scene){
@@ -115,12 +122,16 @@ export function landscape(scene){
  let paving=texture('paving.png'),atlas=texture('land.png'),ao=document.createElement('canvas')
  ao.width=ao.height=1024
  let pen=ao.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,1024,1024)
+ // Reuse the falloff for the whole valley, including thousands of small contact shadows.
+ const shadow=document.createElement('canvas')
+ shadow.width=shadow.height=64
+ const ink=shadow.getContext('2d'),gr=ink.createRadialGradient(32,32,0,32,32,32)
+ gr.addColorStop(0,'#051430');gr.addColorStop(.64,'rgba(10,26,49,.66)');gr.addColorStop(1,'rgba(12,28,55,0)')
+ ink.fillStyle=gr;ink.fillRect(0,0,64,64)
  /// <summary>Bake soft contact and directional shadows once.</summary>
  function shade(x,z,w,h,strength){
-  pen.save();pen.translate(512+x*1.024,512+z*1.024);pen.scale(w*1.024,h*1.024)
-  let gr=pen.createRadialGradient(0,0,0,0,0,1)
-  gr.addColorStop(0,'rgba(5,20,48,'+strength+')');gr.addColorStop(.64,'rgba(10,26,49,'+strength*.66+')');gr.addColorStop(1,'rgba(12,28,55,0)')
-  pen.fillStyle=gr;pen.fillRect(-1,-1,2,2);pen.restore()
+  pen.globalAlpha=strength
+  pen.drawImage(shadow,512+(x-w)*1.024,512+(z-h)*1.024,w*2.048,h*2.048)
  }
  let aoMap=new T.CanvasTexture(ao)
  const breeze={value:0}
@@ -143,8 +154,11 @@ export function landscape(scene){
    dist=min(dist,max(abs(x)-4.,abs(z-191.)-7.));
    float d=dist+.14*sin(7.*pos.x+pos.z)+.13*sin(8.*pos.z)+.72*(green.g-.22);
    vec3 grass=green*vec3(.79,1.,1.42)*(.90+.12*sin(pos.x*.6+pos.z*.32)+.1*cos(pos.z*.81));
+   float woods=smoothstep(82.,145.,-x)*smoothstep(0.,60.,-z);
+   grass*=mix(vec3(1.),vec3(.61,.88,1.42),woods);
    grass=mix(grass,vec3(.86,.91,1.)*(.8+.3*green.g),f.y);
-   grass=mix(grass,sand*vec3(1.2,1.4,1.26),f.z*.89);
+   float dunes=smoothstep(174.,226.,x)*(1.-smoothstep(112.,163.,z));
+   grass=mix(grass,sand*mix(vec3(1.2,1.4,1.26),vec3(1.42,1.19,.93),dunes),f.z*.89);
    float ruts=1.-.14*exp(-pow(abs(d-.97)*3.,2.));
    float verge=smoothstep(1.56,2.32,d);
    vec3 path=sand*vec3(1.,1.04,1.15)*ruts;
@@ -197,14 +211,17 @@ export function landscape(scene){
  const {trees,clusters,ripple,rnd}=plantValley(scene,shade)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
+ const range={value:44}
  let foliage=new T.MeshBasicMaterial({map:flowerMap,alphaTest:.43,side:T.DoubleSide})
+ foliage.defines={COLUMNS:'2.0'}
  foliage.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze
-  shader.vertexShader='uniform float breeze;attribute float kind;attribute vec3 brush; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.uniforms.range=range
+  shader.vertexShader='uniform float breeze,range;attribute float kind;attribute vec3 brush; varying float fade;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
    float size=instanceMatrix[1][1];
    float dist=-mvPosition.z;
-   fade=smoothstep(1.25,3.2,dist);
+   fade=smoothstep(1.25,3.2,dist)*(1.-smoothstep(range-12.,range,length(mvPosition.xyz)));
    if(abs(mvPosition.x)<size*.5+.58 && dist<3.5)fade=0.;
    if(fade==0.){gl_Position=vec4(0.,0.,-2.,1.);return;}
    vec3 origin=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
@@ -219,26 +236,37 @@ export function landscape(scene){
    vec3 stem=vec3(lean.x,h*(1.-.84*dot(push,push)*(.52+.48*h)),lean.y);
    mvPosition=viewMatrix*vec4(origin+(right*(position.x*instanceMatrix[0][0]+bend)+stem)*size,1.);
    gl_Position=projectionMatrix*mvPosition;
-   vMapUv=vec2(mod(kind,2.),1.-floor(kind/2.))*.5+.006+uv*.488;
+   vec2 cell=vec2(mod(kind,COLUMNS),COLUMNS-1.-floor(kind/COLUMNS));
+   vMapUv=(cell+.012+uv*.976)/COLUMNS;
   `)
-  shader.fragmentShader='varying float fade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','if(fade<.2)discard;\n#include <alphatest_fragment>')
+  shader.fragmentShader='varying float fade;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   if(fade<.998&&fade<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
+   #include <alphatest_fragment>
+  `)
  }
  const regional=foliage.clone()
  regional.map=texture('shorelife.webp')
+ regional.defines=foliage.defines
  regional.onBeforeCompile=foliage.onBeforeCompile
- let groups=[]
+ const herbs=foliage.clone()
+ herbs.map=texture('understory.webp')
+ herbs.defines={COLUMNS:'4.0'}
+ herbs.onBeforeCompile=foliage.onBeforeCompile
+ const groups=[],matrix=new T.Matrix4(),tint=new T.Color()
  for(let plants of clusters.values()){
+  const material=plants[0].type>=firstHerb?herbs:plants[0].type<4?foliage:regional
   let geo=new T.PlaneGeometry(1,1,1,4).translate(0,.5,0)
   plants.bend=new T.InstancedBufferAttribute(new Float32Array(plants.length*3),3).setUsage(T.DynamicDrawUsage)
   geo.setAttribute('brush',plants.bend)
-  geo.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(plants.map(v=>v.type%4)),1))
-  let mesh=new T.InstancedMesh(geo,plants[0].type<4?foliage:regional,plants.length)
-  plants.forEach(({x,y,z,h,type},i)=>{
-   mesh.setMatrixAt(i,new T.Matrix4().makeScale((rnd()<.5?-1:1)*(.91+rnd()*.23),h,1).setPosition(x,y,z))
-   mesh.setColorAt(i,new T.Color().setScalar(.71+rnd()*.46))
+  geo.setAttribute('kind',new T.InstancedBufferAttribute(Float32Array.from(plants,v=>material===herbs?v.type-firstHerb:v.type%4),1))
+  let mesh=new T.InstancedMesh(geo,material,plants.length)
+  plants.forEach(({x,y,z,h},i)=>{
+   const sign=rnd()<.5?-1:1,width=material===herbs?1.03+rnd()*.49:.91+rnd()*.23
+   mesh.setMatrixAt(i,matrix.makeScale(sign*width,h,1).setPosition(x,y,z))
+   mesh.setColorAt(i,tint.setScalar(material===herbs?.55+rnd()*.51:.71+rnd()*.46))
   })
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
-  scene.add(mesh);groups.push([mesh,42])
+  scene.add(mesh);groups.push(mesh)
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},
@@ -259,11 +287,13 @@ export function landscape(scene){
  function update(camera,t,dusk,lite){
   sky.position.copy(camera.position);sky.position.y+=62
   sky.material.color.setRGB(1-dusk*.6,1-dusk*.58,1-dusk*.32)
-  foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35);regional.color.copy(foliage.color)
+  foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35)
+  regional.color.copy(foliage.color);herbs.color.copy(foliage.color)
   for(let m of terrain)m.visible=camera.position.distanceToSquared(m.geometry.boundingSphere.center)<(lite?66564:110224)
   breeze.value=t;updateForest(camera,lite);ripple(camera,t,dusk,lite)
   water.material.uniforms.t.value=t
-  for(let [mesh,r] of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<r*r*(lite?.58:1)
+  range.value=lite?31:46
+  for(const mesh of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<(range.value+mesh.boundingSphere.radius-6)**2
  }
  return {update,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
 }

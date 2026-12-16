@@ -2,6 +2,8 @@
 
 A single-player 3D bicycle adventure for young children. Three flower slots hold separate local saves. All models, music and effects are generated in the browser. Picture hints and short musical cues guide the rider. Music and sounds have separate switches. The game uses Three.js r169, included under its MIT license.
 
+![Riding through Fern Forest, Sunny Sands, Snowcap and Shell Beach](docs/valley-scenery.jpg)
+
 ## Play
 
 On Windows with Python 3 installed, double-click Play.cmd. Otherwise run the following from this repository and visit [the local game](http://127.0.0.1:4173/).
@@ -156,6 +158,8 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 The [playable character and animation notes](CHARACTER.md) cover the new rig, outfits and research sources. The catalog and save key conversion live in `game/clothing/catalog.mjs`. The wardrobe menus still use those garment numbers. Player garments live in `game/player`, and town guests retain the original tailoring in `game/clothing`.
 
 Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits. Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
+
+Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 
 Run `node --test ride-test.mjs player-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 

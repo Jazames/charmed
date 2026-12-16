@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
 import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
+import {firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
-import {offRoad,bridges,inWater} from './game/paths.mjs'
+import {offRoad,bridges,inWater,road} from './game/paths.mjs'
 import {shop,bikeShop} from './game/town.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
@@ -17,7 +18,39 @@ import {fresh,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './ga
 
 const scene=new Scene()
 valley(scene)
-const {trees}=plantValley(scene,()=>{})
+const {trees,rocks,clusters}=plantValley(scene,()=>{})
+
+test('regional plants cover the valley but leave paths, water and critter approaches clear',()=>{
+ const plants=[]
+ for(const group of clusters.values())for(const p of group){
+  if(p.type<firstHerb)continue
+  const {x,z}=p
+  assert.ok(road(x,z)>=2.8&&Math.abs(x-136)>10&&!inWater(x,z)&&clear(x,z))
+  assert.ok(!sites.some(a=>(x-a.x)**2+(z-a.z)**2<3.8**2))
+  plants.push(p)
+ }
+ assert.equal(new Set(plants.map(p=>p.type)).size,16)
+ // Check the outer edges as well as the named regions and riverbank.
+ for(const [x,z] of [[-208,-88],[-356,-353],[-280,120],[-316,300],[32,-320],[-60,-122],
+                     [110,75],[246,-290],[300,76],[356,-64],[238,306],[70,328]]){
+  const patch=plants.filter(p=>Math.abs(x-p.x)<16&&Math.abs(z-p.z)<16)
+  assert.ok(patch.length>=55,'Sparse ground cover at '+x+', '+z)
+  assert.ok(new Set(patch.map(p=>p.type)).size>=3)
+ }
+})
+
+test('sandstone towers block riding without tree crashes and release old saves nearby',()=>{
+ assert.deepEqual(sandstones(),rocks)
+ assert.ok(rocks.some(a=>a.h>8))
+ for(const {x,z,r} of rocks){
+  assert.ok(road(x,z)>r+4&&sites.every(a=>Math.hypot(x-a.x,z-a.z)>r+7))
+  assert.ok(!clear(x,z)&&!clear(x+r,z))
+  assert.equal(treeImpact({x,z:z-r-1,face:0},0,.75),null)
+  const rider={x,z}
+  assert.ok(freePosition(rider)&&clear(rider.x,rider.z))
+  assert.ok(Math.hypot(x-rider.x,z-rider.z)<12)
+ }
+})
 
 /// <summary>Check the entire curve, including the space between even the fastest frames.</summary>
 function checkTrip(from,to,bike=city){
@@ -225,11 +258,15 @@ test('only food producers cook and only cloth or dye producers decorate, includi
 test('only flowers swept by a moving tire bend, including across a patch boundary',()=>{
  const plants=[{x:22.3,z:1,h:.8},{x:22.3,z:2,h:.8}]
  plants.bend=new InstancedBufferAttribute(new Float32Array(6),3)
- const clusters=new Map([['1/0/false',plants]])
+ const herbs=[{x:21.9,z:1,h:.65}]
+ herbs.bend=new InstancedBufferAttribute(new Float32Array(3),3)
+ const clusters=new Map([['1/0/flowers',plants],['0/0/herbs',herbs]])
  assert.equal(brushFlowers(clusters,21.8,1,{x:21.8,z:1},4),false)
  assert.ok(brushFlowers(clusters,21.8,1,{x:22.7,z:1},5))
  assert.ok(plants.bend.getX(0)>0)
  assert.equal(plants.bend.getZ(0),5)
+ assert.ok(herbs.bend.getX(0)>0)
+ assert.equal(herbs.bend.getZ(0),5)
  assert.deepEqual([...plants.bend.array.slice(3)],[0,0,0])
 })
 
