@@ -1,9 +1,10 @@
-import {animals,foods,word,goods,job} from './rules.mjs'
+import {animalTrip} from './world.mjs'
+import {animals,foods,word,goods,job,zones} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
 import {stops,princes,rides} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
-export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom}){
+export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting}){
  let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
@@ -140,8 +141,14 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   const guest=s.pets.find(q=>q.away===key)
   /// <summary>Respond to a gift immediately and unlock a date at three hearts.</summary>
   function thanks(gift,present){
-   hearts[key]=Math.min(3,score+1);save();sound(523,659,784)
-   court(person,'Thank you for '+gift+'! '+(hearts[key]===3?'Shall we dance?':''),present)
+   hearts[key]=Math.min(3,score+1)
+   const treat={leo:[21,5,18],amir:[7,14,26],kai:[2,12,29]}[key][score]
+   if(treat!=null){
+    s.bag[treat]++
+    present.returnFood=treat
+   }
+   save();sound(523,659,784)
+   court(person,'Thank you for '+gift+'! '+(treat!=null?'I packed you a gift! +1 '+word(foods[treat]):'Shall we dance?'),present)
   }
   const list=[
    card('🌷','Give flowers<small>1 coin</small>',()=>{
@@ -159,11 +166,16 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    ],back,carried,0,{person})
   }))
   else list.push(card('🐾','Gift a pet',()=>toast('Pick up a pet in the castle first.')))
+  const trip=!s.guest&&animalTrip(s,person)
+  if(trip){
+   const a=trip.animal
+   list.push({...card(icon(a.label),'Ride together<small>'+word(a.label)+'</small>',()=>startOuting(person,trip)),say:word(a.label)})
+  }
   if(score===3)list.unshift(card('🎻','Dance together',()=>{
    show('date','A royal dance',person.name+' saved this dance for you.',[card('♥','Done',back)],back,null,0,{person})
    sound(587,740,880,1175)
   },'main'))
-  const hello=score===3?'May I have this dance?':score?'So good to see you again!':'Hello! It’s lovely to meet you.'
+  const hello=trip?'Come with me! I spotted '+word(trip.animal.label)+' in '+zones[trip.animal.tier]+'.':score===3?'May I have this dance?':score?'So good to see you again!':'Hello! It’s lovely to meet you.'
   show('court',person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score),reply||hello,
    [...list,card('↩','Leave',go,'back')],go,carried,present&&score<3?list.length:0,{person,present,guest})
  }

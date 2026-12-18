@@ -29,6 +29,20 @@ export function destination(s,index=s.goalSite){
  if(Number.isInteger(index)&&sites[index]?.id===s.goal&&!taken.has(index))return sites[index]
  return sites.find((a,i)=>a.id===s.goal&&!taken.has(i))
 }
+/// <summary>Invite the princess to meet a wild neighbor, favoring new friends who like her outfit.</summary>
+export function animalTrip(s,person){
+ const taken=occupiedSites(s)
+ const seen=new Set(s.pets.map(q=>q.id))
+ const stops=sites.flatMap((animal,site)=>{
+  if(taken.has(site))return []
+  const score=(favorite(s,animal)===s.color?4:0)+(canPrepare(s,animal)?2:0)+(seen.has(animal.id)?0:3)
+  const distance=Math.hypot(animal.x-person.x,animal.z-person.z)
+  return [{animal,site,score,distance}]
+ }).sort((a,b)=>b.score-a.score||a.distance-b.distance)
+ if(!stops.length)return
+ const best=stops.filter(o=>o.score===stops[0].score)
+ return best[(person.hair+(s.outingCount||0))%best.length]
+}
 /// <summary>Offer only reachable second passengers whose food and color already match this trip.</summary>
 export function ridingPartners(s,p){
  if(!s.guest||!hasSeat(s))return []

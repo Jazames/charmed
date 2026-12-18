@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {animalTrip,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
@@ -481,6 +481,7 @@ test('a pet can visit the spa or a prince without occupying a basket or losing i
  assert.equal(s.carry,1)
  select('Gift Maple');select('Give Maple')
  assert.equal(s.hearts.leo,3)
+ assert.deepEqual([s.bag[21],s.bag[5],s.bag[18]],[1,1,1])
  assert.equal(s.pets[1].away,'leo')
  assert.equal(s.guest,undefined)
  assert.equal(s.pets.length,2)
@@ -598,4 +599,22 @@ test('every selected groom survives a reload as the first wedding dance partner'
   assert.equal(guestName(s.ball,nearestGuest(p,0)),stops[groom].name)
   assert.equal(new Set(Array.from({length:11},(_,i)=>guestName(s.ball,i).replace('Prince ',''))).size,11)
  }
+})
+
+test('royal outings use free sites and return gifts are awarded once per heart per prince',()=>{
+ const s=fresh(),noop=()=>{}
+ let choices,invitation
+ const api={p:{},card:(pic,name,fn)=>({name,fn}),show:(id,title,detail,list)=>{choices=list},
+  go:noop,save:noop,sound:noop,startOuting:(prince,trip)=>{invitation=trip}}
+ const select=name=>choices.find(c=>c.name.startsWith(name)).fn()
+ social(s,api).court(stops.amir)
+ select('Ride together')
+ assert.equal(sites[invitation.site],invitation.animal)
+ s.pets.push({id:invitation.animal.id,site:invitation.site})
+ assert.notEqual(animalTrip(s,stops.amir).site,invitation.site)
+ for(let n=0;n<4;n++)select('Give flowers')
+ assert.equal(s.bag.reduce((sum,n)=>sum+n,0),3)
+ social(s,api).court(stops.kai)
+ select('Give flowers')
+ assert.equal(s.bag[2],1)
 })

@@ -22,10 +22,10 @@ const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
-let table=null,interaction=null
+let table=null,interaction=null,outing=null
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
- 'castleCatch','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
+ 'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
 let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[]
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -98,6 +98,7 @@ function moveFocus(delta){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
+ outing=null
  interaction=(inWorld.has(id)||id==='fit'&&p.inside)?Object.assign(scene,{id,q}):null
  walkTo=null;releaseCamera()
  $('quickPet').hidden=true
@@ -135,7 +136,7 @@ function go(){
  petPrompt()
  $('hud').classList.toggle('indoor',!!p.inside)
  $('hud').classList.toggle('celebrating',!!s.ball)
- rebuild(s,p)
+ rebuild(s,p,outing?.person)
  if(p.inside){residents=beds(s.pets).filter(b=>b.i!==s.carry);indoorHud()}
  else{navigate();hud(performance.now())}
  save()
@@ -221,7 +222,7 @@ function returnHome(){
  if(p.inside)return castle()
  if(inGate(p))return beginGate(false)
  auto=false;target=null;progress=0;keys={};pad.releaseMotion()
- delete s.shopTrip
+ outing=null;delete s.shopTrip
  returning=true;ride()
 }
 /// <summary>Take the rider to the room they need before pointing to a distant animal.</summary>
@@ -899,7 +900,25 @@ function bikes(selected=0,message=''){
 }
 /// <summary>Use the current flower and player position when opening a social menu.</summary>
 function visits(){
- return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom})
+ return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting})
+}
+/// <summary>Ride with the prince to the specific wild animal he found, using the normal trail and bike.</summary>
+function startOuting(person,{site,animal}){
+ returning=false;delete s.shopTrip
+ s.goal=animal.id;s.goalSite=site
+ outing={person,site}
+ go();ride()
+ toast('🚲 '+person.name+' · '+word(animal.label))
+}
+/// <summary>Show the actual resident at the destination and leave the rider free to befriend it.</summary>
+function discover(a){
+ const {person}=outing
+ s.outingCount=(s.outingCount||0)+1
+ const q={id:a.id,rare:s.rare?.includes(a.id)}
+ const tip='Look! '+word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'.'
+ const meet=()=>{go();if(p.bike)mount()}
+ show('discover',person.name,tip,[card(icon(a.label),'Meet the '+word(a.label),meet,'main'),closeCard(go)],go,null,0,{person,guest:q})
+ save();nearby('call',a.id,1,0,0)
 }
 /// <summary>Open the correct counter or conversation on arrival.</summary>
 function market(vendor=shop){
@@ -955,7 +974,8 @@ $('importer').onchange=async e=>{
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
   let petOk=q=>valid(q.id,40)&&petNames.includes(q.name)
   const riding=R.passengers(d)
-  if(!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
+  if(d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
+   d.spouse!=null&&!princes.includes(stops[d.spouse])||!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
    d.frontGuest&&(!d.garage?.basket||!d.guest?.name)||
    riding.some(q=>!valid(q.id,animals.length)||q.name&&!petOk(q)||q.site!=null&&(!valid(q.site,sites.length)||sites[q.site].id!==q.id))||
    new Set(riding.map(q=>q.site??q.id)).size!==riding.length)throw Error()
@@ -973,7 +993,7 @@ $('importer').onchange=async e=>{
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
 function ride(){
  if(p.inside)return approachRoom(suggestedRoom())
- if(auto){auto=false;stop(p);return}
+ if(auto){outing=null;auto=false;stop(p);return}
  if(goal()===home){
   if(inGate(p))return beginGate(false)
   returning=true
@@ -1164,7 +1184,7 @@ function move(dt){
  p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+axis[3]*dt*3*s.sensitivity))
  p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
  faceForward(x||z||axis[4]||axis[5],dt)
- if(x||z||axis[4]||axis[5]){auto=false;target=null;progress=0}
+ if(x||z||axis[4]||axis[5]){outing=null;auto=false;target=null;progress=0}
  if(auto){
   const end=goal(),remaining=distance(p,end)
   const arrival=end===home?.29:end===stops.play?1.15:4.1
@@ -1177,6 +1197,7 @@ function move(dt){
    if(end===home)return beginGate(false)
    if(end.icon){market(end);return}
    p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;effect('arrive')
+   if(outing&&sites[outing.site]===end)discover(end)
    return
   }
   guide(p,path,dt,offRoad(p.x,p.z),remaining,bikeFor(s))
@@ -1303,7 +1324,7 @@ function advanceTo(t,background){
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
- if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction)
+ if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,auto&&outing?.person)
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){

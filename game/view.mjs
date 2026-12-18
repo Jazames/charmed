@@ -8,7 +8,7 @@ import {ornament} from './finery.mjs'
 import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
-import {sites,valley,openStretch,occupiedSites} from './world.mjs'
+import {sites,valley,openStretch,occupiedSites,clear} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
@@ -108,7 +108,7 @@ const markets=shops.map(vendor=>{
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let reaching=0,hero,riders=[],showRider,showPet,start=0,dish
+let reaching=0,hero,royalRider,riders=[],showRider,showPet,start=0,dish
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -121,11 +121,12 @@ function shadow(g,r){
 /// <summary>Start the pickup after rebuilding the companion on its new owner.</summary>
 export function liftPet(bed){hero.lift?.(bed)}
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
-export function rebuild(s,p){
+export function rebuild(s,p,person){
  invalidateView();release(actors);release(yard)
  if(p.inside){
   hall??=createHall();hall.sync(s);hall.scene.add(actors)
  }else scene.add(actors)
+ royalRider=person?prince(actors,person,true):null
  hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  dish=null;reaching=0
@@ -281,7 +282,7 @@ function escort(p,c,t,{passenger,seat,z,side,angle}){
  passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,table,interaction){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,table,interaction,guidePrince){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -348,7 +349,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   if(p.inside){
    bubbleRoot.hidden=true;framing=false
    hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,cam=>labelRooms(cam,p),onCue)
-  }else drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing)
+  }else drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince)
   if(menu){
    renderer.setRenderTarget(null)
    studio.background=backdrop.texture
@@ -367,7 +368,7 @@ function drawBackdrop(lens,t,s,center){
  for(const item of hide)item.visible=true
 }
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
-function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
+function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
@@ -424,10 +425,21 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  }
  yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
  bubbleRoot.hidden=!!menu||!!fall||!!crossing
+ if(royalRider){
+  royalRider.root.visible=!!guidePrince
+  if(guidePrince){
+   const c=Math.cos(viewFace),v=Math.sin(viewFace)
+   const side=[1.36,-1.36,0].find(d=>clear(p.x+d*c+.84*v,p.z-d*v+.84*c,.31))??0
+   const lead=side?.84:2.16,x=p.x+side*c+lead*v,z=p.z-side*v+lead*c
+   royalRider.root.position.set(x,surface(x,z)+.02,z)
+   royalRider.root.rotation.copy(hero.root.rotation)
+   royalRider.animate(t,p,0,1)
+  }
+ }
  for(const {m,b,person} of courtiers){
   b.hidden=true
   const dist=Math.hypot(p.x-person.x,p.z-person.z)
-  m.root.visible=dist<48
+  m.root.visible=person!==guidePrince&&dist<48
   if(!m.root.visible)continue
   m.root.rotation.y=dist<10?Math.atan2(p.x-person.x,p.z-person.z):0
   m.animate(t,{steps:0},dist<5?.36:0,0)

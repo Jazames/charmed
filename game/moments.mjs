@@ -35,7 +35,7 @@ function visitor(root,q,height){
 /// <summary>Anchor the encounter to the counter, guest or doorway where it began.</summary>
 function locate(root,p,scene){
  const {person,id}=scene
- if(person)root.position.set(person.x-.95,0,person.z)
+ if(person&&id!=='discover')root.position.set(person.x-.95,0,person.z)
  else if(p.inside){
   const side=Math.sign(p.x)
   if(id==='sleep'||id==='bedroom'){
@@ -65,6 +65,7 @@ function conversation(root,hero,info){
  const gift=group(root)
  if(present?.flowers){flowers(gift);gift.scale.setScalar(.85)}
  if(present?.food!=null)serve(gift,present.food).plate.scale.setScalar(1.29)
+ const reply=present?.returnFood!=null?serve(root,present.returnFood).plate:null
  const animal=guest||q
  const friend=animal?visitor(root,animal,1.02):null
  return (t,elapsed,reduced)=>{
@@ -77,19 +78,30 @@ function conversation(root,hero,info){
    }
    return
   }
-  const u=ease(elapsed,0,reduced?.25:1.24)
+  const u=ease(elapsed,0,reduced?.25:1.04)
+  const v=reply?(reduced?1:ease(elapsed,1.05,2.26)):0
   const walk=!present&&!reduced?1-ease(elapsed,0,.62):0
-  const giving=present?Math.sin(Math.PI*u):0
+  const giving=present?Math.sin(Math.PI*(v||u)):0
   hero.root.position.set(-.95+.28*giving-walk*.85,0,.06)
   hero.root.rotation.y=1.05
-  hero.animate(t,{steps:elapsed*10,moving:walk>.04},present?1-u*.83:.08,0)
+  hero.animate(t,{steps:elapsed*10,moving:walk>.04},present?1-(u-v)*.83:.08,0)
   royal.root.position.set(.95-.28*giving,0,0)
   royal.root.rotation.y=-.98
   const talk=(.5+.5*Math.sin(elapsed*19))*(1-ease(elapsed,1.68,2.17))
-  royal.animate(t,{steps:0},present?.9*u:.1,0,0,1,null,{talk})
+  royal.animate(t,{steps:0},present?.9*(u-v):.1,0,0,1,null,{talk})
   gift.position.set(-.56+1.12*u,1.26+.28*giving,.302)
   gift.rotation.y=-.29*u
-  if(friend){
+  if(reply){
+   gift.visible=v<.12
+   reply.scale.setScalar(1.66*ease(v,0,.14))
+   reply.position.set(.55-1.12*v,1.3+.23*giving,.34)
+   reply.rotation.y=.48*v
+  }
+  if(friend&&id==='discover'){
+   friend.position.set(0,.06+(reduced?0:.25*Math.sin(Math.PI*ease(elapsed,0,.84))),.78)
+   friend.rotation.y=-.27
+   friend.userData.pose(t,.93,1-u)
+  }else if(friend){
    const pass=present?.pet?u:guest?1:0
    friend.position.set(-1.49+2.98*pass,.04+(reduced?.12:.54)*Math.abs(Math.sin(pass*Math.PI*3)),.46)
    friend.rotation.y=.65-pass*1.3
