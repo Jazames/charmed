@@ -365,6 +365,7 @@ export function createHall(){
  }
  /// <summary>Frame the room as a cutaway, removing only the wall between the camera and the player.</summary>
  function draw(renderer,hero,p,t,dt,menu,aspect,label,onCue){
+  pets.visible=!party
   const yaw=p.yaw,x=p.x*(party?.49:.76),z=party?p.z*.39:p.z-1.22
   const d=(party?13.38:9.2)+Math.max(0,1.42-aspect)*6
   camera.aspect=aspect;camera.updateProjectionMatrix()
@@ -379,8 +380,8 @@ export function createHall(){
   hero.root.visible=!menu
   hero.frame.visible=false
   hero.root.position.set(p.x,.025,p.z);hero.root.rotation.set(0,p.face,0)
-  hero.carry?.({t,hide:!!active})
-  if(!active?.dancing)hero.animate(t,p,hero.carry&&!active?1:0,0)
+  const lifting=hero.carry?.({t,hide:!!active,walker:p})||0
+  if(!active?.dancing)hero.animate(t,p,hero.carry&&!active?1:0,0,0,1,lifting?{crouch:lifting}:null)
   if(party){
    party.draw(hero,p,camera,menu)
    renderer.clear();renderer.render(scene,camera)
@@ -410,5 +411,14 @@ export function createHall(){
   label(camera)
   renderer.clear();renderer.render(scene,camera)
  }
- return {scene,sync,draw}
+ /// <summary>Keep the current wing open for a close-up without showing a second copy of its residents.</summary>
+ function focus(camera,point){
+  pets.visible=false
+  north.visible=gate.visible=true
+  for(const {wall,x,z} of partitions){
+   wall.visible=x!=null?(point.x-x)*(camera.position.x-x)>0:(point.z-z)*(camera.position.z-z)>0
+  }
+  for(const {g,r} of cabinets)g.visible=(camera.position.x-r.x)*r.x<0
+ }
+ return {scene,sync,draw,focus}
 }

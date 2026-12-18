@@ -4,16 +4,17 @@ import {turnTo} from './cycle.mjs'
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
-import {ornament,station} from './finery.mjs'
-import {part,group,pet,box,tube,release,batchParts,bicycle} from './art.mjs'
+import {ornament} from './finery.mjs'
+import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
-import {companion,prince,outing} from './outings.mjs'
+import {moments} from './moments.mjs'
+import {companion,prince} from './outings.mjs'
 import {shops,princes,park} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
-import {serve,displayDish} from './snacks.mjs'
+import {serve} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:false,powerPreference:'low-power'})
 renderer.autoClear=false
@@ -35,7 +36,7 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
 scene.add(sun.target)
 const mills=valley(scene),environment=landscape(scene)
-const playArea=buildPlayground(scene)
+const playArea=buildPlayground(scene),moment=moments()
 export const playInPark=playArea.begin
 let spa
 /// <summary>Prepare the spa only on the first check-in.</summary>
@@ -107,7 +108,7 @@ const markets=shops.map(vendor=>{
 let spinStart=-10
 /// <summary>Turn the fitting model through one complete rotation.</summary>
 export function spin(){spinStart=performance.now()/1000}
-let reaching=0,hero,riders=[],showRider,showPet,start=0,pose=0,dish
+let reaching=0,hero,riders=[],showRider,showPet,start=0,dish
 /// <summary>Add a soft-looking contact patch beneath a toy.</summary>
 function shadow(g,r){
  let shade=new T.Mesh(new T.PlaneGeometry(r*2,r*3),new T.ShaderMaterial({
@@ -117,6 +118,8 @@ function shadow(g,r){
  }))
  shade.rotation.x=-Math.PI/2;shade.position.y=.022;g.add(shade)
 }
+/// <summary>Start the pickup after rebuilding the companion on its new owner.</summary>
+export function liftPet(bed){hero.lift?.(bed)}
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p){
  invalidateView();release(actors);release(yard)
@@ -148,50 +151,17 @@ export function rebuild(s,p){
  })
  batchParts(garden)
 }
-/// <summary>Frame a recipe or outfit, or play a pet's walk to its work station.</summary>
-let activity
-export function preview(s,q=null,arrival=false,recipe=null,garage=null,visit=null){
- activity=null
+/// <summary>Show a rider or animal on a book or character creation page.</summary>
+export function preview(s,q=null){
  release(model);spinStart=-10;showRider=showPet=null;start=performance.now()/1000
- pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
  tube(model,'#f5bd66',0,-.196,0,1.36,.024,1.08)
  tube(model,'#ffce77',0,-.044,0,1.39,.025,1.11)
  tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
- if(visit)activity=outing(model,s,q,visit)
- else if(garage){
-  const frame=group(model)
-  bicycle(frame,{garage});frame.rotation.y=1.28;frame.scale.setScalar(1.58)
-  shadow(frame,.52)
- }else if(recipe!=null){
-  const plate=displayDish(model,recipe)
-  batchParts(model)
-  shadow(plate,.185)
- }
- else if(q){
-  showPet=pet(model,animals[q.id],q.rare);showPet.scale.setScalar(Math.min(arrival?1.09:1.48,3.31/showPet.userData.height))
-  if(arrival){
-   let c=['#6ab856','#f4a2cc','#efbc76','#b18bed'][q.id%4]
-   station(model,q.id)
-   box(model,'#fff1d8',0,.91,-.64,1.02,.91,.52)
-   for(let side of [-1,1]){
-    box(model,'#834d38',.94*side,.93,-.11,.061,.93,.07)
-    box(model,c,.59*side,2.13,-.64,.736,.087,.69).rotation.z=-side*.57
-    box(model,'#ce9856',.59*side,2.11,.041,.736,.061,.044).rotation.z=-side*.57
-    box(model,'#683749',.775*side,1.12,-.055,.116,.291,.066)
-    box(model,'#ffde86',.775*side,1.12,.026,.085,.22,.026)
-    for(let j=0;j<6;j++){
-     let x=side*(.86+j*.063)
-     part(model,'#438358',x,.188,.153,.141,.234,.161)
-     part(model,j%2?'#f692b3':'#ffe392',x,.38+Math.sin(j)*.079,.233,.087)
-    }
-   }
-   for(let j=0;j<10;j++)box(model,'#fff1d8',0,1.82+j*.066,-.49,.994-j*.096,.041,.391)
-   box(model,'#633749',0,.56,-.081,.53,.56,.038)
-   part(model,'#633749',0,1.08,-.08,.53,.53,.039)
-   part(model,'#e8ac53',0,2.08,-.05,.139,.139,.046,'ring')
-  }
+ if(q){
+  showPet=pet(model,animals[q.id],q.rare)
+  showPet.scale.setScalar(Math.min(1.48,3.31/showPet.userData.height))
  }else{showRider=createPlayer(model,s,false);showRider.root.scale.setScalar(1.32)}
 }
 /// <summary>Project a bubble above a visible friend.</summary>
@@ -311,7 +281,7 @@ function escort(p,c,t,{passenger,seat,z,side,angle}){
  passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,table){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,table,interaction){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
@@ -321,7 +291,8 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
  const atPark=menu==='park'||menu==='parkRide'
  if(!atPark)playArea.leave()
  if(menu!=='spaDay')spa?.leave()
- const previewing=!!menu&&!atPark
+ if(!interaction)moment.leave()
+ const previewing=!!menu&&!atPark&&!interaction
  if(inStudio!==previewing){
   inStudio=previewing;resize();frames=elapsed=0
  }
@@ -332,6 +303,21 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
  }
  signs.hidden=!!menu||!p.inside||!!s.ball
  if(menu||!s.ball)document.getElementById('chatter').hidden=true
+ if(interaction){
+  bubbleRoot.hidden=true;framing=false
+  const world=p.inside?hall.scene:scene
+  const lens=moment.frame(world,camera.aspect,s,p,interaction,t,reducedMotion.matches)
+  actors.visible=false
+  if(p.inside){
+   hall.focus(lens,moment.point)
+   renderer.clear();renderer.render(world,lens)
+  }else{
+   playArea.equipment.visible=Math.hypot(p.x-park.x,p.z-park.z)<80
+   drawBackdrop(lens,t,s,moment.point)
+  }
+  actors.visible=true
+  return
+ }
  if(table){
   bubbleRoot.hidden=true
   table.draw(renderer,t,reducedMotion.matches)
@@ -346,12 +332,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   bubbleRoot.hidden=true;framing=false
   playArea.equipment.visible=true
   playArea.frame(camera,t,reducedMotion.matches)
-  environment.update(camera,t,0,s.lightMode);mills(t,camera)
-  sun.position.set(park.x-11,18,park.z+8);sun.target.position.set(park.x,0,park.z)
-  const hide=[actors,trail,...courtiers.map(c=>c.m.root),...entries.map(e=>e.toy)].filter(g=>g?.visible)
-  for(const item of hide)item.visible=false
-  renderer.clear();renderer.render(scene,camera)
-  for(const item of hide)item.visible=true
+  drawBackdrop(camera,t,s,park)
   return
  }
  playArea.equipment.visible=Math.hypot(p.x-park.x,p.z-park.z)<80
@@ -375,6 +356,15 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   }
  }
  if(menu)drawPreview(menu,t)
+}
+/// <summary>Use the real street, park or shop as the backdrop and avoid duplicate actors.</summary>
+function drawBackdrop(lens,t,s,center){
+ environment.update(lens,t,0,s.lightMode);mills(t,lens)
+ sun.position.set(center.x-11,18,center.z+8);sun.target.position.set(center.x,0,center.z)
+ const hide=[actors,trail,...courtiers.map(c=>c.m.root),...entries.map(e=>e.toy)].filter(g=>g?.visible)
+ for(const item of hide)item.visible=false
+ renderer.clear();renderer.render(scene,lens)
+ for(const item of hide)item.visible=true
 }
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
 function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
@@ -505,23 +495,18 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
 }
 /// <summary>Keep menu animation independent of the paused outdoor simulation.</summary>
 function drawPreview(menu,t){
-  const cooking=menu==='kitchen'
   const settle=reducedMotion.matches?1:T.MathUtils.smoothstep(t-start,0,.28)
   model.scale.setScalar(.968+.032*settle)
-  model.position.set(-1.58*camera.aspect,(cooking?-1.51:-1.93)-.09*(1-settle),0)
+  model.position.set(-1.58*camera.aspect,-1.93-.09*(1-settle),0)
   let u=Math.min(1,(t-spinStart)/3.2)
-  model.rotation.x=cooking?.32:0
-  model.rotation.y=cooking?.33+.39*Math.sin(t*.63):Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
+  model.rotation.y=Math.sin(t*.83)*.21+Math.PI*2*u*u*(3-2*u)
   portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
   if(showPet){
-   let walk=pose?Math.min(1,(t-start)/2):1
-   showPet.position.set((walk-1)*3,0,pose?.56:0)
    // Keep the face in view on the page. The full idle routine plays in the valley.
-   const attention=menu==='book'||menu==='learn'||menu==='name'?.68:1-walk
-   showPet.userData.pose(t,attention,Math.min(1,(1-walk)*9),false)
-   showPet.rotation.y=(1-walk)*1.6+(menu==='book'?-.36:0)
+   const attention=menu==='book'||menu==='learn'?.68:0
+   showPet.userData.pose(t,attention,0,false)
+   showPet.rotation.y=menu==='book'?-.36:0
   }
-  activity?.(t-start)
   showRider?.animate(t,{steps:0})
   renderer.clear();renderer.render(studio,portrait)
 }

@@ -41,7 +41,7 @@ Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on 
 
 Ride or walk through the open castle gate to come home. The rider parks and walks inside. Walk up to a counter and press A, click a room sign to walk there, or press B for the Rooms list. The gold outline marks a useful next stop. Press G or the left bumper to walk there. Press B to leave a room. Walk out through the open gate to get back on the bike. Release directions held through a screen change before using them again.
 
-Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to play or carry them. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The browser uses an available English voice, preferring a natural female voice. Settings → Mute names turns this off.
+Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to pick them up. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The browser uses an available English voice, preferring a natural female voice. Settings → Mute names turns this off.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
@@ -57,7 +57,7 @@ Manual steering cancels a guided ride. Release the pedals to coast. A little ste
 
 Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
 
-The central hallway leads past the Kitchen and Sewing room, Friends and Closet, Book and Bedroom, Sell and Decorate, then the Game room and Play catch. Tap a doorway label to walk in. Rest in the bedroom to skip to morning. Keep walking to reach the ballroom.
+The central hallway leads past the Kitchen and Sewing room, Friends and Closet, Book and Bedroom, Sell and Decorate, then the Game room and Play catch. Tap a doorway label to walk in. Highlight a snack, outfit or decoration to preview it in the room. Use the same controls at the market and bike shop. Confirm with A or Space, or leave with B or Escape. Rest in the bedroom to skip to morning. Keep walking to reach the ballroom.
 
 ### Game room
 
@@ -67,13 +67,13 @@ Pets pick random legal moves. In checkers, choose a step or a jump. After jumpin
 
 ## Pets and town outings
 
-Choose **Friends** in Rooms, walk up to a pet or press **P** or the right stick inside. Pick up a friend, play catch or share one snack from your bag. A carried pet travels in a sling while cycling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
+Walk up to a pet and press **A** or **Space** to pick them up. You can keep walking, tap a shortcut for catch, games, the spa or the park, or press **A** again for more choices. To find a pet across the castle, use **Friends** in Rooms. A carried pet travels in a sling while cycling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
 
 The four shops east of the fountain are the Market, Willow Spa, Playhouse and Bike shop. The Playhouse points you to the outdoor playground around the fountain. The Market sells all learned foods. Courtyard decorations are available in the castle. Choose **Town & princes** in the book or Rooms for a guided trip.
 
-- At the spa, check in alone, relax together or drop off one pet. Watch a ten-second visit with a bubble bath, hair care, nails and massage. Return to pick up a guest or call them home from Friends.
+- At the spa, your rider changes into a floral swimsuit for the visit. Check in alone, relax together or drop off one pet. Watch a ten-second visit with a bubble bath, hair care, nails and massage. Return to pick up a guest or call them home from Friends.
 - Walk or ride up to the slide, swings or seesaw at Bell Town Park. Ride side by side or let your pet try the slide and swings on their own. Call a pet if you came alone. Play catch here, in the castle playroom or from the pet menu.
-- Give Prince Leo, Amir or Kai flowers for one coin, a packed snack or a pet. Three gifts unlock a dance with that prince. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
+- Approach Prince Leo, Amir or Kai and press **A** or **Space** to start talking. Give him flowers for one coin, a packed snack or a pet. Three gifts unlock a dance with that prince. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
 
@@ -181,7 +181,7 @@ Regional planting and sandstone formations live in `game/habitats.mjs`. Their se
 
 Run `node --test ride-test.mjs player-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
-The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, individual drivetrain clicks, recovery from a crash with a passenger, ball planning, dancing, a ballroom reload, violin playback, the Game room doorway, both board games and switching outfits.
+The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, individual drivetrain clicks, recovery from a crash with a passenger, ball planning, dancing, a ballroom reload, violin playback, the Game room doorway, both board games, switching outfits, direct pickups and gifts to a prince.
 
 ### Publish on GitHub Pages
 

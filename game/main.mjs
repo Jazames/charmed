@@ -8,12 +8,12 @@ import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
 import {launch} from './fall.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
-import {catalog,bikeFor,basket,price,purchase,validGarage,fitting,bikeIcon} from './bikes.mjs'
+import {catalog,bikeFor,basket,price,purchase,validGarage,bikeIcon} from './bikes.mjs'
 import {controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
+import {entries,rebuild,liftPet,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,escapeRun,treeImpact,destination,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide} from './town.mjs'
@@ -22,7 +22,10 @@ const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
-let table=null
+let table=null,interaction=null
+// Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
+const inWorld=new Set(['pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
+ 'castleCatch','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
 let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[]
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -69,11 +72,10 @@ function select(i,audible=true){
  if(!nodes.length)return
  nodes[focus]?.classList.remove('focus');focus=(i+nodes.length)%nodes.length
  nodes[focus].classList.add('focus');nodes[focus].scrollIntoView({block:'nearest'})
- if(buttons[focus].outfit)preview({...s,...buttons[focus].outfit})
- if(buttons[focus].bike)preview(s,null,false,null,fitting(s,buttons[focus].bike))
- if(buttons[focus].recipe!=null)preview(s,null,false,buttons[focus].recipe)
+ if(interaction)interaction.choice=buttons[focus]
+ else if(buttons[focus].outfit)preview({...s,...buttons[focus].outfit})
  const friend=buttons[focus].friend
- if(friend)preview(s,{id:friend.id,rare:friend.rare??s.rare?.includes(friend.id)})
+ if(!interaction&&friend)preview(s,{id:friend.id,rare:friend.rare??s.rare?.includes(friend.id)})
  readChoice(buttons[focus])
  if(audible)effect('focus')
 }
@@ -94,16 +96,21 @@ function moveFocus(delta){
  }
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
-function show(id,title,desc,list,cancel=null,q=null,idx=0){
+function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
+ interaction=(inWorld.has(id)||id==='fit'&&p.inside)?Object.assign(scene,{id,q}):null
  walkTo=null;releaseCamera()
+ $('quickPet').hidden=true
  const entering=menu!==id
  pad.releaseMotion()
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  const wish=p.inside&&['kitchen','closet','sew','fit','castle'].includes(id)?wishLine(chosenFriend()):''
- $('menu').innerHTML=illustrated((['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':'')+
- '<section id="panel"><h2>'+title+'</h2>'+wish+'<p>'+desc+'</p><div class="grid">'+list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')+'</div></section>')
- $('panel').classList.toggle('kitchen',id==='kitchen')
- $('panel').classList.toggle('entering',entering)
+ const brand=['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':''
+ const heading='<h2>'+title+'</h2>'
+ const message='<p role="status">'+desc+'</p>'
+ const top=interaction?'<section id="actions">'+wish+'<header>'+heading+message+'</header>':'<section id="panel">'+heading+wish+message
+ const controls=list.map(a=>'<button class="'+a.cls+'"><b>'+a.pic+'</b>'+a.name+'</button>').join('')
+ $('menu').innerHTML=illustrated(brand+top+'<div class="grid">'+controls+'</div></section>')
+ $('panel')?.classList.toggle('entering',entering)
  $('menu').dataset.screen=id
  document.querySelectorAll('.grid button').forEach((b,i)=>{
   if(list[i].label)b.setAttribute('aria-label',list[i].label)
@@ -112,13 +119,15 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0){
   b.onpointerenter=()=>{if(i===focus)readChoice(list[i])}
   b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
- if(!['park','parkRide','spaDay'].includes(id)&&list[idx].recipe==null&&!list[idx].friend&&!list[idx].outfit&&!list[idx].bike)preview(s,q,id==='arrival')
+ if(!interaction&&!['park','parkRide','spaDay'].includes(id)&&!list[idx].friend&&!list[idx].outfit)preview(s,q)
  select(idx,false)
 }
 /// <summary>Activate one menu card.</summary>
 function choose(i){effect(menu==='book'?'page':'choose');buttons[i]?.fn()}
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
+ interaction=null
+ $('quickPet').hidden=true
  sayName(null)
  pad.releaseMotion();hudAt=0
  transfer=null;menu='';$('menu').innerHTML='';$('hud').hidden=false;target=null;progress=0;keys={}
@@ -320,7 +329,7 @@ function context(){
  const rideHere=nearbyRide(p)
  if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play)]
  const person=princes.find(v=>distance(p,v)<4.4)
- if(person)return [person.icon+' '+person.name,()=>market(person)]
+ if(person)return [person.icon+' Talk to '+person.name,()=>market(person)]
  const friend=nearest()
  if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
  const vendor=shops.find(v=>distance(p,v)<5.2)
@@ -606,6 +615,7 @@ function suggestedRoom(){
 }
 /// <summary>Walk to a selected sign from anywhere on the open floor.</summary>
 function approachRoom(id){
+ $('quickPet').hidden=true
  if(!p.inside||crossing)return
  if(menu)go()
  const room=rooms.find(r=>r.id===id)
@@ -634,14 +644,15 @@ function useRoom(id){
 /// <summary>Let a nearby resident greet the player by name and voice.</summary>
 function indoorAction(){
  if(walkTo)return ['Stop',()=>{walkTo=null;stop(p)}]
+ if(!$('quickPet').hidden&&!p.moving)return ['🐾 Play with '+s.pets[s.carry].name,petButton]
  const room=rooms.find(r=>distance(p,r)<(r.id==='exit'?1.36:1.86))
- if(room)return [room.icon+' '+room.name,()=>useRoom(room.id)]
  const friend=residents.filter(b=>distance(p,b)<1.55).sort((a,b)=>distance(p,a)-distance(p,b))[0]
+ if(room&&(!friend||distance(p,room)<=distance(p,friend)))return [room.icon+' '+room.name,()=>useRoom(room.id)]
  if(friend){
   const q=friend.q
-  return [petLabel(q.name),()=>{
+  return ['Pick up '+petLabel(q.name),()=>{
    nearby('hello',q.id,0,friend.x-p.x,friend.z-p.z)
-   visits().petMenu(friend.i)
+   takePet(friend.i,friend)
   }]
  }
  const next=rooms.find(r=>r.id===suggestedRoom())
@@ -669,6 +680,7 @@ function indoorHud(){
  }
  showLesson(s.tutorial?castleLesson(s,next,room,walkTo,usingPad):null)
  $('signs').dataset.next=walkTo?.id||room.id
+ $('signs').classList.toggle('playmates',s.carry!=null&&!walkTo)
  $('guide').hidden=false;$('mount').hidden=false
  $('stats').innerHTML=illustrated('🏰 '+dot(s.color)+' '+s.pets.length+' 🐾')
  $('compass').innerHTML=illustrated((usingPad?'LB':'G')+' '+room.icon+' '+room.name)
@@ -687,7 +699,7 @@ function stroll(dt){
  let z=axis[1]+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
  const turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=dt*turn*2.6*s.sensitivity
- if(x||z)walkTo=null
+ if(x||z){walkTo=null;$('quickPet').hidden=true}
  if(s.ball){
   s.ball.elapsed+=dt
   if(s.ball.dancing){
@@ -761,7 +773,7 @@ function gameRoom(){
 /// <summary>Keep the match out of saves and release the previous board on a rematch.</summary>
 function startTable(kind,q){
  table?.dispose()
- menu='board';$('menu').dataset.screen=menu;keys={};pad.releaseMotion()
+ interaction=null;menu='board';$('menu').dataset.screen=menu;keys={};pad.releaseMotion()
  const exit=()=>{table.dispose();table=null;gameRoom()}
  table=tabletop(kind,q,{exit,restart:()=>startTable(kind,q),effect,nearby})
 }
@@ -770,7 +782,9 @@ function friends(n=0){
  const list=s.pets.slice(n,n+6).map(q=>{
   const label=q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id])
   const item=card(icon(animals[q.id].label)+(q.rare?'✨':'')+' → '+icon(goods[q.id]),petLabel(q.name)+(q.away?'<small>Away</small>':''),()=>{
-   visits().petMenu(s.pets.indexOf(q));nearby('hello',q.id,0,0,0)
+   const i=s.pets.indexOf(q)
+   if(q.away||i===s.carry)visits().petMenu(i)
+   else takePet(i)
   },'',label)
   item.friend=q
   return item
@@ -813,15 +827,20 @@ function kitchen(preferred){
  const tip=s.tutorial&&next&&!s.bag[next.food]?'Pick a snack for the '+word(next.label).toLowerCase()+'. Pack '+icon(foods[next.food])+' '+word(foods[next.food])+'.':'Pick a snack to pack.'
  show('kitchen','🍳 Kitchen',tip,[...list,closeCard(go)],go,null,selected-start)
 }
+/// <summary>Turn on the fitting room floor or in the initial character preview.</summary>
+function turnOutfit(){
+ if(interaction)interaction.turn=performance.now()/1000
+ else spin()
+}
 /// <summary>Open the wardrobe for this household.</summary>
-function outfits(){return wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin,dot})}
+function outfits(){return wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin:turnOutfit,dot})}
 /// <summary>Only offer decorations that still have a place in the courtyard.</summary>
 function decor(){
  const exit=go
- const list=shades.flatMap((c,i)=>s.decor.includes(i)?[]:[card(dot(i),c,()=>{
+ const list=shades.flatMap((c,i)=>s.decor.includes(i)?[]:[{...card(dot(i),c,()=>{
   if(s.coins<4)return toast('💰 4','You need four coins.')
   s.decor.push(i);s.coins-=4;save();effect('coin');rebuild(s,p);decor()
- },'',c+' decoration, four coins')])
+ },'',c+' decoration, four coins'),decoration:i}])
  const title='🌷 Royal garden'+' · 💰 '+s.coins
  show('decor',title,list.length?'Pick a decoration for 4 coins.':'Your garden is complete!',[...list,closeCard(exit)],exit)
 }
@@ -836,12 +855,12 @@ function trade(buy,n=0,vendor=shop,selected=0){
   const label=(buy?foods:goods)[i],cost=buy&&i!==0?2:1
   const name=word(label),count=bag[i]?' ×'+bag[i]:''
   const description=(buy?'Buy ':'Sell ')+name+' for '+cost+(cost===1?' coin':' coins')
-  return card(icon(label)+count,name+'<small>💰 '+cost+'</small>',()=>{
+  return {...card(icon(label)+count,name+'<small>💰 '+cost+'</small>',()=>{
    if(buy&&s.coins<cost)return toast('💰 '+cost,'You need more coins.')
    s.coins+=buy?-cost:cost;bag[i]+=buy?1:-1
    save();effect('coin')
    trade(buy,start,vendor,!buy&&!bag[i]?null:j)
-  },'',description)
+  },'',description),recipe:buy?i:null,product:buy?null:i}
  })
  // Leave focus on Back if selling the last unit removes the selected tile.
  const idx=selected==null?null:Math.min(selected,list.length-1)
@@ -874,7 +893,7 @@ function bikes(selected=0,message=''){
 }
 /// <summary>Use the current flower and player position when opening a social menu.</summary>
 function visits(){
- return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby,playInPark,spaDay})
+ return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom})
 }
 /// <summary>Open the correct counter or conversation on arrival.</summary>
 function market(vendor=shop){
@@ -998,6 +1017,26 @@ function input(code){
  if(code==='bell'&&p.bike)effect('bell')
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
+/// <summary>Pick up the actual resident and show shortcuts while leaving the walk controls active.</summary>
+function takePet(i,bed){
+ const q=s.pets[i]
+ if(!q||q.away)return
+ stop(p);keys={};pad.releaseMotion()
+ if(bed)p.face=Math.atan2(bed.x-p.x,bed.z-p.z)
+ else p.face=p.yaw
+ s.carry=i;go();effect('friend')
+ if(s.sound&&s.readNames!==false)sayName(q.name)
+ if(!bed)nearby('hello',q.id,0,0,0)
+ liftPet(bed)
+ const bar=$('quickPet')
+ bar.innerHTML=illustrated('<button>🎾 Catch</button><button>♟ Games</button><button>💧 Spa</button><button>🎠 Park</button><button>🐾 '+(usingPad?'RS':'P')+' · More</button>')
+ const actions=[()=>approachRoom('catch'),()=>approachRoom('games'),()=>visitStore('spa'),()=>visitStore('play'),petButton]
+ Array.from(bar.children).forEach((button,k)=>button.onclick=actions[k])
+ bar.hidden=false;hudAt=0
+ clearTimeout(quickTimer)
+ quickTimer=setTimeout(()=>bar.hidden=true,8200)
+}
+let quickTimer
 /// <summary>Reach a carried pet without going back through the Friends room.</summary>
 function petButton(){
  if(s.pets[s.carry])return visits().petMenu(s.carry)
@@ -1037,6 +1076,7 @@ function petPrompt(){
  const q=s.pets[s.carry]
  $('pet').textContent=(usingPad?'RS':'P')+' 🐾'+(q?' '+q.name:'')
  $('pet').hidden=!!s.guest&&!q
+ $('pet').classList.toggle('carrying',!!q)
 }
 /// <summary>Keep button prompts consistent when changing devices.</summary>
 function usePad(enabled){
@@ -1257,7 +1297,7 @@ function advanceTo(t,background){
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
- if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table)
+ if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction)
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){

@@ -64,6 +64,7 @@ async function smoke(){
   await see('Offer')
   assert.match(await page.locator('#lessonTitle').innerText(),/Share your PB and J/)
   await press(0);await see('Pick a name')
+  await page.locator('#actions').waitFor()
   await reconnect();await see('Pick a name')
   await press(0);await press(0)
   await see('Pip lives')
@@ -118,7 +119,54 @@ async function smoke(){
   await upgradesCheck(page)
   assert.deepEqual(errors,[])
   console.log('Bike shop, free switches, castle wish list and packing for two passed')
+  await visitCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Direct pickup, castle activities, prince gifts and dancing passed')
  }finally{await browser.close()}
+}
+/// <summary>Walk up to a castle resident, then visit a prince with the same companion.</summary>
+async function visitCheck(page){
+ const action=text=>page.locator('#actions button').filter({hasText:text}).first().click()
+ const press=key=>page.keyboard.press(key)
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.2')))
+ const open=async()=>{
+  await page.reload()
+  await page.getByRole('button',{name:'Blossom Continue'}).click()
+  await page.locator('#hud').waitFor({state:'visible'})
+ }
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs')
+  const s={...fresh(),rare:[],closet:[0],lightMode:true,pets:[{id:0,site:0,name:'Pip'}],
+   position:{x:-3.8,z:1.73,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false,inside:true}}
+  s.bag[0]=3
+  localStorage.setItem('charmed.v1.2',JSON.stringify(s))
+ })
+ await open()
+ await press('Space')
+ await page.locator('#quickPet').waitFor()
+ assert.equal((await state()).carry,0)
+ assert.equal(await page.locator('#menu').innerText(),'')
+ await press('p');await action('Share food');await action('PB');await action('Done')
+ assert.equal((await state()).bag[0],2)
+ await action('Play catch');await action('Throw');await action('Done')
+ await press('b')
+ await page.evaluate(()=>{
+  const s=JSON.parse(localStorage.getItem('charmed.v1.2'))
+  Object.assign(s.position,{x:7,z:48,inside:false})
+  localStorage.setItem('charmed.v1.1',JSON.stringify(s))
+ })
+ await page.reload()
+ await page.getByRole('button',{name:'Sunflower Continue'}).click()
+ await page.locator('#action').filter({hasText:'Talk to Prince Leo'}).click()
+ assert.equal(await page.locator('#panel').count(),0)
+ await action('Give flowers');await action('Give food');await action('PB')
+ await action('Gift Pip');await action('Give Pip')
+ await action('Dance together');await action('Done');await action('Take Pip home')
+ const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.1')))
+ assert.equal(data.hearts.leo,3)
+ assert.equal(data.bag[0],1)
+ assert.equal(data.carry,0)
+ assert.equal(data.pets[0].away,undefined)
 }
 /// <summary>Check the actual shop and kitchen menus using a flower created without bike data.</summary>
 async function upgradesCheck(page){

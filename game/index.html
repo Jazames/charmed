@@ -260,6 +260,42 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 .narrow .tableInfo h2,.narrow .tableInfo strong,.narrow .tableInfo p{display:inline;font-size:1em;margin-right:.44em}
 .narrow .tableInfo small{display:block}
 .narrow .tableButtons{bottom:1%}
+/* Contextual controls float at the edges of the playable scene. */
+#actions,#quickPet{position:absolute;inset:0;pointer-events:none}
+#actions header{position:absolute;top:3%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:94%;color:#fff9e9}
+#actions h2{width:fit-content;margin:auto;background:#33213fea;color:#ffecc7;border:2px solid #efc173;padding:.31em 1em;border-radius:2em;font:700 1.24em Georgia,serif}
+#actions p{position:relative;margin:.52em auto 0;width:fit-content;max-width:42em;border-radius:1.4em;background:#fff8e9;color:#4c2e48;font-size:.97em;box-shadow:0 3px 10px #321c4359;padding:.5em 1.12em}
+#actions p:empty{display:none}
+#menu:is([data-screen=court],[data-screen=gift]) header{left:64%;max-width:69%}
+#menu:is([data-screen=court],[data-screen=gift]) p:after{content:'';position:absolute;left:52%;bottom:-.61em;border:.7em solid transparent;border-top-color:#fff8e9;border-bottom:0}
+#quickPet,#actions .grid{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:.52em;position:absolute;inset:auto 1% 2%;padding:.72em .4em .5em;max-height:32%;overflow:auto;font-size:clamp(12px,1.42vw,21px)}
+#actions .grid{pointer-events:auto}
+#quickPet{bottom:calc(3% + 3.9em)}
+#hud #pet.carrying,#hud #quickPet button{background:#124c50ed;border:2px solid #ffda85}
+#actions .grid button{border-radius:1.35em;min-height:3.2em;padding:.58em 1.04em;border:2px solid #f6d591;box-shadow:0 4px 0 #43223a55}
+#actions button b{display:inline;font-size:1.32em;margin-right:.38em;vertical-align:middle}
+#actions button.focus{background:#fff0bb;color:#542641;outline:3px solid #ffbd37;outline-offset:1px;box-shadow:0 0 0 6px #592b4644}
+#actions .grid:has(button:nth-child(7)) button{padding:.45em .69em;font-size:.89em}
+#actions .grid:has(button:nth-child(7)) b{display:block;margin:0 0 .11em}
+#actions .grid small{display:block}
+#menu:has(#actions)~#notice{bottom:24%}
+@media(max-width:650px),(max-height:520px){
+ #actions .grid,#quickPet{font-size:12px;gap:.4em}
+ #actions .grid button,#hud #quickPet button{padding:.4em .55em}
+ #actions header{font-size:12px}
+ #actions p{margin:.18em auto}
+}
+#actions button:has(.look){max-width:8.8em;line-height:1.1}
+#actions .look{height:clamp(36px,7vh,75px)}
+#actions .grid:has(.look),#menu[data-screen=bikes] .grid{font-size:clamp(12px,1.26vw,19px)}
+#menu[data-screen=bikes] #actions button{padding:.52em .7em}
+#menu[data-screen=bikes] #actions p{max-width:58em}
+#menu:is([data-screen=fit],[data-screen=closet],[data-screen=bikes]) #actions .grid{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}
+#menu:is([data-screen=fit],[data-screen=closet],[data-screen=bikes]) #actions .grid button{flex:none}
+#actions>.wishLine{position:absolute;top:3%;left:2%;font-size:clamp(11px,1.3vw,18px)}
+#actions>.wishLine :is(strong,.wishItem>span:not(.picture)){display:none}
+#signs.playmates :is([data-room=games],[data-room=catch]){background:#145753;box-shadow:0 0 0 2px #7fdcbc,0 0 .9em #bbffea}
+@media(max-width:590px){#actions>.wishLine{top:19%;left:1%}}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
@@ -267,7 +303,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 <div id="hud" hidden>
 <div id="top"><span class="pill" id="stats"></span><div id="wish"></div></div>
 <div id="tools"><button id="ball"></button><button id="castleRide" title="Ride home">Y 🏰</button><button id="pet" title="Pets and outings"></button><button id="book" title="Friendship book">K 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
-<div id="speed"></div><div id="guide"><svg viewBox="-40 -40 80 80" id="map" aria-label="Royal map">
+<div id="quickPet" hidden></div><div id="speed"></div><div id="guide"><svg viewBox="-40 -40 80 80" id="map" aria-label="Royal map">
 <g id="valleyMap"><g transform="scale(4)"><path d="M-110 -110h220v220h-220Z" fill="#a5ba68"/><path d="M-100 -90H32v39h-62v49h-70Z" fill="#61885b"/><path d="M-32 -98H32v39h-64Z" fill="#ecebe0"/><path d="M40 -33h60v126H40Z" fill="#eec882"/><path d="M-13 4H14V23H-13Z" fill="#cd9778"/><path d="M34 -110V110" stroke="#63c3ce" stroke-width="5"/></g>
 <path id="roads" fill="none" stroke="#fff2c1" stroke-width="4"/><path id="course" stroke="#b8485d" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 3" fill="none"/>
 <text x="0" y="192" text-anchor="middle" font-size="19">🏰</text><circle cx="-17" cy="58" r="11" fill="#86b751"/><circle cx="-17" cy="58" r="4" fill="#62beda"/><text x="8" y="62" font-size="17">🛍️</text><circle id="pin" fill="#ffdb50" r="5" stroke="#862551"/></g>
@@ -286,7 +322,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
+const modules='moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

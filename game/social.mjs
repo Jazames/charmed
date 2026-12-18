@@ -3,7 +3,7 @@ import {icon,petLabel} from './pictures.mjs'
 import {stops,princes,rides} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
-export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby,playInPark,spaDay}){
+export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom}){
  let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
@@ -16,25 +16,24 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
  }
  /// <summary>Keep the player in the activity until they choose to leave.</summary>
  function activity(kind,q,heading,detail,exit,food){
-  const visit={kind,food,thrown:performance.now()/1000}
+  const visit={kind,food,park:exit===playground,thrown:performance.now()/1000}
   const list=[card('♥','Done',exit,'main')]
   if(kind==='catch')list.unshift(card('🎾','Throw',()=>{
    const now=performance.now()/1000
    if(now-visit.thrown<1.72)return
    visit.thrown=now;effect('choose')
   },'main'))
-  show('activity',heading,detail,list,exit,q)
-  preview(s,q,false,null,null,visit)
+  show('activity',heading,detail,list,exit,q,0,visit)
   if(q)nearby('hello',q.id,0,0,0)
   sound(659,784,988)
  }
  /// <summary>Share exactly one item from the bag, with the same food picture as the kitchen.</summary>
- function snacks(exit,give){
-  const list=s.bag.flatMap((n,i)=>n?[card(icon(foods[i]),word(foods[i])+' ×'+n,()=>{
+ function snacks(exit,give,person){
+  const list=s.bag.flatMap((n,i)=>n?[{...card(icon(foods[i]),word(foods[i])+' ×'+n,()=>{
    if(s.bag[i]<1)return
    s.bag[i]--;give(i)
-  })]:[])
-  show('snacks','Pick a snack',list.length?'Choose one to share.':'Pack food in the castle kitchen first.',[...list,closeCard(exit)],exit)
+  }),recipe:i}]:[])
+  show('snacks','Pick a snack',list.length?'Choose one to share.':'Pack food in the castle kitchen first.',[...list,closeCard(exit)],exit,carried,0,{person})
  }
  /// <summary>Show play choices for one particular pet, even when two friends share a species.</summary>
  function petMenu(i){
@@ -65,9 +64,10 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
     const place=stops[key]
     list.push(card(place.icon,'Take to '+place.name,()=>{s.carry=i;visitStore(key)}))
    }
+   if(p.inside)list.push(card('♟','Game room',()=>approachRoom('games')))
    list.push(card('👑','Visit a prince',()=>{s.carry=i;save();town(q)}))
   }
-  show('pet',petLabel(q.name),job(q.id)+' · '+word(goods[q.id]),[...list,closeCard(go)],go,q)
+  show('pet',petLabel(q.name),job(q.id)+' · '+word(goods[q.id]),[...list,closeCard(go)],go,q,holding?1:0)
  }
  /// <summary>Return a checked-in pet, leaving any previous companion safe at home.</summary>
  function pickup(q){
@@ -132,48 +132,47 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   playInPark(s)
  }
  /// <summary>Keep each prince’s gifts and courtship separate in this flower slot.</summary>
- function court(person){
+ function court(person,reply='',present=null){
   const key=Object.keys(stops).find(k=>stops[k]===person)
   const hearts=s.hearts??={}
   const score=hearts[key]||0
   const back=()=>court(person)
   const guest=s.pets.find(q=>q.away===key)
   /// <summary>Respond to a gift immediately and unlock a date at three hearts.</summary>
-  function thanks(gift){
+  function thanks(gift,present){
    hearts[key]=Math.min(3,score+1);save();sound(523,659,784)
-   show('thanks',person.name,'Thank you for '+gift+'! '+(hearts[key]===3?'Will you dance with me?':'Come visit again soon!'),[
-    card('♥','Continue',back,'main')
-   ],back)
-   preview(s,null,false,null,null,{kind:'prince',person})
+   court(person,'Thank you for '+gift+'! '+(hearts[key]===3?'Shall we dance?':''),present)
   }
   const list=[
    card('🌷','Give flowers<small>1 coin</small>',()=>{
     if(s.coins<1)return toast('Sell a good for a coin at the castle.')
-    s.coins--;thanks('the flowers')
+    s.coins--;thanks('the flowers',{flowers:true})
    }),
-   card('🥪','Give food',()=>snacks(back,i=>thanks('the '+word(foods[i]))))
+   card('🥪','Give food',()=>snacks(back,i=>thanks('the '+word(foods[i]),{food:i}),person))
   ]
   if(guest)list.push({...card(icon(animals[guest.id].label),'Take '+guest.name+' home',()=>pickup(guest)),friend:guest})
   else if(carried)list.push(card(icon(animals[carried.id].label),'Gift '+carried.name,()=>{
    show('gift',person.name,'Let '+carried.name+' live with me? You can take your friend home any time.',[
     closeCard(back),card('♥','Give '+carried.name,()=>{
-     carried.away=key;delete s.carry;thanks('my new friend '+carried.name)
+     const q=carried;q.away=key;delete s.carry;carried=null;thanks('my new friend '+q.name,{pet:q})
     })
-   ],back,carried)
+   ],back,carried,0,{person})
   }))
+  else list.push(card('🐾','Gift a pet',()=>toast('Pick up a pet in the castle first.')))
   if(score===3)list.unshift(card('🎻','Dance together',()=>{
-   show('date','A royal dance',person.name+' saved this dance for you.',[card('♥','Done',back)],back)
-   preview(s,null,false,null,null,{kind:'date',person})
+   show('date','A royal dance',person.name+' saved this dance for you.',[card('♥','Done',back)],back,null,0,{person})
    sound(587,740,880,1175)
   },'main'))
-  show('court',person.name,'♥'.repeat(score)+'♡'.repeat(3-score)+' · Three hearts unlock a dance.',[...list,closeCard(go)],go)
-  preview(s,null,false,null,null,{kind:'prince',person})
+  const hello=score===3?'May I have this dance?':score?'So good to see you again!':'Hello! It’s lovely to meet you.'
+  show('court',person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score),reply||hello,
+   [...list,card('↩','Leave',go,'back')],go,carried,present&&score<3?list.length:0,{person,present,guest})
  }
  /// <summary>Rest until morning or find a favorite pet in the bedroom.</summary>
  function bedroom(){
   const list=[card('🌙','Sleep until morning',()=>{
    s.time=Math.ceil((s.time+1)/1080)*1080
-   go();sound(523,659,784);toast('☀ Good morning!')
+   save();sound(523,659,784)
+   show('sleep','Sweet dreams','',[card('☀','Wake up',go)],go,carried)
   })]
   if(s.pets.length)list.push(card('🐾','My pets',()=>friends()))
   show('bedroom','My bedroom','A cozy place to rest.',[...list,closeCard(go)],go,carried)

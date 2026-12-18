@@ -68,7 +68,7 @@ export function createPlayer(parent,s,bike){
    -.221*turn+.25*prone+.094*Math.sin(1.17*t)*(1-attention)+.19*dance*Math.sin(phase*.5),
    -.42*(p.lean||0)+.034*Math.sin(t*.98))
   const blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10,prone)
-  emote(blink,Math.max(attention,dance,bike?0:.5),whistle)
+  emote(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle)
   const speed=Math.min(1,Math.abs(p.speed||0)*.17)
   const breeze=.084*Math.sin(t*2.1)+stride*.265+turn*.47+lift*sideStep*.37
   tail?.(t,breeze,.046+.34*speed-prone*.14+lift*.13)
