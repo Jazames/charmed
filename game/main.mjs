@@ -1,6 +1,6 @@
 import {tabletop} from './tabletop.mjs'
 import {beatLength} from './waltz.mjs'
-import {sayName} from './names.mjs'
+import {sayName,enableNames,retryName} from './names.mjs'
 import {social} from './social.mjs'
 import {celebrations,guestNames,nearestGuest,guestPosition,greet,minimumGuests,invitations,restoreBall,canHost,contribution} from './ball.mjs'
 import {wardrobe,garmentPicture} from './clothing/wardrobe.mjs'
@@ -38,12 +38,13 @@ setInterval(save,5000)
 /// <summary>Activate synthesis on the first input permitted by the browser.</summary>
 function wake(){
  if(!audio&&window.AudioContext){
-  try{audio=new AudioContext();mix=soundscape(audio)}
+  try{audio=new AudioContext();mix=soundscape(audio);enableNames(audio)}
   catch{return}
  }
  if(audio?.state==='suspended')audio.resume().catch(()=>{})
 }
-for(let event of ['pointerdown','keydown'])window.addEventListener(event,wake)
+for(let event of ['pointerdown','keydown'])window.addEventListener(event,()=>{wake();retryName()})
+$('enableNames').onclick=()=>{wake();retryName()}
 /// <summary>Play a short melody through the effects bus.</summary>
 function sound(...notes){if(s.sound)mix?.chime(...notes)}
 /// <summary>Keep all effects independent of the music setting.</summary>
@@ -63,7 +64,7 @@ function card(pic,name,fn,cls='',label=''){return {pic,name,fn,cls,label}}
 const closeCard=fn=>card('↩','Back',fn,'back')
 /// <summary>Speak only named choices and never read a card's HTML aloud.</summary>
 function readChoice(item){
- const name=item.say||item.friend?.name||(menu==='name'&&petNames.includes(item.name)&&item.name)
+ const name=item.say||item.friend?.name||(item.friend?.label&&word(item.friend.label))||(menu==='name'&&petNames.includes(item.name)&&item.name)
  sayName(s.sound&&s.readNames!==false&&name)
 }
 /// <summary>Move the highlight and preview the selected card.</summary>
@@ -116,7 +117,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
   if(list[i].label)b.setAttribute('aria-label',list[i].label)
   b.onclick=()=>choose(i)
   b.onfocus=()=>{if(i!==focus)select(i)}
-  b.onpointerenter=()=>{if(i===focus)readChoice(list[i])}
+  b.onpointerenter=()=>{if(i===focus)readChoice(list[i]);else select(i,false)}
   b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
  if(!interaction&&!['park','parkRide','spaDay'].includes(id)&&!list[idx].friend&&!list[idx].outfit)preview(s,q)

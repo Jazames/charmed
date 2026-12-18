@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
@@ -577,4 +578,12 @@ test('pets choose legal moves, except a pigeon after five player moves in chess'
  assert.equal(petTurn(later,0,options,()=>0),options[0])
  const checkers={...newBoard('checkers'),side:-1,ply:9}
  assert.ok(petTurn(checkers,1,legalMoves(checkers)).to>=0)
+})
+
+test('every name card has a separate recorded pronunciation',()=>{
+ const clips=JSON.parse(readFileSync(new URL('./game/names.json',import.meta.url)))
+ for(const name of [...petNames,stops.leo.name,stops.amir.name,stops.kai.name]){
+  assert.ok(clips[name]?.[1]>.2,name)
+ }
+ assert.equal(new Set(Object.values(clips).map(([start])=>start)).size,Object.keys(clips).length)
 })
