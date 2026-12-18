@@ -94,7 +94,7 @@ With the front basket fitted, the Kitchen offers **Pack for two** when you know 
 
 ## Ballroom celebrations
 
-Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and Mira and Theo’s wedding at eighteen. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
+Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and your wedding at eighteen. Choose Prince Leo, Amir or Kai before selecting the cook and decorator. The groom meets you under the wedding arch for the first dance. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
 
 1. Pick a cook from the Garden or Pantry. The card shows their ingredient and the dish it will become.
 2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.

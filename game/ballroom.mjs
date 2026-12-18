@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.js'
 import {part,group,tube,rod,box,rider,pet,release,batchParts} from './art.mjs'
 import {animals,word,goods} from './rules.mjs'
-import {contribution,guestNames,guestPosition,nearestGuest} from './ball.mjs'
+import {contribution,guestName,guestNames,guestPosition,nearestGuest} from './ball.mjs'
 import {princes} from './town.mjs'
+import {prince as royalGuest} from './outings.mjs'
 import {beatLength} from './waltz.mjs'
 import {serve} from './snacks.mjs'
 import {banquet} from './festoons.mjs'
@@ -43,7 +44,10 @@ export function ballroom(scene,s){
  const lunch=ball.kind==='luncheon'
  const plates=lunch?guestNames.map(()=>serve(root,dish.food).plate):[]
  const cast=attire.map((style,i)=>{
-  const prince=princes.some(person=>person.name==='Prince '+guestNames[i])
+  const name=guestName(ball,i)
+  const royal=princes.find(person=>person.name===name||person.name==='Prince '+name)
+  if(ball.kind==='wedding'&&royal)return royalGuest(root,royal)
+  const prince=!!royal
   const model=rider(root,{style,prince,color:[8,4,0,9,6,2,1,10,11,5,8,8][i],skin:[2,0,3,1,0,2,1,3,2,1,0,2][i],
    hair:[1,2,0,1,3,1,0,1,3,2,0,1][i],cut:[4,2,1,4,4,3,2,4,1,0,4,4][i]},false,true)
   model.root.scale.setScalar(i===11?1.1:.94+i%4*.048)
@@ -53,14 +57,14 @@ export function ballroom(scene,s){
  part(marker,gilt,0,0,0,.22,.23,.22,'rock')
  part(marker,ivory,0,.2,0,.095)
  if(ball.kind==='wedding'){
-  const arbor=group(root,-3.36,0,-2.25)
+  const arbor=group(root,0,0,.48)
   for(const side of [-1,1])tube(arbor,ivory,side*1.52,1.35,0,.091,1.35,.091)
   for(let i=0;i<=24;i++){
    const a=Math.PI*i/24,x=1.52*Math.cos(a),y=2.7+1.28*Math.sin(a)
    part(arbor,'#4a9458',x,y,0,.22)
    part(arbor,i%2?ivory:'#ff8daa',x,y,.16,.159)
   }
-  for(let i=0;i<3;i++)tube(arbor,ivory,-1.7,.2+i*.37,1,.53-i*.11,.19,.53-i*.11)
+  for(let i=0;i<3;i++)tube(arbor,ivory,-2.32,.2+i*.37,1,.53-i*.11,.19,.53-i*.11)
   batchParts(arbor)
  }
  const bow=violin(cast[11].root)
@@ -114,7 +118,7 @@ export function ballroom(scene,s){
   const t=ball.elapsed,beat=t/beatLength,phase=beat*Math.PI
   const turn=beat*tau/9
   const [speaker,lineText]=chat[Math.floor(beat/6)%chat.length]
-  const words=ball.kind==='wedding'&&speaker===6?'Cheers for Mira and Theo!':lunch?'What a lovely lunch!':lineText
+  const words=ball.kind==='wedding'&&speaker===6?'Cheers for you and '+guestName(ball,10)+'!':lunch?'What a lovely lunch!':lineText
   const voice=(beat%6)<4.9
   for(let j=0;j<3;j++){
    const x=(j-1)*3.36+.48*Math.sin(turn+j*2),z=(j===1?-2.83:-.66)+.57*Math.cos(turn+j*2)

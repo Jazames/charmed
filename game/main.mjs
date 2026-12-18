@@ -2,7 +2,7 @@ import {tabletop} from './tabletop.mjs'
 import {beatLength} from './waltz.mjs'
 import {sayName,enableNames,retryName} from './names.mjs'
 import {social} from './social.mjs'
-import {celebrations,guestNames,nearestGuest,guestPosition,greet,minimumGuests,invitations,restoreBall,canHost,contribution} from './ball.mjs'
+import {celebrations,guestName,nearestGuest,guestPosition,greet,minimumGuests,invitations,restoreBall,canHost,contribution} from './ball.mjs'
 import {wardrobe,garmentPicture} from './clothing/wardrobe.mjs'
 import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
@@ -25,7 +25,7 @@ let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},targ
 let table=null,interaction=null
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
- 'castleCatch','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
+ 'castleCatch','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
 let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[]
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -550,9 +550,14 @@ function beginBall(plan){
  const {chef,decorator,kind}=plan
  s.lastBall={chef,decorator}
  s.ball={chef,decorator,kind,elapsed:0,met:[]}
- p={...initial(),inside:true,bike:false,z:3.64}
+ if(kind==='wedding'){
+  if(!princes.includes(stops[plan.groom]))return planBall()
+  s.spouse=s.ball.groom=plan.groom
+ }
+ p={...initial(),inside:true,bike:false,z:kind==='wedding'?1.99:3.64}
+ save()
  go();sound(587,740,880)
- toast(kind==='luncheon'?'Serve lunch to 5 different guests!':'Dance with 5 different guests!')
+ toast(kind==='wedding'?'💍 You married '+guestName(s.ball,10)+'!':kind==='luncheon'?'Serve lunch to 5 different guests!':'Dance with 5 different guests!')
 }
 /// <summary>Match the guest under the gold marker to the current music beat.</summary>
 function partyTurn(){
@@ -565,7 +570,7 @@ function meetGuest(i){
   s.successes=[...new Set([...(s.successes||[]),event.kind])]
   sound(523,659,784,1047,1318)
   toast('🌟 The '+event.kind+' is a success!')
- }else toast('♥ '+guestNames[i]+' · '+event.met.length+(event.met.length===1?' guest':' guests'))
+ }else toast('♥ '+guestName(event,i)+' · '+event.met.length+(event.met.length===1?' guest':' guests'))
  save()
 }
 /// <summary>Join the nearest guest where they stand. Let the player leave on any step.</summary>
@@ -586,7 +591,7 @@ function ballMenu(){
  const {chef,decorator,kind,met}=s.ball
  const cook=s.pets[chef],artist=s.pets[decorator],dish=contribution(cook.id),theme=contribution(artist.id)
  const summary=cook.name+' cooked '+dish.label+'. '+artist.name+' decorated. '+(met.length>=5?'★ A success!':met.length+' of 5 guests.')
- show('ball',theme.label+' '+kind,summary,[
+ show('ball',kind==='wedding'?'Your wedding to '+guestName(s.ball,10):theme.label+' '+kind,summary,[
   card('♪','Back to the '+kind,go,'main'),
   card(s.music?'♫ ✓':'♫','Music',()=>{s.music=!s.music;save();ballMenu()}),
   card('☾','End the '+kind,()=>{
@@ -603,7 +608,7 @@ function partyHud(){
  $('stats').innerHTML=illustrated(icon(foods[dish.food])+' '+theme.label+' '+kind+' · '+(met.length>=5?'★ Success!':met.length+'/5'))
  $('mount').hidden=false
  $('mount').innerHTML='B · Finish'
- const prompt=i<0?'Walk closer':(kind==='luncheon'?'Serve ':'Dance with ')+guestNames[i]+(met.includes(i)?' ✓':'')
+ const prompt=i<0?'Walk closer':(kind==='luncheon'?'Serve ':'Dance with ')+guestName(s.ball,i)+(met.includes(i)?' ✓':'')
  $('action').innerHTML=primaryKey()+' · '+(dancing?'Stop dancing':prompt)
 }
 /// <summary>Recommend one useful stop without taking control of the player's feet.</summary>

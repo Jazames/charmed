@@ -10,7 +10,7 @@ import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
-import {nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
+import {guestName,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
 import {shop,bikeShop,stops,rides,nearbyRide} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
@@ -586,4 +586,16 @@ test('every name card has a separate recorded pronunciation',()=>{
   assert.ok(clips[name]?.[1]>.2,name)
  }
  assert.equal(new Set(Object.values(clips).map(([start])=>start)).size,Object.keys(clips).length)
+})
+
+test('every selected groom survives a reload as the first wedding dance partner',()=>{
+ const s=fresh()
+ s.pets=Array.from({length:18},(_,id)=>({id}))
+ for(const groom of ['leo','amir','kai']){
+  s.ball={kind:'wedding',chef:0,decorator:1,groom}
+  const p={inside:true,x:0,z:1.99}
+  restoreBall(s,p)
+  assert.equal(guestName(s.ball,nearestGuest(p,0)),stops[groom].name)
+  assert.equal(new Set(Array.from({length:11},(_,i)=>guestName(s.ball,i).replace('Prince ',''))).size,11)
+ }
 })

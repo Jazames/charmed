@@ -144,10 +144,11 @@ function quilt(root){
 function atCounter(root,hero,info){
  const stand=group(root)
  if(info.id==='sleep')quilt(root)
- let current,animal,dish,flower,changed
+ let current,animal,dish,flower,suitor,changed
  return (t,elapsed,reduced)=>{
   if(info.choice!==current){
    release(stand);current=info.choice;changed=t
+   suitor=current.suitor?prince(stand,current.suitor):null
    const q=current.friend||info.q
    const product=current.product??(info.id==='arrival'?q?.id:null)
    if(product!=null){
@@ -163,7 +164,12 @@ function atCounter(root,hero,info){
    }
   }
   const u=reduced?1:ease(t-changed,0,.52)
-  const paired=animal||dish||flower||current.product!=null||info.id==='games'
+  if(suitor){
+   suitor.root.position.set(.82+.72*(1-u),0,0)
+   suitor.root.rotation.y=-.67
+   suitor.animate(t,{steps:t*9,moving:u<1},.2+.5*Math.sin(Math.PI*u),0)
+  }
+  const paired=suitor||animal||dish||flower||current.product!=null||info.id==='games'
   const sleep=info.id==='sleep'
   if(sleep){
    hero.root.rotation.set(-Math.PI/2,0,Math.PI/2,'XYZ')

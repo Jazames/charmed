@@ -1,4 +1,5 @@
 import {animals,foods,goods,word} from './rules.mjs'
+import {princes,stops} from './town.mjs'
 import {icon,petLabel} from './pictures.mjs'
 
 export const minimumGuests=6
@@ -8,6 +9,14 @@ export const celebrations=[
  {kind:'wedding',icon:'💍',count:18}
 ]
 export const guestNames=['Mira','Theo','Nora','Felix','Zara','Kai','Leila','Owen','Ana','Iris','Leo']
+/// <summary>Seat the groom beside the princess and keep a single copy of each prince in the room.</summary>
+export function guestName(ball,i){
+ if(ball.kind==='wedding'){
+  if(i===10)return (princes.includes(stops[ball.groom])?stops[ball.groom]:princes[0]).name
+  if(i===5&&ball.groom==='kai')return 'Leo'
+ }
+ return guestNames[i]
+}
 /// <summary>Use the same moving positions for the dance prompt and each rendered guest.</summary>
 export function guestPosition(i,turn){
  if(i<6){
@@ -71,9 +80,10 @@ export function canHost(s,plan){
 /// <summary>Continue a saved celebration only in its own hall and with eligible hosts.</summary>
 export function restoreBall(s,p){
  if(!p.inside||!canHost(s,s.ball)){delete s.ball;return}
- const {chef,decorator,elapsed,kind,met}=s.ball
+ const {chef,decorator,elapsed,kind,met,groom}=s.ball
  const guests=Array.isArray(met)?[...new Set(met.filter(i=>Number.isInteger(i)&&guestNames[i]))]:[]
  s.ball={chef,decorator,kind:kind||(s.pets.length>=12?'ball':'luncheon'),met:guests,elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0}
+ if(kind==='wedding')s.ball.groom=princes.includes(stops[groom])?groom:'leo'
 }
 /// <summary>Pick two residents, preview the menu and colors and invite the twelve Bell Town households.</summary>
 export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
@@ -86,6 +96,15 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
   const note=missing?'Bring '+missing+' more '+(missing===1?'friend':'friends')+' home.':
    !cooks.length?'Invite a friend who grows food.':'Invite a friend who makes cloth or dye.'
   return show('invitation',title,note+' We need a cook and a decorator.',[closeCard(go)],go)
+ }
+ /// <summary>Let the princess meet each possible groom before appointing the wedding hosts.</summary>
+ function proposal(){
+  const list=Object.entries(stops).filter(([,person])=>princes.includes(person)).map(([key,person])=>{
+   const hearts='♥'.repeat(s.hearts?.[key]||0)
+   return {...card(person.icon,person.name+'<small>'+hearts+'</small>',()=>{plan.groom=key;pick('chef')}),say:person.name,suitor:person}
+  })
+  show('groom','Your wedding','Who would you like to marry?',list.concat(closeCard(go)),go,null,
+   Math.max(0,list.findIndex(item=>item.suitor===stops[plan.groom||s.spouse])))
  }
  /// <summary>Browse only the animals who can do this job.</summary>
  function pick(role,page=0){
@@ -104,7 +123,7 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
   })
   if(page)list.push(card('‹','Previous',()=>pick(role,page-1)))
   if(start+6<people.length)list.push(card('›','Next',()=>pick(role,page+1)))
-  const back=cooking?go:()=>pick('chef')
+  const back=cooking?(kind==='wedding'?proposal:go):()=>pick('chef')
   show('hosts',cooking?'Choose the cook':'Choose the decorator',cooking?'Who will cook the feast?':'Whose colors will fill the hall?',list.concat(closeCard(back)),back,s.pets[people[start]],Math.max(0,people.slice(start,start+6).indexOf(plan[role])))
  }
  /// <summary>Confirm both hosts, with a route back to either appointment.</summary>
@@ -116,9 +135,11 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
   meal.recipe=dish.food;meal.say=cook.name
   const fabric=card('<i style="background:'+theme.dark+'"></i><i style="background:'+theme.light+'"></i>',decorator.name+'<small>'+theme.label+'</small>',again)
   fabric.friend=decorator
-  show('invitation',theme.label+' '+kind,kind==='wedding'?'Mira and Theo are getting married! Invite their friends.':'Twelve invitations for Bell Town. Ready to open the doors?',[
-   card('✉','Invite the town',()=>begin(plan),'main wide'),meal,fabric,closeCard(go)
+  show('invitation',theme.label+' '+kind,kind==='wedding'?'You and '+stops[plan.groom].name+' are getting married!':'Twelve invitations for Bell Town. Ready to open the doors?',[
+   card('✉','Invite the town',()=>begin(plan),'main wide'),meal,fabric,
+   ...(kind==='wedding'?[{...card('💍',stops[plan.groom].name,proposal),say:stops[plan.groom].name}]:[]),closeCard(go)
   ],again,cook)
  }
- pick('chef')
+ if(kind==='wedding')proposal()
+ else pick('chef')
 }
