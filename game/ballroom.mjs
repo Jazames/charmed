@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.js'
 import {part,group,tube,rod,box,rider,pet,release,batchParts} from './art.mjs'
 import {animals,word,goods} from './rules.mjs'
-import {contribution} from './ball.mjs'
+import {contribution,guestNames,guestPosition,nearestGuest} from './ball.mjs'
 import {beatLength} from './waltz.mjs'
+import {serve} from './snacks.mjs'
 import {banquet} from './festoons.mjs'
 
 const ivory='#fff5e1',gilt='#f7bc57',tau=2*Math.PI
@@ -38,12 +39,28 @@ export function ballroom(scene,s){
  const root=group(scene),ball=s.ball,chef=s.pets[ball.chef],decorator=s.pets[ball.decorator]
  const theme=contribution(decorator.id),dish=contribution(chef.id)
  const clearMaps=banquet(root,theme,dish)
+ const lunch=ball.kind==='luncheon'
+ const plates=lunch?guestNames.map(()=>serve(root,dish.food).plate):[]
  const cast=attire.map((style,i)=>{
   const model=rider(root,{style,color:[8,4,0,9,6,2,1,10,11,5,8,8][i],skin:[2,0,3,1,0,2,1,3,2,1,0,2][i],
    hair:[1,2,0,1,3,1,0,1,3,2,0,1][i],cut:[4,2,1,4,4,3,2,4,1,0,4,4][i]},false,true)
   model.root.scale.setScalar(i===11?1.1:.94+i%4*.048)
   return model
  })
+ const marker=group(root)
+ part(marker,gilt,0,0,0,.22,.23,.22,'rock')
+ part(marker,ivory,0,.2,0,.095)
+ if(ball.kind==='wedding'){
+  const arbor=group(root,-3.36,0,-2.25)
+  for(const side of [-1,1])tube(arbor,ivory,side*1.52,1.35,0,.091,1.35,.091)
+  for(let i=0;i<=24;i++){
+   const a=Math.PI*i/24,x=1.52*Math.cos(a),y=2.7+1.28*Math.sin(a)
+   part(arbor,'#4a9458',x,y,0,.22)
+   part(arbor,i%2?ivory:'#ff8daa',x,y,.16,.159)
+  }
+  for(let i=0;i<3;i++)tube(arbor,ivory,-1.7,.2+i*.37,1,.53-i*.11,.19,.53-i*.11)
+  batchParts(arbor)
+ }
  const bow=violin(cast[11].root)
  const pets=[chef,decorator,...s.pets.filter(q=>q!==chef&&q!==decorator).slice(0,4)].map((q,i)=>{
   const m=pet(root,animals[q.id],q.rare)
@@ -94,15 +111,25 @@ export function ballroom(scene,s){
  function draw(hero,p,camera,menu){
   const t=ball.elapsed,beat=t/beatLength,phase=beat*Math.PI
   const turn=beat*tau/9
-  const [speaker,words]=chat[Math.floor(beat/6)%chat.length]
+  const [speaker,lineText]=chat[Math.floor(beat/6)%chat.length]
+  const words=ball.kind==='wedding'&&speaker===6?'Cheers for Mira and Theo!':lunch?'What a lovely lunch!':lineText
   const voice=(beat%6)<4.9
   for(let j=0;j<3;j++){
    const x=(j-1)*3.36+.48*Math.sin(turn+j*2),z=(j===1?-2.83:-.66)+.57*Math.cos(turn+j*2)
-   for(let k=0;k<2;k++)waltz(cast[j*2+k],x,z,turn+j*2,phase+j*1.1,t,k)
+   for(let k=0;k<2;k++){
+    const i=j*2+k,m=cast[i]
+    if(!lunch&&(!ball.dancing||Math.floor(ball.partner/2)!==j))waltz(m,x,z,turn+j*2,phase+j*1.1,t,k)
+    else{
+     const pos=guestPosition(i,lunch?0:turn)
+     m.root.position.set(pos.x,.024,pos.z)
+     m.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z)
+     m.animate(t,{steps:0},.2,0)
+    }
+   }
   }
   for(let i=6;i<=9;i++){
-   const m=cast[i],side=i<8?-1:1
-   m.root.position.set(side*4.72+(i%2?.758:-.758),.028,2.811+.27*side*(i%2?1:-1))
+   const m=cast[i],side=i<8?-1:1,pos=guestPosition(i,turn)
+   m.root.position.set(pos.x,.028,pos.z)
    m.root.rotation.y=(i%2?-1:1)*(1.43-.29*side)
    const talk=i===speaker&&voice?.53+.38*Math.sin(t*19):0
    m.animate(t+i,{steps:0},.125,0,0,1,null,{talk})
@@ -111,14 +138,28 @@ export function ballroom(scene,s){
   player.root.position.set(0,.515,-5.94);player.root.rotation.y=.16*Math.sin(phase/3)
   player.animate(t,{steps:0},0,0,0,1,null,{violin:1,bow:phase})
   bow.position.z=.233*Math.sin(phase);bow.rotation.y=.099*Math.sin(phase+.49)
+  const solo=guestPosition(10,turn)
+  cast[10].root.position.set(solo.x,.028,solo.z)
+  cast[10].root.rotation.y=Math.atan2(p.x-solo.x,p.z-solo.z)
+  cast[10].animate(t,{steps:0},.26+.124*Math.sin(phase/3),0)
+  for(const [i,plate] of plates.entries()){
+   plate.visible=ball.met.includes(i)
+   if(!plate.visible)continue
+   const m=cast[i].root
+   plate.position.set(m.position.x+.4*Math.sin(m.rotation.y),1.14,m.position.z+.4*Math.cos(m.rotation.y))
+   plate.scale.setScalar(1.4)
+  }
+  const selected=ball.dancing?ball.partner:nearestGuest(p,lunch?0:turn)
   if(ball.dancing){
-   const x=.63*Math.cos(turn),z=2.32+.56*Math.sin(turn)
-   waltz(cast[10],x,z,turn,phase,t,0)
+   const {x,z}=ball.center
+   waltz(cast[selected],x,z,turn,phase,t,0)
    waltz(hero,x,z,turn,phase,t,1)
-  }else{
-   cast[10].root.position.set(-.67,.028,1.34)
-   cast[10].root.rotation.y=Math.atan2(p.x+.67,p.z-1.34)
-   cast[10].animate(t,{steps:0},.26+.124*Math.sin(phase/3),0)
+  }
+  marker.visible=selected>=0&&!menu
+  if(marker.visible){
+   marker.position.copy(cast[selected].root.position)
+   marker.position.y=3.14+.105*Math.sin(phase)
+   marker.rotation.y=t*2
   }
   for(let i=0;i<pets.length;i++){
    const m=pets[i]

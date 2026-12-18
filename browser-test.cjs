@@ -74,7 +74,7 @@ async function smoke(){
   await press(0);await see('Pick a snack')
   assert.equal(await page.locator('.grid button').count(),3) // Two learned recipes and Back.
   await press(0);await page.locator('#signs').waitFor({state:'visible'})
-  assert.equal(await page.locator('#signs button').count(),8)
+  assert.equal(await page.locator('#signs button').count(),10)
   const indoor=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
   assert.ok(indoor.position.inside&&!indoor.position.bike&&indoor.position.x< -6)
   assert.equal(indoor.pets[0].site,0)
@@ -253,6 +253,7 @@ async function ballCheck(page){
  })
  await open()
  await page.locator('#ball').click()
+ await page.locator('.grid button').filter({hasText:'Ball'}).click()
  await page.getByText('Choose the cook').waitFor()
  await page.locator('.grid button').filter({hasText:'Next'}).click()
  await click(0)
@@ -277,7 +278,8 @@ async function ballCheck(page){
  await page.getByText('End the ball').click()
  await page.locator('#signs').waitFor({state:'visible'})
  assert.ok(!(await save()).ball)
- await page.locator('[data-room=sewing]').click()
+ await page.keyboard.press('b')
+ await page.locator('.grid button').filter({hasText:'Sewing'}).click()
  await page.getByText('Pick a color.').waitFor()
  await click(0)
  await page.getByText('Pick an outfit to wear.').waitFor()
@@ -298,7 +300,7 @@ async function tutorialCheck(page){
  const button=name=>page.getByRole('button',{name})
  await page.keyboard.press('Escape')
  await button('How to play').click()
- for(const title of ['Make a friend','Come home','Host a ball','Upgrade your bike']){
+ for(const title of ['Make a friend','Come home','Host a ball','Pet outings','Upgrade your bike']){
   await button('Next').click()
   await page.locator('#panel h2').filter({hasText:title}).waitFor()
  }

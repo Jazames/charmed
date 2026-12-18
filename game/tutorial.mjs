@@ -47,8 +47,8 @@ export function trailLesson(s,{pad,auto,moving,transfer,action,near,target,desti
   return step(2,icon(near.label),'Call the '+name,prompt(pad,'Whistle','whistle'),'action')
  }
  if(!shop&&!ready(s,destination))return step(1,'📖','Get ready at home',
-  'Open the book (Y) and pick the '+word(destination.label).toLowerCase()+'.','book')
- if(shop&&distance<=5)return step(1,'📖','Choose a friend','Open the book (Y) to pick your next stop.','book')
+  'Open the book ('+ (pad?'View':'K') +') and pick the '+word(destination.label).toLowerCase()+'.','book')
+ if(shop&&distance<=5)return step(1,'📖','Choose a friend','Open the book ('+ (pad?'View':'K') +') to pick your next stop.','book')
  if(moving)return step(1,picture,s.assist?'Follow the gold stars':'Follow the map',
   pad?'Press LB for a guided ride.':'Tap the compass for a guided ride.','compass')
  const title=shop?'Visit the shop':'Find the '+word(destination.label).toLowerCase()
@@ -73,10 +73,11 @@ export function guidePages(pad,minimumGuests){
  return [
   ['🚲','Ride and explore',pad?'Use RT to pedal, LT to brake and the left stick to steer. Look around with the right stick. Press LB for a guided ride.':
    'W pedals, S brakes and A or D turns. Drag to look around. Tap the compass or press G for a guided ride.'],
-  [icon(animals[0].label),'Make a friend','Open the book (Y). Each friend has a favorite outfit color and snack. Match both, then ride over. '+(pad?'Use A':'Tap the pink button or press Space')+' to hop off, whistle and offer food. Use X for a hint.'],
-  ['🏰','Come home','Name your friend and ride through the castle gate. Friends teach you recipes and colors. Pack snacks in the Kitchen and make outfits in Sewing. '+(pad?'Press B for Rooms.':'Tap a sign or press B for Rooms.')],
-  ['🎻','Host a ball','When '+minimumGuests+' friends live at the castle, pick Host a ball in Rooms. Choose a cook and a decorator. They decide what to serve and how the hall will look.'],
-  ['🚲','Upgrade your bike','Sell goods at the castle for coins. Open your book (Y) and choose Bike shop. With a front basket, pack two snacks and pick friends who like the same outfit color.']
+  [icon(animals[0].label),'Make a friend','Open the book ('+ (pad?'View':'K') +'). Each friend has a favorite outfit color and snack. Match both, then ride over. '+(pad?'Use A':'Tap the pink button or press Space')+' to hop off, whistle and offer food. Use X for a hint.'],
+  ['🏰','Come home','Press Y to ride home through the castle gate. Friends teach you recipes and colors. Pack snacks in the Kitchen and make outfits in Sewing. '+(pad?'Press B for Rooms.':'Tap a sign or press B for Rooms.')],
+  ['🎻','Host a ball','Walk to the ballroom for lunch at '+minimumGuests+' pets, a ball at 12 and a wedding at 18. Serve or dance with five different guests to earn a star.'],
+  ['🐾','Pet outings','Open Friends in the castle to carry a pet, share a snack or play catch. '+(pad?'Click the right stick':'Press P')+' for the spa, playground and princes. Give a prince three gifts to unlock a dance.'],
+  ['🚲','Upgrade your bike','Sell goods at the castle for coins. Open your book ('+ (pad?'View':'K') +') and choose Bike shop. With a front basket, pack two snacks and pick friends who like the same outfit color.']
  ]
 }
 

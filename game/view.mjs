@@ -8,7 +8,8 @@ import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
-import {shops} from './town.mjs'
+import {companion,prince,outing} from './outings.mjs'
+import {shops,princes} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
@@ -66,7 +67,8 @@ const roomSigns=rooms.map(room=>{
 function labelRooms(camera,p){
  for(const {room,button} of roomSigns){
   v.set(room.x,room.id==='exit'?.8:1.87,room.z).project(camera)
-  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96
+  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>10
+  if(button.hidden)continue
   const border=button.offsetWidth/2+7
   button.style.left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))+'px'
   button.style.top=Math.max(innerHeight*.16,Math.min(innerHeight*.862,(1-v.y)*innerHeight/2))+'px'
@@ -77,6 +79,13 @@ function labelRooms(camera,p){
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
+})
+const courtiers=princes.map(person=>{
+ const m=prince(scene,person),b=document.createElement('div')
+ m.root.position.set(person.x,surface(person.x,person.z),person.z)
+ shadow(m.root,.53)
+ b.className='bubble courtier';b.textContent='👑 '+person.name;bubbleRoot.append(b)
+ return {m,b,person}
 })
 const markets=shops.map(vendor=>{
  const b=document.createElement('div');b.className='bubble';b.innerHTML=illustrated(vendor.icon)
@@ -101,7 +110,7 @@ export function rebuild(s,p){
  if(p.inside){
   hall??=createHall();hall.sync(s);hall.scene.add(actors)
  }else scene.add(actors)
- hero=createPlayer(actors,s,true);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  dish=null;reaching=0
  riders=passengers(s).map((q,i)=>{
@@ -127,7 +136,9 @@ export function rebuild(s,p){
  batchParts(garden)
 }
 /// <summary>Frame a recipe or outfit, or play a pet's walk to its work station.</summary>
-export function preview(s,q=null,arrival=false,recipe=null,garage=null){
+let activity
+export function preview(s,q=null,arrival=false,recipe=null,garage=null,visit=null){
+ activity=null
  release(model);spinStart=-10;showRider=showPet=null;start=performance.now()/1000
  pose=arrival?1:0
  tube(model,'#8e3057',0,-.112,0,1.33,.083,1.05)
@@ -135,7 +146,8 @@ export function preview(s,q=null,arrival=false,recipe=null,garage=null){
  tube(model,'#ffce77',0,-.044,0,1.39,.025,1.11)
  tube(model,'#fff2d5',0,-.014,0,1.33,.019,1.06)
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
- if(garage){
+ if(visit)activity=outing(model,s,q,visit)
+ else if(garage){
   const frame=group(model)
   bicycle(frame,{garage});frame.rotation.y=1.28;frame.scale.setScalar(1.58)
   shadow(frame,.52)
@@ -373,7 +385,8 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
   hero.frame.rotation.x=fall.pitch
   hero.frame.position.y+=Math.sin(fall.pitch)*.68
  }
- hero.animate(t,p,reaching,seat,whistle,transfer?.beside.side,fall)
+ hero.carry?.({seat,t,hide:!!fall||!!serving})
+ hero.animate(t,p,hero.carry&&!serving&&!fall?1-seat:reaching,seat,whistle,transfer?.beside.side,fall)
  if(dish)dish.plate.visible=false
  for(const rider of riders){
   if(crossing&&!crossing.out)escort(p,crossing,t,rider)
@@ -381,6 +394,15 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing){
  }
  yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
  bubbleRoot.hidden=!!menu||!!fall||!!crossing
+ for(const {m,b,person} of courtiers){
+  b.hidden=true
+  const dist=Math.hypot(p.x-person.x,p.z-person.z)
+  m.root.visible=dist<48
+  if(!m.root.visible)continue
+  m.root.rotation.y=dist<10?Math.atan2(p.x-person.x,p.z-person.z):0
+  m.animate(t,{steps:0},dist<5?.36:0,0)
+  if(!menu&&!target&&dist<22)label(b,person.x,m.root.position.y+2.55,person.z)
+ }
  for(const {vendor,b} of markets){
   b.hidden=true
   if(!menu&&!target&&Math.hypot(vendor.x-p.x,vendor.z-p.z)<32)label(b,vendor.x,3.66,vendor.z-2.2)
@@ -459,6 +481,7 @@ function drawPreview(menu,t){
    showPet.userData.pose(t,attention,Math.min(1,(1-walk)*9),false)
    showPet.rotation.y=(1-walk)*1.6+(menu==='book'?-.36:0)
   }
+  activity?.(t-start)
   showRider?.animate(t,{steps:0})
   renderer.clear();renderer.render(studio,portrait)
 }

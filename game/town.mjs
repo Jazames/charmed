@@ -3,12 +3,18 @@ export const park={x:-17,z:58,r:14}
 export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65],[-24,78],[-13,78],[5,78],[29,78],[41,78]]
 export const shops=[
  {x:10,z:62,name:'Market',icon:'🛍️',color:'#b73356'},
- {x:21,z:62,name:'Bakery',icon:'🥖',color:'#d27426'},
- {x:32,z:62,name:'Flower shop',icon:'🌷',color:'#24786a'},
+ {x:21,z:62,name:'Spa',icon:'💧',color:'#268985'},
+ {x:32,z:62,name:'Playground',icon:'🎠',color:'#cf6438'},
  {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'}
 ]
 export const shop=shops[0]
 export const bikeShop=shops[3]
+export const princes=[
+ {x:7,z:46,name:'Prince Leo',icon:'👑',color:8,skin:1,hair:0},
+ {x:26,z:46,name:'Prince Amir',icon:'👑',color:3,skin:2,hair:1},
+ {x:44,z:46,name:'Prince Kai',icon:'👑',color:11,skin:0,hair:2}
+]
+export const stops={market:shop,spa:shops[1],play:shops[2],bike:bikeShop,leo:princes[0],amir:princes[1],kai:princes[2]}
 export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
 export const parkTrees=[[-26,55],[-21,66],[-11,50],[-10,63],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
 const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]

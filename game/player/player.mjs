@@ -109,6 +109,7 @@ export function createPlayer(parent,s,bike){
     line.set(.056,-.189,.224).applyQuaternion(head.quaternion).add(head.position)
     grasp.lerp(toPivot(line),call)
    }
+   if(pose?.swing)grasp.set(side*.51,1.53,.01)
    grasp.lerp(line.set(side*.276,1.477+.134*side,.513),dance)
    grasp.lerp(line.set(side*.32,1.033,.52),tuck)
    grasp.lerp(line.set(side*.39,1.952,.204),prone)

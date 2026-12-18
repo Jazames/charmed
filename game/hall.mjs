@@ -8,51 +8,57 @@ import {station} from './finery.mjs'
 const brass='#e9ae50',ivory='#fff0cb',oak='#914b36',walnut='#502633',plum='#442641',blue='#234765',rose='#ae2855',jade='#197971'
 const sides=[-1,1],tau=Math.PI*2
 export const rooms=[
- {id:'kitchen',name:'Kitchen',icon:'🥪',x:-6.7,z:-5.65,face:Math.PI},
- {id:'friends',name:'Friends',icon:'🐾',x:0,z:-5.65,face:Math.PI},
- {id:'sewing',name:'Sewing',icon:'🧵',x:6.7,z:-5.65,face:Math.PI},
- {id:'book',name:'Book',icon:'📖',x:-8.15,z:-.85,face:-Math.PI/2},
- {id:'closet',name:'Closet',icon:'👗',x:8.15,z:-.85,face:Math.PI/2},
- {id:'sell',name:'Sell',icon:'🪙',x:-8.15,z:4.55,face:-Math.PI/2},
- {id:'decor',name:'Decorate',icon:'🌷',x:8.15,z:4.55,face:Math.PI/2},
+ {id:'kitchen',name:'Kitchen',icon:'🥪',x:-8,z:3,face:-Math.PI/2},
+ {id:'friends',name:'Friends',icon:'🐾',x:-8,z:-4,face:-Math.PI/2},
+ {id:'sewing',name:'Sewing',icon:'🧵',x:8,z:3,face:Math.PI/2},
+ {id:'book',name:'Book',icon:'📖',x:-8,z:-11,face:-Math.PI/2},
+ {id:'closet',name:'Closet',icon:'👗',x:8,z:-4,face:Math.PI/2},
+ {id:'sell',name:'Sell',icon:'🪙',x:-8,z:-18,face:-Math.PI/2},
+ {id:'decor',name:'Decorate',icon:'🌷',x:8,z:-18,face:Math.PI/2},
+ {id:'bedroom',name:'Bedroom',icon:'🌙',x:8,z:-11,face:Math.PI/2},
+ {id:'ballroom',name:'Ballroom',icon:'🎻',x:0,z:-23,face:Math.PI},
  {id:'exit',name:'Ride out',icon:'🚲',x:0,z:7.58,face:0}
 ]
-/// <summary>Keep the rider on the walkable floor, with an opening in the near wall.</summary>
-export function walkHall(p,dx,dz){
- p.x=T.MathUtils.clamp(p.x+dx,-8.7,8.7)
- p.z=T.MathUtils.clamp(p.z+dz,-6.13,Math.abs(p.x)<2.16?7.6:6.6)
+const rows=[3,-4,-11,-18]
+const rowAt=z=>rows.reduce((best,v)=>Math.abs(z-v)<Math.abs(z-best)?v:best)
+/// <summary>Keep the central runner, doorways and room interiors connected without walking through walls.</summary>
+function onFloor(x,z){
+ if(Math.abs(x)<=2.05)return z>=-23.45&&z<=7.6
+ const gap=Math.abs(z-rowAt(z))
+ return Math.abs(x)<=8.64&&gap<=(Math.abs(x)<3.04?1.12:2.98)
 }
-/// <summary>Give each resident a home in its workroom quadrant, leaving the central aisle clear.</summary>
+/// <summary>Slide along partitions and repair old saves that occupied a new wall.</summary>
+export function walkHall(p,dx,dz){
+ if(!onFloor(p.x,p.z)){p.x=0;p.z=4.33}
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.18))
+ for(let i=0;i<steps;i++){
+  if(onFloor(p.x+dx/steps,p.z))p.x+=dx/steps
+  if(onFloor(p.x,p.z+dz/steps))p.z+=dz/steps
+ }
+}
+/// <summary>Distribute pets along the edges of eight rooms, leaving the paths to their counters open.</summary>
 export function beds(pets){
- const counts=[0,0,0,0]
- return pets.map((q,i)=>{
-  const job=q.id%4,n=counts[job]++,row=Math.floor(n/5)
-  const x=(job%2?1:-1)*(2.08+1.27*(n%5))
-  const z=job>=2?-1.98-1.22*(row%3):.65+1.33*(row%4)
-  return {q,x,z,i}
+ return pets.flatMap((q,i)=>{
+  if(q.away)return []
+  const row=rows[Math.floor((i%8)/2)],n=Math.floor(i/8)
+  return [{q,i,x:(i%2?1:-1)*(3.8+1.38*Math.floor(n/2)),z:row+(n%2?1:-1)*1.97}]
  })
 }
-/// <summary>Follow the nearest aisle, then cross between the rows of beds at the carpet or the end of a row.</summary>
+/// <summary>Line up with each doorway before crossing the hallway.</summary>
 export function hallRoute(p,room){
- const lane=x=>Math.abs(x)<4.1?0:Math.sign(x)*8.3
- const start=lane(p.x),end=lane(room.x)
  const path=[]
- if(start!==end){
-  const cost=z=>Math.abs(z-p.z)+Math.abs(z-room.z)
-  const cross=[-.85,-5.65,5.94].sort((a,b)=>cost(a)-cost(b))[0]
-  if(Math.abs(p.z-cross)>.14)path.push({x:start,z:p.z},{x:start,z:cross})
-  if(Math.abs(room.z-cross)>.14)path.push({x:end,z:cross},{x:end,z:room.z})
- }else if(Math.abs(p.z-room.z)>.14){
-  path.push({x:start,z:p.z},{x:end,z:room.z})
+ if(Math.abs(p.x)>2.05){
+  const z=rowAt(p.z)
+  path.push({x:p.x,z},{x:0,z})
  }
- path.push(room)
+ path.push({x:0,z:room.z},room)
  return path
 }
 /// <summary>Paint inlaid marble, a runner and a compass rose on one floor plane.</summary>
-function floor(scene){
- const canvas=document.createElement('canvas');canvas.width=2200;canvas.height=1800
+function floor(scene,long=false){
+ const canvas=document.createElement('canvas');canvas.width=2200;canvas.height=long?3400:1800
  const pen=canvas.getContext('2d')
- pen.translate(1100,900);pen.scale(100,100)
+ pen.translate(1100,long?2500:900);pen.scale(100,100)
  /// <summary>Fill a panel with its center on the requested floor point.</summary>
  function rect(x,z,w,h,col){pen.fillStyle=col;pen.fillRect(x-w/2,z-h/2,w,h)}
  /// <summary>Draw one gilded compass medallion.</summary>
@@ -68,32 +74,33 @@ function floor(scene){
   }
   pen.beginPath();pen.arc(0,0,.195,0,tau);pen.fillStyle='#ed9164';pen.fill();pen.restore()
  }
- rect(0,0,22,18,'#8d625e')
+ rect(0,-8,22,34,'#8d625e')
  pen.save();pen.rotate(Math.PI/4)
- for(let j=-15;j<=15;j++)for(let i=-15;i<=15;i++){
+ for(let j=-28;j<=15;j++)for(let i=-28;i<=15;i++){
   rect(i,j,.991,.991,(i+j)%2?'#ebcba1':'#fff0ce')
   rect(i+.5,j+.5,.146,.146,'#b17c63')
  }
  pen.restore()
  for(const [w,c] of [[3.65,walnut],[3.53,'#e7b05e'],[3.42,'#8d234d'],[3.08,'#ffc681'],[3.015,'#b53055']]){
-  rect(0,0,w,18,c);rect(0,-.85,22,w,c)
+  rect(0,-8,w,34,c)
+  for(const z of long?rows:[-.85])rect(0,z,22,w,c)
  }
  for(const side of sides)for(let i=-18;i<=18;i++){
   const d=i*.55
   if(Math.abs(d+.85)>1.83)rect(1.619*side,d,.068,.23,ivory)
   if(Math.abs(d)>1.83)rect(d,-.85+1.619*side,.23,.068,ivory)
  }
- compass(0,-.85,2.12)
- for(const r of rooms){
+ for(const z of long?rows:[-.85])compass(0,z,1.58)
+ if(long)for(const r of rooms){
   const {x,z}=r
   compass(x,z,.66)
  }
  const vignette=pen.createRadialGradient(0,0,4,0,0,13)
  vignette.addColorStop(0,'#47163900');vignette.addColorStop(1,'#47163988')
- rect(0,0,22,18,vignette)
+ if(!long)rect(0,0,22,18,vignette)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
- const mesh=new T.Mesh(new T.PlaneGeometry(22,18),new T.MeshStandardMaterial({map,roughness:.72}))
- mesh.rotation.x=-Math.PI/2;scene.add(mesh)
+ const mesh=new T.Mesh(new T.PlaneGeometry(22,long?34:18),new T.MeshStandardMaterial({map,roughness:.72}))
+ mesh.rotation.x=-Math.PI/2;mesh.position.z=long?-8:0;scene.add(mesh)
 }
 /// <summary>Raise an arch from individual tapered-looking blocks and inset a warm leaded window.</summary>
 function arch(g,x,y,z,r,window){
@@ -143,6 +150,20 @@ function workshop(parent,r){
  const g=group(parent,r.x+Math.sin(r.face)*1.82,0,r.z+Math.cos(r.face)*1.82)
  g.rotation.y=r.face-Math.PI
  const id=r.id
+ if(id==='bedroom'){
+  for(const side of sides)for(const end of sides){
+   tube(g,brass,side*1.55,1.54,end*.76,.062,1.54,.062)
+   part(g,brass,side*1.55,3.13,end*.76,.12)
+  }
+  box(g,walnut,0,.34,0,1.56,.21,.79)
+  box(g,ivory,0,.61,0,1.53,.16,.76)
+  box(g,'#995399',.37,.78,0,1.13,.1,.78)
+  part(g,ivory,-1.13,.86,0,.42,.17,.7)
+  for(let k=-4;k<=4;k++)part(g,k%2?rose:'#e6749c',k*.37,3.01,0,.25,.2,.87)
+  for(let k=-2;k<=2;k++)part(g,brass,.35+k*.38,.8,.788,.09,.08,.02,'rock')
+  batchParts(g)
+  return g
+ }
  const paint={kitchen:rose,sewing:jade,closet:'#775186',book:oak,sell:blue,decor:jade,friends:rose}[id]
  box(g,walnut,0,.57,0,1.8,.57,.55)
  for(const x of [-1.14,0,1.14]){
@@ -232,10 +253,49 @@ export function createHall(){
  const sun=new T.DirectionalLight('#ffe9be',1.93)
  sun.position.set(-4,9,6)
  scene.add(sun,new T.HemisphereLight('#ffffef','#f6b4ac',1.68))
- floor(scene)
- const back=gallery(scene,0,-8.9,0,22,[-6.7,0,6.7])
- const left=gallery(scene,-10.94,0,Math.PI/2,18,[-5,-.85,4.55])
- const right=gallery(scene,10.94,0,-Math.PI/2,18,[-4.55,.85,5])
+ const wings=group(scene),suite=group(scene)
+ floor(wings,true);floor(suite)
+ const back=gallery(suite,0,-8.9,0,22,[-6.7,0,6.7])
+ const left=gallery(suite,-10.94,0,Math.PI/2,18,[-5,-.85,4.55])
+ const right=gallery(suite,10.94,0,-Math.PI/2,18,[-4.55,.85,5])
+ const north=gallery(wings,0,-24.86,0,22,[-6.7,6.7])
+ const gate=group(wings,0,0,-24.4)
+ arch(gate,0,3.6,0,1.96,false)
+ for(const s of sides){
+  box(gate,walnut,s*.94,1.82,0,.92,1.82,.09)
+  box(gate,rose,s*.94,1.9,.1,.78,1.57,.04)
+  for(const h of [.38,3.37])box(gate,brass,s*.94,h,.14,.8,.045,.04)
+  part(gate,brass,s*.22,1.6,.18,.12)
+ }
+ batchParts(gate)
+ const partitions=[]
+ for(const s of sides){
+  const outside=gallery(wings,s*10.94,-8,-s*Math.PI/2,34,rows.map(z=>s*(z+8)))
+  partitions.push({wall:outside,x:s*10.94})
+  for(const [i,z] of rows.entries()){
+   const paint=[jade,rose,'#704884',blue][i]
+   const wall=group(wings,s*2.57,0,z)
+   wall.rotation.y=-s*Math.PI/2
+   for(const j of sides){
+    box(wall,paint,j*2.49,2,0,1.01,2,.14)
+    for(const y of [.19,.64,3.86])box(wall,brass,j*2.49,y,0,1.05,.05,.19)
+   }
+   arch(wall,0,2.65,0,1.47,false)
+   batchParts(wall)
+   partitions.push({wall,x:wall.position.x})
+  }
+  for(const z of [6.5,-.5,-7.5,-14.5,-21.5]){
+   const wall=group(wings,s*6.72,0,z)
+   box(wall,blue,0,1.93,0,4.2,1.93,.12)
+   for(const y of [.2,.61,3.78])box(wall,brass,0,y,0,4.23,.05,.17)
+   for(const u of [-2.15,0,2.15]){
+    box(wall,plum,u,2.18,0,.935,1.33,.13)
+    part(wall,brass,u,2.18,0,.41,.76,.16,'rock')
+   }
+   batchParts(wall)
+   partitions.push({wall,z})
+  }
+ }
  const front=group(scene)
  for(let s of sides){
   box(front,blue,s*6.59,.44,8.84,4.42,.43,.144)
@@ -246,9 +306,9 @@ export function createHall(){
   for(let y of [.2,1.73])box(front,brass,s*2.61,y,7.56,.112,.06,.96)
  }
  batchParts(front)
- const cabinets=rooms.filter(r=>r.id!=='exit').map(r=>({r,g:workshop(scene,r)}))
+ const cabinets=rooms.filter(r=>r.x).map(r=>({r,g:workshop(wings,r)}))
  const pets=group(scene)
- let roster=[],members=[],lastCall=-10,party=null,active=null
+ let occupants=[],roster=[],members=[],lastCall=-10,party=null,active=null
  /// <summary>Keep all residents, including regional friends and legacy duplicates, in the hall.</summary>
  function sync(s){
   if(active!==(s.ball||null)){
@@ -258,10 +318,12 @@ export function createHall(){
    pets.visible=!party
    sun.intensity=party?1.37:1.93
   }
-  if(roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
-  release(pets);roster=s.pets.slice()
+  wings.visible=!party;suite.visible=!!party
+  const away=s.pets.map((q,i)=>q.away||s.carry===i)
+  if(away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
+  occupants=away;release(pets);roster=s.pets.slice()
   const mats=group(pets)
-  members=beds(roster).map(bed=>{
+  members=beds(roster).filter(b=>!away[b.i]).map(bed=>{
    const {q,x,z}=bed,m=pet(pets,animals[q.id],q.rare)
    const size=Math.min(.67,1.29/m.userData.height)
    m.scale.setScalar(size);m.rotation.y=x>0?-.81:.81
@@ -273,19 +335,22 @@ export function createHall(){
  }
  /// <summary>Frame the room as a cutaway, removing only the wall between the camera and the player.</summary>
  function draw(renderer,hero,p,t,dt,menu,aspect,label,onCue){
-  const yaw=p.yaw,x=p.x*(party?.49:.69),z=p.z*(party?.39:.59)
-  const d=(party?13.38:11.55)+Math.max(0,1.42-aspect)*6
+  const yaw=p.yaw,x=p.x*(party?.49:.76),z=party?p.z*.39:p.z-1.22
+  const d=(party?13.38:9.2)+Math.max(0,1.42-aspect)*6
   camera.aspect=aspect;camera.updateProjectionMatrix()
-  camera.position.set(x+Math.sin(yaw)*d,(party?6.71:8.9)+p.pitch,z+Math.cos(yaw)*d)
+  camera.position.set(x+Math.sin(yaw)*d,(party?6.71:9.6)+p.pitch,z+Math.cos(yaw)*d)
   camera.lookAt(x,1.16,z);camera.updateMatrixWorld()
   back.visible=camera.position.z> -8.7;left.visible=camera.position.x> -10.8;right.visible=camera.position.x<10.8
-  for(const {g,r} of cabinets){
-   g.visible=!party&&(r.x< -8?left.visible:r.x>8?right.visible:back.visible)
+  north.visible=gate.visible=camera.position.z> -24.3
+  for(const {wall,x,z} of partitions){
+   wall.visible=x!=null?(p.x-x)*(camera.position.x-x)>0:(p.z-z)*(camera.position.z-z)>0
   }
+  for(const {g,r} of cabinets)g.visible=(camera.position.x-r.x)*r.x<0
   hero.root.visible=!menu
   hero.frame.visible=false
   hero.root.position.set(p.x,.025,p.z);hero.root.rotation.set(0,p.face,0)
-  if(!active?.dancing)hero.animate(t,p,0,0)
+  hero.carry?.({t,hide:!!active})
+  if(!active?.dancing)hero.animate(t,p,hero.carry&&!active?1:0,0)
   if(party){
    party.draw(hero,p,camera,menu)
    renderer.clear();renderer.render(scene,camera)

@@ -29,17 +29,19 @@ Choose **Skip** to hide the tips. **Settings → Start tutorial** turns them bac
 | Choose, follow the trail, hop off, whistle, offer food | A | Space or Enter |
 | Toggle bike, open Rooms inside or go back | B | B (Escape also goes back in menus) |
 | Picture hint | X | X |
-| Friendship book | Y | Y |
+| Ride to the castle from anywhere outside | Y | Y |
+| Friendship book | View / Select | K |
+| Pets and outings | Right stick click | P |
 | Start or stop guided ride, or walk to the suggested room | Left bumper | G |
 | Settings or ball menu | Menu | Escape |
-| Plan a castle ball | B, then Host a ball | V inside the castle |
+| Walk to the ballroom | B, then Ballroom | V inside the castle |
 | Join or leave a dance | A | Space or Enter |
 
-Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press A for a ride home or steer there yourself.
+Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press Y for a ride home or steer there yourself.
 
 Ride or walk through the open castle gate to come home. The rider parks and walks inside. Walk up to a counter and press A, click a room sign to walk there, or press B for the Rooms list. The gold outline marks a useful next stop. Press G or the left bumper to walk there. Press B to leave a room. Walk out through the open gate to get back on the bike. Release directions held through a screen change before using them again.
 
-Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to hear its call. Use More names when naming a friend to browse 116 choices. The game offers unused names first.
+Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to play or carry them. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The browser uses an available English voice, preferring a natural female voice. Settings → Mute names turns this off.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
@@ -55,13 +57,23 @@ Manual steering cancels a guided ride. Release the pedals to coast. A little ste
 
 Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
 
-Bell Town has twelve homes around a brick promenade and four shops east of the fountain. The market carries all learned snacks, the bakery carries sandwiches and baked foods, and the florist sells courtyard decorations. The bike shop is at the far end of the row.
+The central hallway leads past the Kitchen and Sewing room, Friends and Closet, Book and Bedroom, then Sell and Decorate. Rest in the bedroom to skip to morning. Keep walking to reach the ballroom.
+
+## Pets and town outings
+
+Choose **Friends** in Rooms, walk up to a pet or press **P** or the right stick inside. Pick up a friend, play catch or share one snack from your bag. A carried pet travels in a sling while cycling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
+
+The four shops east of the fountain are the Market, Willow Spa, Bell Playground and Bike shop. The Market sells all learned foods. Courtyard decorations are available in the castle. Choose **Town & princes** in the book or Rooms for a guided trip.
+
+- At the spa, check in alone, relax together or drop off one pet. Return to pick them up or call them home from Friends.
+- At the playground, ride the swings or throw a ball to your pet.
+- Give Prince Leo, Amir or Kai flowers for one coin, a packed snack or a pet. Three gifts unlock a dance with that prince. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
 
 ## Bike shop
 
-Open the book with **Y** and pick **Bike shop**. From inside the castle, use the compass after you ride out. Earn coins by selling your friends' goods at the castle.
+Open the book with **View** or **K** and pick **Bike shop**. Earn coins by selling your friends' goods at the castle.
 
 | Upgrade | Coins | What it does |
 |---|---:|---|
@@ -74,15 +86,15 @@ The shop credits your first bike upgrade toward the combined model. Buying both 
 
 With the front basket fitted, the Kitchen offers **Pack for two** when you know recipes for two friends who like the same outfit color. Name the first friend, then pick a second stop or **Ride home**. Both friends move in together when you enter the castle.
 
-## The castle ball
+## Ballroom celebrations
 
-Bring six animal friends home, including at least one food producer and one textile or dye producer. Choose **Ball** inside the castle, use **V**, or choose **Host a ball** from Rooms.
+Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and Mira and Theo’s wedding at eighteen. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
 
 1. Pick a cook from the Garden or Pantry. The card shows their ingredient and the dish it will become.
 2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.
 3. Preview the plan and choose **Invite the town**. Select a host on the invitation to change your choice first.
 
-One guest comes from each of the twelve houses in Bell Town. Walk around the hall or press A or Space to dance to the violin waltz. Moving again takes you out of the dance. Press B or Escape to toggle music, return to the ball or end it. Ending the ball restores the regular hall. The animals supply the party without using your bag, stock or coins.
+A gold marker shows the nearest guest. Press **A** or **Space** to serve a plate at lunch or dance at the ball and wedding. Dance for one measure to count the partner, then move or press the button again to stop. Five different guests earn a permanent star for that celebration. Press **B** or **Escape** for music and exit options. The hosts supply the feast without using your bag, stock or coins.
 
 The guest list uses daily products, independent of the lesson an animal taught. For example, the bison makes thread and can decorate even though its lesson is an egg salad sandwich. Party choices persist in each flower slot. Reloading in the ballroom returns you to the event on foot.
 

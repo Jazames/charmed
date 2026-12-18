@@ -2,6 +2,38 @@ import {animals,foods,goods,word} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
 
 export const minimumGuests=6
+export const celebrations=[
+ {kind:'luncheon',icon:'🥪',count:6},
+ {kind:'ball',icon:'🎻',count:12},
+ {kind:'wedding',icon:'💍',count:18}
+]
+export const guestNames=['Mira','Theo','Nora','Felix','Zara','Kai','Leila','Owen','Ana','Iris','Leo']
+/// <summary>Use the same moving positions for the dance prompt and each rendered guest.</summary>
+export function guestPosition(i,turn){
+ if(i<6){
+  const j=Math.floor(i/2),a=turn+j*2,side=i%2?1:-1
+  return {x:(j-1)*3.36+.48*Math.sin(a)+side*.555*Math.sin(a),
+   z:(j===1?-2.83:-.66)+.57*Math.cos(a)+side*.555*Math.cos(a)}
+ }
+ if(i===10)return {x:-.67,z:1.34}
+ const side=i<8?-1:1
+ return {x:side*4.72+(i%2?.758:-.758),z:2.811+.27*side*(i%2?1:-1)}
+}
+/// <summary>Find a guest within reach, leaving the violinist free to play.</summary>
+export function nearestGuest(p,turn){
+ let best=2.85,index=-1
+ for(let i=0;i<guestNames.length;i++){
+  const pos=guestPosition(i,turn),gap=Math.hypot(p.x-pos.x,p.z-pos.z)
+  if(gap<best){best=gap;index=i}
+ }
+ return index
+}
+/// <summary>Celebrate the fifth distinct guest exactly once per party.</summary>
+export function greet(ball,i){
+ if(!guestNames[i]||ball.met.includes(i))return false
+ ball.met.push(i)
+ return ball.met.length===5
+}
 // The Garden and Pantry grow food. Spinners and the Dye Garden supply cloth and ornaments.
 // The permanent lesson a resident taught on arrival may be unrelated to its daily harvest.
 const courses=[21,2,4,3,6,5,7,8,14,9,25,11,13,26,16,15,17,28,19,20]
@@ -33,20 +65,22 @@ export function candidates(s,role){
 }
 /// <summary>Validate both appointments on invitation and on reload, without changing any inventory.</summary>
 export function canHost(s,plan){
- return s.pets.length>=minimumGuests&&['chef','decorator'].every(role=>
+ return s.pets.length>=(celebrations.find(c=>c.kind===(plan?.kind||'luncheon'))?.count??Infinity)&&['chef','decorator'].every(role=>
   Number.isInteger(plan?.[role])&&contribution(s.pets[plan[role]]?.id)?.role===role)
 }
 /// <summary>Continue a saved celebration only in its own hall and with eligible hosts.</summary>
 export function restoreBall(s,p){
  if(!p.inside||!canHost(s,s.ball)){delete s.ball;return}
- const {chef,decorator,elapsed}=s.ball
- s.ball={chef,decorator,elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0}
+ const {chef,decorator,elapsed,kind,met}=s.ball
+ const guests=Array.isArray(met)?[...new Set(met.filter(i=>Number.isInteger(i)&&guestNames[i]))]:[]
+ s.ball={chef,decorator,kind:kind||(s.pets.length>=12?'ball':'luncheon'),met:guests,elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0}
 }
 /// <summary>Pick two residents, preview the menu and colors and invite the twelve Bell Town households.</summary>
-export function invitations(s,{show,card,closeCard,go,begin}){
+export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
  const cooks=candidates(s,'chef'),designers=candidates(s,'decorator')
  const plan=canHost(s,s.lastBall)?{...s.lastBall}:{chef:cooks[0],decorator:designers[0]}
- const title='The castle ball'
+ plan.kind=kind
+ const title='The castle '+kind
  if(!canHost(s,plan)){
   const missing=Math.max(0,minimumGuests-s.pets.length)
   const note=missing?'Bring '+missing+' more '+(missing===1?'friend':'friends')+' home.':
@@ -79,10 +113,10 @@ export function invitations(s,{show,card,closeCard,go,begin}){
   const dish=contribution(cook.id),theme=contribution(decorator.id)
   const again=()=>pick('decorator')
   const meal=card(icon(foods[dish.food]),cook.name+'<small>'+dish.label+'</small>',()=>pick('chef'))
-  meal.recipe=dish.food
+  meal.recipe=dish.food;meal.say=cook.name
   const fabric=card('<i style="background:'+theme.dark+'"></i><i style="background:'+theme.light+'"></i>',decorator.name+'<small>'+theme.label+'</small>',again)
   fabric.friend=decorator
-  show('invitation',theme.label+' ball','Twelve invitations for Bell Town. Ready to open the doors?',[
+  show('invitation',theme.label+' '+kind,kind==='wedding'?'Mira and Theo are getting married! Invite their friends.':'Twelve invitations for Bell Town. Ready to open the doors?',[
    card('✉','Invite the town',()=>begin(plan),'main wide'),meal,fabric,closeCard(go)
   ],again,cook)
  }

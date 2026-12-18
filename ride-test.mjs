@@ -7,9 +7,11 @@ import {firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
-import {minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
+import {social} from './game/social.mjs'
+import {nameVoice} from './game/names.mjs'
+import {nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
-import {shop,bikeShop} from './game/town.mjs'
+import {shop,bikeShop,stops} from './game/town.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
@@ -311,20 +313,21 @@ test('adoption empties only the original site and preserves other regional encou
  assert.equal(occupiedSites(s).size,sites.length)
  const places=beds(s.pets)
  assert.equal(new Set(places.map(b=>b.x+' '+b.z)).size,sites.length)
- assert.ok(places.every(b=>Math.abs(b.x)>2&&Math.abs(b.x)<8&&Math.abs(b.z)<6))
+ assert.ok(places.every(b=>Math.abs(b.x)>2&&Math.abs(b.x)<8.4&&b.z>=-21&&b.z<6))
 })
 
-test('all eight station markers are reachable and only the central gate allows departure',()=>{
- assert.equal(rooms.length,8)
- for(const room of rooms){
-  const p={x:0,z:0,inside:true}
-  walkHall(p,room.x,room.z)
-  assert.equal(p.x,room.x);assert.equal(p.z,room.z)
- }
- const p={x:0,z:0,inside:true}
- walkHall(p,20,20)
+test('the hallway blocks shortcuts through walls and leads to the ballroom and entrance',()=>{
+ assert.equal(rooms.length,10)
+ const p={x:0,z:0}
+ walkHall(p,8,0)
+ assert.ok(p.x<=2.05)
+ walkHall(p,0,3);walkHall(p,7,0)
+ assert.ok(p.x>8)
+ walkHall(p,0,-7)
+ assert.ok(p.z>=0)
+ walkHall(p,0,12)
  assert.ok(p.z<7)
- walkHall(p,-p.x,2)
+ walkHall(p,0,3-p.z);walkHall(p,-p.x,0);walkHall(p,0,4.55)
  assert.ok(p.z>7.42)
  assert.ok(!inGate({x:3,z:192})&&inGate({x:0,z:192}))
 })
@@ -332,11 +335,13 @@ test('all eight station markers are reachable and only the central gate allows d
 test('the guided walk between every pair of counters stays clear of a full hall of pets',()=>{
  const residents=beds(sites)
  for(const from of rooms)for(const to of rooms){
-  let p=from
+  let p=from,walker={...from}
   for(const point of hallRoute(from,to)){
    const dx=point.x-p.x,dz=point.z-p.z,n=Math.ceil(Math.hypot(dx,dz)*12)
    for(let i=1;i<=n;i++){
     const x=p.x+dx*i/n,z=p.z+dz*i/n
+    walkHall(walker,dx/n,dz/n)
+    assert.ok(Math.hypot(x-walker.x,z-walker.z)<.001,from.id+' to '+to.id)
     for(const b of residents)if(Math.hypot(x-b.x,z-b.z)<.82)assert.fail(from.id+' to '+to.id+' clips bed '+b.i)
    }
    p=point
@@ -400,4 +405,83 @@ test('castle guidance waits for a real adoption and uses the next animal’s rec
  assert.ok(lesson('kitchen').title.endsWith(foods[next.food].split(' ').slice(1).join(' ')))
  assert.match(lesson('sewing').title,/Midnight/)
  assert.match(lesson('exit').detail,/Ride out/)
+})
+
+test('every shop and prince has a guided route from the castle and back',()=>{
+ for(const stop of Object.values(stops)){
+  assert.ok(route(home,stop).length,stop.name)
+  assert.ok(route(stop,home).length,stop.name)
+ }
+})
+
+test('luncheon, ball and wedding use their own thresholds and preserve a distinct guest count',()=>{
+ const s=fresh()
+ for(const [kind,count] of [['luncheon',6],['ball',12],['wedding',18]]){
+  const plan={kind,chef:0,decorator:1,met:[]}
+  s.pets=animals.slice(0,count-1)
+  assert.equal(canHost(s,plan),false)
+  s.pets.push(animals[count-1])
+  assert.equal(canHost(s,plan),true)
+  for(let i=0;i<11;i++){
+   const turn=i*.32
+   assert.equal(nearestGuest(guestPosition(i,turn),turn),i)
+   assert.equal(greet(plan,i),i===4)
+   assert.equal(greet(plan,i),false)
+   assert.equal(plan.met.length,i+1)
+  }
+  s.ball={...plan,dancing:true,met:[0,0,1,2,3,4,42]}
+  restoreBall(s,{inside:true})
+  assert.equal(s.ball.kind,kind)
+  assert.deepEqual(s.ball.met,[0,1,2,3,4])
+  assert.ok(!s.ball.dancing)
+ }
+ assert.equal(nearestGuest({x:0,z:6.5},0),-1)
+})
+
+test('prefer natural English female voices and tolerate missing synthesis',()=>{
+ const voices=[{name:'David',lang:'en-US',default:true},{name:'Zira',lang:'en-US'},{name:'Aria Natural',lang:'en-US'}]
+ assert.equal(nameVoice(voices),voices[2])
+ assert.equal(nameVoice(voices.slice(0,2)),voices[1])
+ assert.equal(nameVoice([]),undefined)
+})
+
+test('a pet can visit the spa or a prince without occupying a basket or losing its lesson',()=>{
+ const s=fresh()
+ s.pets=[{name:'Pip',id:0},{name:'Maple',id:0}]
+ s.carry=1;s.bag[0]=2
+ let choices=[]
+ const noop=()=>{}
+ const api={p:{},card:(pic,name,fn)=>({name,fn}),closeCard:fn=>({name:'Back',fn}),
+  show:(id,title,detail,list)=>{choices=list},go:noop,toast:noop,save:noop,sound:noop,nearby:noop,preview:noop,effect:noop}
+ const select=label=>{
+  const tile=choices.find(c=>c.name.startsWith(label))
+  assert.ok(tile,label)
+  tile.fn()
+ }
+ social(s,api).petMenu(1)
+ select('Share food');select('PB')
+ assert.equal(s.bag[0],1)
+ social(s,api).spa()
+ select('Drop off')
+ assert.equal(s.carry,undefined)
+ assert.deepEqual(beds(s.pets).map(b=>b.q.name),['Pip'])
+ assert.equal(s.pets[1].away,'spa')
+ social(s,api).spa();select('Pick up')
+ assert.equal(s.carry,1)
+ const visit=()=>social(s,api).court(stops.leo)
+ visit();select('Give flowers');select('Continue')
+ assert.equal(s.coins,5)
+ select('Give food');select('PB');select('Continue')
+ assert.equal(s.bag[0],0)
+ select('Gift Maple');select('Back')
+ assert.equal(s.carry,1)
+ select('Gift Maple');select('Give Maple');select('Continue')
+ assert.equal(s.hearts.leo,3)
+ assert.equal(s.pets[1].away,'leo')
+ assert.equal(s.guest,undefined)
+ assert.equal(s.pets.length,2)
+ select('Dance together');select('Done');select('Take Maple home')
+ assert.equal(s.pets[1].away,undefined)
+ assert.equal(s.carry,1)
+ assert.equal(make(s,'food',21),true)
 })

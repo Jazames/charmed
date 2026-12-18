@@ -59,13 +59,10 @@ export function frontage(g,x,z,color,market){
      }
     for(let k=0;k<10;k++){
      let px=x0-.69+.351*(k%5),pz=z+(4.81-.34*Math.floor(k/5))*s
-     if(market.icon==='🥖'){
-      part(g,k%2?'#d78237':'#efb251',px,1.058,pz,.136,.324,.119,'ball',.23)
-      for(let n=0;n<3;n++)part(g,cream,px,1.01+.1*n,pz+.118*s,.097,.017,.021,'ball',-.24)
-     }else if(market.icon==='🌷'){
-      part(g,leaf,px,1.04,pz,.073,.24,.055,'ball',.24)
-      part(g,k%2?'#fa5a89':'#f7bc33',px,1.293,pz,.157,.18,.15)
-      part(g,leaf,px+.079,1.13,pz,.136,.045,.055,'ball',.68)
+     if(market.name==='Spa'){
+      part(g,k%2?'#afeffd':'#fffafe',px,1.05+.1*Math.sin(k),pz,.18)
+     }else if(market.name==='Playground'){
+      part(g,k%2?'#ef575c':'#ffbc3a',px,1.05,pz,.19)
      }else{
       part(g,j>0?'#fdaf19':k%3?'#cb3344':'#a5ca32',px,.982,pz,.189)
       part(g,leaf,px+.046,1.16,pz,.095,.037,.049,'rock',.4)
