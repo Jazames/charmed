@@ -1,10 +1,12 @@
 import * as T from '../vendor/three.module.js'
 import {loft,cord,bead,fuse,weave,smooth,joint,tau,blend} from './surface.mjs'
 import {jacket,textile,midnight,gold,ivory,denim} from './textiles.mjs'
+import {bridalJewels,bridalVeil} from './bridal.mjs'
 import {swing} from './motion.mjs'
 
 // Flat pattern measurements: hem radius, drop from the belt, folds, optional second layer.
 const skirts={
+ bridal:[.758,1.123,14,'bridal'],
  0:[.41,.535,12],4:[.354,.437,18],5:[.663,1.089,10,'petals'],8:[.513,.355,19,'tulle'],
  9:[.362,.531,10],10:[.352,1.05,16],11:[.56,1.053,12,'bustle'],12:[.413,.832,14,'apron'],
  13:[.462,1.012,15,'petals'],14:[.306,.649,23],15:[.294,.636,10],16:[.528,.649,14],
@@ -27,6 +29,7 @@ function skirt(hips,palette){
   const a=tau*(i/sides-.5),x=Math.sin(a),z=Math.cos(a),t=1-j/rows
   if(outer){
    let fraction=1
+   if(overlay==='bridal')fraction=.354+.281*(1-z)+.037*Math.cos(8*a)
    if(overlay==='petals')fraction=.63+.116*Math.cos(6*a)
    if(overlay==='bustle')fraction=.25+.63*(1-z)*.5+.082*Math.cos(8*a)
    if(overlay==='tulle')fraction=.75+.05*Math.sin(8*a)
@@ -38,7 +41,7 @@ function skirt(hips,palette){
    const gap=.006+.032*length
    binding.push({index:start*(sides+1)+i,mix:row-start,dx:x*gap,dz:z*gap})
   }
-  const fold=Math.cos(a*folds+.33*t),flounce=[5,11,16,8].includes(f)
+  const fold=Math.cos(a*folds+.33*t),flounce=f==='bridal'||[5,11,16,8].includes(f)
   const flare=Math.pow(t,flounce?.6:.89)
   const extra=(.002+.022*t)*fold
   const w=Math.max(.166+(width-.166)*flare,.174+.077*Math.sin(Math.min(1,t*4.5)*1.57))+extra
@@ -79,6 +82,8 @@ function skirt(hips,palette){
      T.MathUtils.lerp(knee.z,ankle.z,T.MathUtils.clamp((height-knee.y)/Math.min(-.001,ankle.y-knee.y),0,1))
     depth=Math.max(depth,.174+1.31*(along<0?-reach:reach)+Math.abs(offset)*.65)
    }
+   // The wedding train fans out behind the dancer without moving the front toward her partner.
+   if(f==='bridal'&&along<0)depth+=.37*flow*along*along
    const z=depth*along
    position.setXYZ(i,x+(a-x)*sit,height+(b-height)*sit,z+(c-z)*sit)
   }
@@ -134,7 +139,7 @@ function swimsuit(hips,body,skin,{main,trim,metal}){
 /// <summary>Dress the player in separate fitted layers above and below the waist.</summary>
 export function outfit(hips,body,head,skin,palette){
  if(palette.style==='swim')return swimsuit(hips,body,skin,palette)
- const {style:f,main,trim,metal}=palette
+ const {style:f,main,trim,metal}=palette,bridal=f==='bridal'
  const short=[1,3,17,18,24].includes(f),wide=f===2||f===19,wrap=[25,26,27,29].includes(f)
  const waist=joint(hips),neck=joint(body),accessories=joint(head)
  loft(neck,skin,[[.537,.122,.083],[.615,.093,.079],[.683,.068,.063],[.795,.069,.067],[.834,.097,.083]])
@@ -179,12 +184,13 @@ export function outfit(hips,body,head,skin,palette){
    }
   }
  }
- if(skirts[f])loft(waist,midnight,[[-.088,.133,.078],[-.036,.193,.119],[.064,.183,.136],[.116,.161,.124]])
+ if(skirts[f])loft(waist,bridal?main:midnight,[[-.088,.133,.078],[-.036,.193,.119],[.064,.183,.136],[.116,.161,.124]])
  const sash=wrap||[10,21,24].includes(f)
  const belt=sash?trim:contrast
  loft(waist,belt,[[.103,.212,.174],[.126,.2,.161],[.19,.18,.15],[sash?.26:.205,.177,.146]])
  for(let [y,w,d] of [[.103,.214,.176],[sash?.245:.189,.182,.153]])loft(waist,metal,[[y,w,d],[y+.009,w,d]])
- brooch(waist,metal,main,0,.149,.169,.046)
+ if(bridal)bridalJewels(waist,neck,accessories,metal)
+ else brooch(waist,metal,main,0,.149,.169,.046)
  if([0,1,3,4,14,17,18,19].includes(f)){
   const chain=[[.033,.151,.157],[.093,.103,.163],[.158,.084,.132],[.209,.094,.058],[.183,.151,-.011]]
   cord(waist,metal,chain,.005)
@@ -218,6 +224,6 @@ export function outfit(hips,body,head,skin,palette){
   bead(waist,metal,0,.174,-.197,.044)
  }
  fuse(waist);fuse(neck);fuse(accessories)
- return {clearance:({5:.137,8:.201,11:.102,16:.069,24:.041,17:.035,0:.034,4:.024})[f]||0,
-  drape:skirts[f]?skirt(hips,palette):null,train:f===9?cape(body,palette):null}
+ return {clearance:({bridal:.144,5:.137,8:.201,11:.102,16:.069,24:.041,17:.035,0:.034,4:.024})[f]||0,
+  drape:skirts[f]?skirt(hips,palette):null,train:bridal?bridalVeil(hips,head,palette.tied):f===9?cape(body,palette):null}
 }

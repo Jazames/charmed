@@ -189,7 +189,7 @@ function atCounter(root,hero,info){
    hero.animate(t,{steps:0},0,0,0,1,null,{sleep:true})
   }else{
    hero.root.position.set(paired?-.87:0,0,info.id==='bedroom'?1.14:0)
-   hero.root.rotation.y=paired?.83:.14
+   hero.root.rotation.y=info.bridal&&paired?.51:paired?.83:.14
    hero.animate(t,{steps:0},dish?.95:.09,0)
   }
   if(animal){
@@ -242,7 +242,8 @@ export function moments(){
    root=group(world);locate(root,p,info)
    if(['fit','sew','closet','bikes'].includes(info.id))animate=tryOn(root,s,info)
    else{
-    const hero=createPlayer(root,info.id==='sleep'?{...s,style:2}:s,false)
+    const look=info.bridal?{...s,style:'bridal'}:info.id==='sleep'?{...s,style:2}:s
+    const hero=createPlayer(root,look,false)
     animate=info.person?conversation(root,hero,info):info.kind?play(root,hero,info):atCounter(root,hero,info)
    }
   }

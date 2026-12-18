@@ -1,9 +1,11 @@
+import {bridalSilk} from './bridal.mjs'
 import {colors} from '../clothing/catalog.mjs'
 import {print,tau} from './surface.mjs'
 
 export const midnight='#241d42',ivory='#fff4de',gold='#ffc657',denim='#294675'
 /// <summary>Choose contrasting piping for the selected dye, preserving every inventory ID.</summary>
 export function palette(s){
+ if(s.ball?.kind==='wedding'||s.style==='bridal')return {style:'bridal',tied:s.cut===0||s.cut===3,main:'#ffffff',trim:'#e9e3f5',metal:'#e5b659'}
  if(s.style==='swim')return {style:'swim',main:'#09798d',trim:'#a6f3de',metal:'#ffac76'}
  const style=s.style,main=colors[s.color],night=s.color===8
  const trim=night||[2,6,10,12,13,15,21,23,25,27,29].includes(style)?ivory:midnight
@@ -22,6 +24,7 @@ export function star(ctx,x,y,r,c){
 }
 /// <summary>Lay out a jacket, wrap, apron or fitted bodice in unrolled cylindrical coordinates.</summary>
 export function jacket({style:f,main,trim,metal}){
+ if(f==='bridal')return bridalSilk('bodice')
  return print(1024,512,ctx=>{
   const sport=[0,1,3,4,17,18,19].includes(f),suit=[6,15].includes(f)
   const wrap=[21,22,25,26,27,29].includes(f),bib=[7,12,23].includes(f)
@@ -107,6 +110,7 @@ export function jacket({style:f,main,trim,metal}){
 }
 /// <summary>Paint fabric in the flat, before pleating. Each design keeps a readable border at game scale.</summary>
 export function textile({style:f,main,trim,metal},layer=0){
+ if(f==='bridal')return bridalSilk(layer?'overskirt':'skirt')
  return print(1024,512,(ctx,w,h)=>{
   const trim2=layer?main:trim,cloth=layer?(f===12||f===13?ivory:trim):main
   ctx.fillStyle=cloth;ctx.fillRect(0,0,w,h)

@@ -92,6 +92,7 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
  const plan=canHost(s,s.lastBall)?{...s.lastBall}:{chef:cooks[0],decorator:designers[0]}
  plan.kind=kind
  const title='The castle '+kind
+ const bridal=kind==='wedding'
  if(!canHost(s,plan)){
   const missing=Math.max(0,minimumGuests-s.pets.length)
   const note=missing?'Bring '+missing+' more '+(missing===1?'friend':'friends')+' home.':
@@ -105,7 +106,7 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
    return {...card(person.icon,person.name+'<small>'+hearts+'</small>',()=>{plan.groom=key;pick('chef')}),say:person.name,suitor:person}
   })
   show('groom','Your wedding','Who would you like to marry?',list.concat(closeCard(go)),go,null,
-   Math.max(0,list.findIndex(item=>item.suitor===stops[plan.groom||s.spouse])))
+   Math.max(0,list.findIndex(item=>item.suitor===stops[plan.groom||s.spouse])),{bridal})
  }
  /// <summary>Browse only the animals who can do this job.</summary>
  function pick(role,page=0){
@@ -125,7 +126,7 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
   if(page)list.push(card('‹','Previous',()=>pick(role,page-1)))
   if(start+6<people.length)list.push(card('›','Next',()=>pick(role,page+1)))
   const back=cooking?(kind==='wedding'?proposal:go):()=>pick('chef')
-  show('hosts',cooking?'Choose the cook':'Choose the decorator',cooking?'Who will cook the feast?':'Whose colors will fill the hall?',list.concat(closeCard(back)),back,s.pets[people[start]],Math.max(0,people.slice(start,start+6).indexOf(plan[role])))
+  show('hosts',cooking?'Choose the cook':'Choose the decorator',cooking?'Who will cook the feast?':'Whose colors will fill the hall?',list.concat(closeCard(back)),back,s.pets[people[start]],Math.max(0,people.slice(start,start+6).indexOf(plan[role])),{bridal})
  }
  /// <summary>Confirm both hosts, with a route back to either appointment.</summary>
  function confirm(){
@@ -139,7 +140,7 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
   show('invitation',theme.label+' '+kind,kind==='wedding'?'You and '+stops[plan.groom].name+' are getting married!':'Twelve invitations for Bell Town. Ready to open the doors?',[
    card('✉','Invite the town',()=>begin(plan),'main wide'),meal,fabric,
    ...(kind==='wedding'?[{...card('💍',stops[plan.groom].name,proposal),say:stops[plan.groom].name}]:[]),closeCard(go)
-  ],again,cook)
+  ],again,cook,0,{bridal})
  }
  if(kind==='wedding')proposal()
  else pick('chef')

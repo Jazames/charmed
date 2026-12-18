@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Group} from './game/vendor/three.module.js'
+import {palette} from './game/player/textiles.mjs'
 import {reach,swing,walkCycle} from './game/player/motion.mjs'
 
 /// <summary>Allow only floating point rounding in bone lengths and reachable target positions.</summary>
@@ -73,4 +74,20 @@ test('turns cross the angle seam smoothly and cycling clears the walk immediatel
  const seated=walk(.09,1.2,false,-2,true)
  for(const value of Object.values(seated))assert.ok(value===0)
  assert.equal(walk(3,2,false,.5).swish,0)
+})
+
+test('the bridal gown is temporary and survives a wedding reload without changing the closet',()=>{
+ const save={style:1,color:8,cut:3,closet:[1,8]}
+ const original=structuredClone(save)
+ const outfit=palette(save)
+ for(const kind of ['ball','luncheon'])assert.deepEqual(palette({...save,ball:{kind}}),outfit)
+ save.ball={kind:'wedding'}
+ const bride=palette(save)
+ assert.equal(bride.main,'#ffffff')
+ assert.equal(bride.style,'bridal')
+ assert.deepEqual(bride,palette({...original,style:'bridal'}))
+ assert.deepEqual(bride,palette(JSON.parse(JSON.stringify(save))))
+ delete save.ball
+ assert.deepEqual(save,original)
+ assert.deepEqual(palette(save),outfit)
 })

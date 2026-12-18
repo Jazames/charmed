@@ -94,11 +94,13 @@ With the front basket fitted, the Kitchen offers **Pack for two** when you know 
 
 ## Ballroom celebrations
 
-Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and your wedding at eighteen. Choose Prince Leo, Amir or Kai before selecting the cook and decorator. The groom meets you under the wedding arch for the first dance. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
+Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and your wedding at eighteen. Choose Prince Leo, Amir or Kai before selecting the cook and decorator. The princess automatically wears her white satin gown, tiara and veil from the groom preview through the reception. Her usual outfit returns when she leaves. The groom meets you under the wedding arch for the first dance. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
 
 1. Pick a cook from the Garden or Pantry. The card shows their ingredient and the dish it will become.
 2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.
 3. Preview the plan and choose **Invite the town**. Select a host on the invitation to change your choice first.
+
+![The white wedding gown and veil while choosing a groom](docs/wedding-preview.jpg)
 
 A gold marker shows the nearest guest. Press **A** or **Space** to serve a plate at lunch or dance at the ball and wedding. Dance for one measure to count the partner, then move or press the button again to stop. Five different guests earn a permanent star for that celebration. Press **B** or **Escape** for music and exit options. The hosts supply the feast without using your bag, stock or coins.
 

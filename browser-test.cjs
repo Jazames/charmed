@@ -219,9 +219,14 @@ async function playerCheck(page){
   const {fresh,styles}=await import('./rules.mjs')
   const {Group,Vector3}=await import('./vendor/three.module.js')
   const parent=new Group(),v=new Vector3(),swings=[]
-  for(const [style,name] of styles.entries()){
+  const looks=[...styles,'Wedding gown']
+  for(const [style,name] of looks.entries()){
    const save={...fresh(),style,color:style%12,skin:style%4,cut:style%4,hair:style%5}
+   const bridal=style===styles.length
+   if(bridal)Object.assign(save,{style:1,cut:3,ball:{kind:'wedding'}})
    const actor=createPlayer(parent,save,true)
+   const veil=actor.root.getObjectByName('Bridal veil')
+   if(bridal!==!!veil||bridal&&!actor.root.getObjectByName('Overskirt'))throw Error(name+' has incorrect layers')
    const maps=new Set()
    actor.root.traverse(node=>{
     const map=node.material?.map
@@ -275,10 +280,10 @@ async function playerCheck(page){
    release(parent)
    if(maps.size||parent.children.length)throw Error(name+' was not released')
   }
-  if(swings.filter(Boolean).length!==23||swings[5]<2*swings[26])throw Error('Missing skirt or incorrect garment weight')
-  return styles.length
+  if(swings.filter(Boolean).length!==24||swings[5]<2*swings[26])throw Error('Missing skirt or incorrect garment weight')
+  return looks.length
  })
- assert.equal(count,30)
+ assert.equal(count,31)
 }
 /// <summary>Exercise both hosts' menus with enough friends to make a second page.</summary>
 async function ballCheck(page){
