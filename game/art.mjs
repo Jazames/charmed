@@ -265,16 +265,19 @@ function coiffure(head,hair,cut,c){
  batchParts(comb)
 }
 /// <summary>Soften the chin and paint blush into the cheeks instead of placing dots over the skin.</summary>
-function complexion(head,skin){
+function complexion(head,skin,prince){
  const face=new T.SphereGeometry(1,56,42),p=face.attributes.position,tones=[]
  const base=new T.Color(skin),rose=new T.Color('#f15369'),tone=new T.Color()
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
   const blush=Math.exp(-(((Math.abs(x)-.584)/.243)**2+((y+.308)/.151)**2))
-  tone.copy(base).lerp(rose,z>0?.38*blush:0)
+  tone.copy(base).lerp(rose,z>0?(prince?.09:.38)*blush:0)
   tones.push(tone.r,tone.g,tone.b)
   const jaw=Math.min(0,y)
-  p.setX(i,x*(1-.29*jaw*jaw))
+  // A flatter chin and a distinct angle below the ear on the princes.
+  const angle=prince?Math.max(0,-jaw-.49):0
+  p.setX(i,x*(prince?1+.12*Math.min(-jaw,.49)-.28*angle:1-.29*jaw*jaw))
+  if(prince)p.setY(i,y+.42*angle*angle)
   if(z>0){
    const bridge=.067*Math.exp(-((x/.091)**2+((y+.231)/.18)**2))
    const nose=.053*Math.exp(-((x/.106)**2+((y+.297)/.056)**2))
@@ -331,7 +334,7 @@ export function rider(parent,s,bike,townGuest=false){
  let head=group(body,0,.805,0);head.rotation.x=bike?-.26:0
  head.scale.set(.886,.918,.893)
  tube(body,skin,0,.54,0,.088,.124,.086)
- bodice(body,c,f,skin)
+ bodice(body,c,f,skin,s.prince)
  if(f===6)part(body,white,0,.38,.127,.078,.115,.021,'cone').rotation.x=Math.PI
  if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
  tube(body,gold,0,.005,0,.163,.025,.132)
@@ -347,19 +350,24 @@ export function rider(parent,s,bike,townGuest=false){
   for(const sign of [-1,1])box(g,'#3e6190',.099*sign,.911,-.102,.055,.048,.02).rotation.y=-sign*.34
  }
  const gather=dress?skirt(g,c,f,bike):null
- complexion(head,skin)
+ complexion(head,skin,s.prince)
  coiffure(head,hair,s.cut,c)
  for(let sign of [-1,1]){
   part(head,skin,.255*sign,-.045,0,.048,.062,.042)
-  part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
+  if(!s.prince)part(head,gold,.271*sign,-.126,.013,.024,.039,.022)
   const socket=group(head,.11*sign,-.018,.233);socket.rotation.y=.395*sign
+  if(s.prince)socket.scale.set(.94,.84,1)
   eyes.push(eyelid(socket,sign))
-  part(socket,hair,.005*sign,.081,-.009,.056,.008,.011,'ball',-sign*.135)
+  part(socket,hair,.005*sign,.081,-.009,.06,s.prince?.015:.008,.011,'ball',sign*(s.prince?.08:-.135))
   for(let k=0;k<3;k++){
    const x=.127+k*.022,y=-.09+(k%2)*.012,z=.255*Math.sqrt(1-(x/.27)**2-(y/.305)**2)
    part(head,new T.Color(skin).multiplyScalar(.58),sign*x,y,z,.004)
   }
-  let arm=group(body,sign*.196,.419,0);arms.push(arm)
+  let arm=group(body,sign*(s.prince?.247:.196),.419,0);arms.push(arm)
+  if(s.prince){
+   part(arm,c,0,.013,0,.098,.069,.099)
+   tube(arm,gold,0,.055,0,.092,.014,.088)
+  }
   const hand=[sign*.126,-.443,.105]
   armMesh(arm,c,f,sign)
   part(arm,white,...hand,.048,.056,.042)

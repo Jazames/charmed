@@ -129,7 +129,7 @@ export function createSpa(){
  /// <summary>Seat only the guests selected at the spa counter.</summary>
  function begin(s,q,petOnly){
   leave()
-  const hero=petOnly?null:createPlayer(guests,s,false)
+  const hero=petOnly?null:createPlayer(guests,{...s,style:'swim'},false)
   const friend=q?pet(guests,animals[q.id],q.rare):null
   const offset=hero&&friend?1.07:0
   if(friend)friend.scale.setScalar(Math.min(.69,1.26/friend.userData.height))

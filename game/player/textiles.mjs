@@ -4,6 +4,7 @@ import {print,tau} from './surface.mjs'
 export const midnight='#241d42',ivory='#fff4de',gold='#ffc657',denim='#294675'
 /// <summary>Choose contrasting piping for the selected dye, preserving every inventory ID.</summary>
 export function palette(s){
+ if(s.style==='swim')return {style:'swim',main:'#09798d',trim:'#a6f3de',metal:'#ffac76'}
  const style=s.style,main=colors[s.color],night=s.color===8
  const trim=night||[2,6,10,12,13,15,21,23,25,27,29].includes(style)?ivory:midnight
  const metal=[1,4,6,14,18,19].includes(style)?'#d0ecff':gold

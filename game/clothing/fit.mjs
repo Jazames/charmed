@@ -32,14 +32,14 @@ function loft(parent,rows,shade){
  return {mesh,ring,finish}
 }
 /// <summary>Shape the shoulder line and waist in one piece, tucking the fabric into the belt.</summary>
-export function bodice(body,c,f,skin){
+export function bodice(body,c,f,skin,prince=false){
  const profile=[
   [.522,.075,.072],[.493,.137,.104],[.463,.197,.121],[.405,.219,.127],
   [.324,.208,.14],[.27,.201,.143],[.171,.17,.12],[.105,.155,.115],
   [.087,.154,.114],[.08,.152,.113],[.015,.15,.114],[-.025,.167,.126],[-.051,.165,.119]
  ]
  const top=loft(body,profile.length,i=>f===1&&i>=9?skin:c)
- profile.forEach(([y,w,d],i)=>top.ring(i,0,y,0,w,d))
+ profile.forEach(([y,w,d],i)=>top.ring(i,0,y,0,prince?w*(1+.22*Math.min(1,Math.max(0,(y-.06)/.32))):w,d))
  top.finish()
 }
 /// <summary>Shape sleeves and forearms along the shoulder, elbow, wrist and glove line.</summary>

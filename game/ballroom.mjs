@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js'
 import {part,group,tube,rod,box,rider,pet,release,batchParts} from './art.mjs'
 import {animals,word,goods} from './rules.mjs'
 import {contribution,guestNames,guestPosition,nearestGuest} from './ball.mjs'
+import {princes} from './town.mjs'
 import {beatLength} from './waltz.mjs'
 import {serve} from './snacks.mjs'
 import {banquet} from './festoons.mjs'
@@ -42,7 +43,8 @@ export function ballroom(scene,s){
  const lunch=ball.kind==='luncheon'
  const plates=lunch?guestNames.map(()=>serve(root,dish.food).plate):[]
  const cast=attire.map((style,i)=>{
-  const model=rider(root,{style,color:[8,4,0,9,6,2,1,10,11,5,8,8][i],skin:[2,0,3,1,0,2,1,3,2,1,0,2][i],
+  const prince=princes.some(person=>person.name==='Prince '+guestNames[i])
+  const model=rider(root,{style,prince,color:[8,4,0,9,6,2,1,10,11,5,8,8][i],skin:[2,0,3,1,0,2,1,3,2,1,0,2][i],
    hair:[1,2,0,1,3,1,0,1,3,2,0,1][i],cut:[4,2,1,4,4,3,2,4,1,0,4,4][i]},false,true)
   model.root.scale.setScalar(i===11?1.1:.94+i%4*.048)
   return model

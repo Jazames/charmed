@@ -112,8 +112,28 @@ function brooch(parent,metal,dye,x,y,z,r){
  for(let i=0;i<4;i++)bead(parent,metal,x,y,z,r*.195,i%2?r*.72:r,r*.14,i*Math.PI/4)
  bead(parent,dye,x,y,z+r*.17,r*.325,r*.421,r*.22)
 }
+/// <summary>Fit a short-sleeved swimming romper with mint piping, a wave stripe and a coral hibiscus.</summary>
+function swimsuit(hips,body,skin,{main,trim,metal}){
+ const top=joint(body),bottom=joint(hips)
+ loft(top,skin,[[.586,.101,.081],[.696,.07,.064],[.799,.071,.067],[.834,.095,.084]])
+ loft(top,main,[[.047,.182,.143],[.202,.161,.128],[.374,.174,.14],[.486,.208,.157,.01],
+  [.562,.224,.127],[.604,.22,.108],[.642,.139,.087],[.652,.089,.078]])
+ loft(top,trim,[[.628,.174,.099],[.648,.139,.09],[.66,.089,.081]])
+ loft(bottom,main,[[-.107,.108,.084],[-.053,.207,.13],[.039,.217,.155],[.101,.193,.148],[.178,.169,.134]])
+ for(const [y,color] of [[.235,trim],[.291,ivory]]){
+  loft(top,color,[[y,.174,.14],[y+.027,.174,.14]],{shape(p,a){p.y+=.025*Math.sin(3*a)}})
+ }
+ for(let j=0;j<5;j++){
+  const a=j*tau/5
+  bead(top,'#ff695c',-.079+.037*Math.sin(a),.507+.037*Math.cos(a),.156,.022,.036,.009,-a)
+ }
+ bead(top,metal,-.079,.507,.166,.021,.021,.012)
+ fuse(top);fuse(bottom)
+ return {clearance:0}
+}
 /// <summary>Dress the player in separate fitted layers above and below the waist.</summary>
 export function outfit(hips,body,head,skin,palette){
+ if(palette.style==='swim')return swimsuit(hips,body,skin,palette)
  const {style:f,main,trim,metal}=palette
  const short=[1,3,17,18,24].includes(f),wide=f===2||f===19,wrap=[25,26,27,29].includes(f)
  const waist=joint(hips),neck=joint(body),accessories=joint(head)

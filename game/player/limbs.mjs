@@ -14,8 +14,8 @@ function cutRows(arm,skin,{style:f,main,trim,metal}){
  const long=[0,1,2,6,9,11,12,13,15,17,18,19,23,25,26,29].includes(f)
  const wide=[2,17,19,25,26,29].includes(f),puff=[0,5,8,10,11,13,16].includes(f)
  const bare=[4,8,14,20,21,22,24,27].includes(f)
- const pants=[1,2,3,6,7,18,19].includes(f)
- const cuff=arm?(bare?-.19:long?1.789:puff?.418:.659):pants?(f===3?.438:f===18?1.972:1.913):.266
+ const pants=[1,2,3,6,7,18,19,'swim'].includes(f)
+ const cuff=f==='swim'?(arm?.29:.6):arm?(bare?-.19:long?1.789:puff?.418:.659):pants?(f===3?.438:f===18?1.972:1.913):.266
  const fabric=arm?(f===12||f===23?trim:main):[1,7,18].includes(f)?denim:f===3||!pants?midnight:main
  const profile=arm?armShape:legShape,sections=[]
  const boot=[0,3,4,9,17,20,23].includes(f)
