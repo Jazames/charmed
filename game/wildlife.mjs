@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js'
+import {safari} from './safari.mjs'
 import {sculpt} from './sculpt.mjs'
 import {animate,behavior} from './behavior.mjs'
 import {creature,enamel,irisSurface} from './creatures.mjs'
@@ -95,6 +96,7 @@ function skeleton(parent){
 }
 /// <summary>Build each species in a neutral stance with separate joints for expressive movement.</summary>
 export function pet(parent,a,rare=false){
+ if(a.id>=40)return safari(parent,a,rare,skeleton,joint,tip,gloss)
  if([8,14,17,23,26,28,29].includes(a.id))return creature(parent,a,rare,skeleton,joint)
  const {root,rig,shape,finish}=skeleton(parent)
  const id=a.id,c=rare?'#f5a4c4':a.tint,is=(...list)=>list.includes(id)

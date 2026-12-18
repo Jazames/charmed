@@ -972,21 +972,21 @@ $('importer').onchange=async e=>{
   let d=JSON.parse(await f.text()),i=[0,1,2].find(i=>!localStorage.getItem(key(i)))
   if(i==null)return toast('🌷 All flowers are in use.')
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
-  let petOk=q=>valid(q.id,40)&&petNames.includes(q.name)
+  let petOk=q=>valid(q.id,animals.length)&&petNames.includes(q.name)
   const riding=R.passengers(d)
   if(d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
    d.spouse!=null&&!princes.includes(stops[d.spouse])||!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
    d.frontGuest&&(!d.garage?.basket||!d.guest?.name)||
    riding.some(q=>!valid(q.id,animals.length)||q.name&&!petOk(q)||q.site!=null&&(!valid(q.site,sites.length)||sites[q.site].id!==q.id))||
-   new Set(riding.map(q=>q.site??q.id)).size!==riding.length)throw Error()
+   new Set(riding.map(q=>q.site??R.homeSite(q.id))).size!==riding.length)throw Error()
   if(!valid(d.color,12)||!valid(d.style,styles.length)||!valid(d.start,12)||!valid(d.skin,4)||!valid(d.cut,4)||!valid(d.hair,5)||
    !d.pets.every(q=>petOk(q)&&(q.away==null||['spa','leo','amir','kai'].includes(q.away)))||
    d.carry!=null&&!valid(d.carry,d.pets.length)||
    d.hearts!=null&&(typeof d.hearts!=='object'||Array.isArray(d.hearts)||Object.values(d.hearts).some(n=>!valid(n,4)))||
    d.successes!=null&&(!Array.isArray(d.successes)||d.successes.some(k=>!celebrations.some(c=>c.kind===k)))||
-   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||d.stock.length!==40||![21,foods.length].includes(d.bag.length)||
+   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,goods.length].includes(d.stock.length)||![21,30,foods.length].includes(d.bag.length)||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
-   ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,42)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
+   ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,animals.length+2)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
   R.upgrade(d);delete d.ball;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
  }catch{toast('⚠️ Invalid backup')}
 }

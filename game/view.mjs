@@ -456,7 +456,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
   let m=e.toy,called=e===target
-  let scale=[5,7,16,20,21,30,32,36,39].includes(a.id)?1.09:.79
+  let scale=[5,7,16,20,21,30,32,36,39,40,41,42,43,44].includes(a.id)?1.09:.79
   let idleAngle=e.i===0?.7:Math.sin(e.i*23)*2.4
   let angle=idleAngle+.18*Math.sin(t*.56+e.i)
   let stride=0

@@ -1,5 +1,5 @@
 // Frequencies are in hertz. Every call uses the same positional envelope as the animal's footsteps.
-/// <summary>Layer pitched calls with small bursts of air, teeth or feathers for all forty species.</summary>
+/// <summary>Layer pitched calls with small bursts of air, teeth or feathers for every species.</summary>
 export function reply(id,fx){
  /// <summary>Combine a fundamental, a quieter overtone and breath.</summary>
  function call(a,b,length,delay=0,level=.056,grain=.17){
@@ -79,6 +79,11 @@ export function reply(id,fx){
    for(let j=0;j<5;j++)call(703-j*64,531-j*47,.196,.151+j*.086,.045,.93)
    if(id===39)for(const [i,f] of [988,1318,1568].entries())fx(f,f,.024,.59,.22+i*.1,'sine')
    break
+  case 40:call(346,686,.25,0,.061,1.22);call(682,409,.61,.182,.08,1.34);break
+  case 41:trill([[385,661],[560,343],[425,783],[604,337]],.185,.156,1.08);break
+  case 42:huff(95,.44);huff(134,.22,.41);break
+  case 43:call(79,183,.31,0,.069,2);call(168,77,.73,.22,.081,2.15);huff(98,.31,.89);break
+  case 44:huff(173,.25);trill([[151,96],[123,81],[113,75]],.233,.18,1.84);break
   case 37:trill([[412,647],[531,299]],.235,.184,1.73);break
  }
 }

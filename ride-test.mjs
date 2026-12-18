@@ -1,10 +1,11 @@
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {pet} from './game/wildlife.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
 import {animalTrip,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
-import {firstHerb,sandstones} from './game/habitats.mjs'
+import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
@@ -20,7 +21,7 @@ import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage}
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
-import {fresh,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
+import {fresh,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
 const scene=new Scene()
 valley(scene)
@@ -247,15 +248,15 @@ test('only food producers cook and only cloth or dye producers decorate, includi
  assert.ok(!canHost(s,{chef:1,decorator:0}))
  s.pets=animals.map(a=>({id:a.id}))
  const cooks=candidates(s,'chef'),designers=candidates(s,'decorator')
- assert.equal(cooks.length,20)
- assert.equal(designers.length,20)
+ assert.equal(cooks.length,Math.ceil(animals.length/2))
+ assert.equal(designers.length,Math.floor(animals.length/2))
  assert.ok(cooks.every(i=>i%2===0&&foods[contribution(i).food]))
- assert.equal(new Set(designers.map(i=>contribution(i).label)).size,20)
+ assert.equal(new Set(designers.map(i=>contribution(i).label)).size,designers.length)
  for(const chef of cooks)for(const decorator of designers)assert.ok(canHost(s,{chef,decorator}))
  s.pets.push({id:0})
- s.ball={chef:40,decorator:3,elapsed:19}
+ s.ball={chef:animals.length,decorator:3,elapsed:19}
  restoreBall(s,{inside:true})
- assert.equal(s.ball.chef,40)
+ assert.equal(s.ball.chef,animals.length)
  s.ball.decorator=404
  restoreBall(s,{inside:true})
  assert.equal(s.ball,undefined)
@@ -276,7 +277,7 @@ test('only flowers swept by a moving tire bend, including across a patch boundar
  assert.deepEqual([...plants.bend.array.slice(3)],[0,0,0])
 })
 
-test('15 forest sites, two town birds, and all 40 lessons remain reachable from every starting shade',()=>{
+test('15 forest sites, two town birds, and all 45 lessons remain reachable from every starting shade',()=>{
  assert.equal(sites.filter(a=>a.x< -110&&a.z< -55&&a.z> -250).length,15)
  assert.deepEqual(sites.filter(a=>Math.abs(a.x)<57&&Math.abs(a.z-52)<42).map(a=>a.id),[1,2])
  for(let start=0;start<12;start++){
@@ -583,7 +584,7 @@ test('pets choose legal moves, except a pigeon after five player moves in chess'
 
 test('every name card has a separate recorded pronunciation',()=>{
  const clips=JSON.parse(readFileSync(new URL('./game/names.json',import.meta.url)))
- for(const name of [...petNames,stops.leo.name,stops.amir.name,stops.kai.name]){
+ for(const name of [...petNames,...animals.map(a=>word(a.label)),stops.leo.name,stops.amir.name,stops.kai.name]){
   assert.ok(clips[name]?.[1]>.2,name)
  }
  assert.equal(new Set(Object.values(clips).map(([start])=>start)).size,Object.keys(clips).length)
@@ -617,4 +618,46 @@ test('royal outings use free sites and return gifts are awarded once per heart p
  social(s,api).court(stops.kai)
  select('Give flowers')
  assert.equal(s.bag[2],1)
+})
+
+test('the expanded world preserves old saves and appends five new sites after the old regional encounters',()=>{
+ const s={...fresh(),goal:-1,stock:Array(40).fill(4),bag:Array(30).fill(2)}
+ s.pets=animals.slice(0,40).map(a=>({id:a.id,name:petNames[a.id],site:a.id}))
+ s.pets.push({id:0,name:'Pip',site:40},{id:32,name:'Bean',site:53})
+ upgrade(s)
+ assert.equal(s.goal,40)
+ assert.deepEqual(s.stock,[...Array(40).fill(4),0,0,0,0,0])
+ assert.deepEqual(s.bag,[...Array(30).fill(2),0,0,0,0,0])
+ assert.equal(goods.length,animals.length)
+ assert.equal(occupiedSites(s).size,42)
+ assert.equal(sites.length,59)
+ for(const a of animals.slice(40)){
+  assert.equal(destination(s),a)
+  assert.equal(southernHabitat(a.x,a.z),a.id===44?'jungle':'savanna')
+  s.color=favorite(s,a)
+  assert.ok(make(s,'food',a.food))
+  assert.ok(offer(s,a))
+  assert.equal(s.guest.site,homeSite(a.id))
+  s.guest.name=petNames[a.id]
+  assert.deepEqual(deliver(s),[foods[a.lesson]])
+  assert.equal(s.stock[a.id],1)
+  assert.equal(destination(s,homeSite(a.id))===a,false)
+ }
+ assert.equal(s.goal,-1)
+ assert.ok(occupiedSites(s).has(40)&&occupiedSites(s).has(53))
+})
+
+test('the five southern mammals animate in the wild, while carried and during feeding',()=>{
+ for(const a of animals.slice(40)){
+  const model=pet(new Scene(),a)
+  const {pose,height,mouth}=model.userData
+  assert.ok(height>1&&height<3)
+  const start=mouth.clone()
+  pose(.42,.3,1)
+  assert.ok(mouth.distanceTo(start)>.01)
+  assert.equal(pose(4,0,0,true),'')
+  pose(5,1,0,false,1)
+  assert.ok(mouth.toArray().every(Number.isFinite))
+  for(const batch of model.children)assert.ok(batch.instanceMatrix.array.every(Number.isFinite))
+ }
 })

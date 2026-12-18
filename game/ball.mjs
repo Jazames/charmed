@@ -45,7 +45,7 @@ export function greet(ball,i){
 }
 // The Garden and Pantry grow food. Spinners and the Dye Garden supply cloth and ornaments.
 // The permanent lesson a resident taught on arrival may be unrelated to its daily harvest.
-const courses=[21,2,4,3,6,5,7,8,14,9,25,11,13,26,16,15,17,28,19,20]
+const courses=[21,2,4,3,6,5,7,8,14,9,25,11,13,26,16,15,17,28,19,20,30,32,34]
 const themes=[
  ['Ribbon reels','#5e49a4','#d1a3ff','bow'],['Blossom shower','#af3761','#ffd1d6','petal'],
  ['Golden stitches','#135163','#f8c966','spool'],['Sunflower meadow','#86411f','#ffcf41','sun'],
@@ -56,7 +56,8 @@ const themes=[
  ['Pearl shells','#9d4666','#ffcfac','shell'],['Sapphire night','#16285e','#428ef1','gem'],
  ['Silk fans','#85203a','#ff9f90','fan'],['Leaf canopy','#135343','#9fdf68','leaf'],
  ['Velvet bows','#641d52','#c963a0','bow'],['Rose garden','#8a1937','#ff90a2','rose'],
- ['Starlight','#302559','#ffe18f','star'],['Rainbow ribbons','#6d3da0','#ffb537','rainbow']
+ ['Starlight','#302559','#ffe18f','star'],['Rainbow ribbons','#6d3da0','#ffb537','rainbow'],
+ ['Zebra ribbons','#292840','#fff5df','braid'],['Amber sunset','#a84026','#ffbf48','sun']
 ]
 /// <summary>Read the role and its specific contribution from the material this resident produces.</summary>
 export function contribution(id){

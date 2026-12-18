@@ -104,9 +104,20 @@ const desert=[[scrub,scrub,agave,straw],[straw,straw,agave,poppy,scrub]]
 const coast=[[hibiscus,agave,rush,rush],[rush,rush,lily,straw,poppy]]
 const marsh=[[hydrangea,fern,rush],[lily,rush,fern,fireweed]]
 const meadow=[[hydrangea,berry,bluebell],[bluebell,fireweed,bluebell,daisy]]
+const savanna=[[straw,straw,scrub,agave],[straw,straw,poppy,scrub]]
+const jungle=[[fern,fern,hibiscus,hydrangea],[fern,lily,fern,hibiscus]]
+/// <summary>Share the southern tree and ground-cover boundaries with the terrain shader.</summary>
+export function southernHabitat(x,z){
+ if(z<197)return
+ if(((x+80)/98)**2+((z-300)/85)**2<1)return 'savanna'
+ if(((x-80)/45)**2+((z-295)/91)**2<1)return 'jungle'
+}
 const garden=[[rose,berry,hydrangea],[daisy,bluebell,fireweed]]
 /// <summary>Blend neighboring habitats along winding edges while following the terrain's snow and sand.</summary>
 function habitat(x,z){
+ const south=southernHabitat(x,z)
+ if(south==='savanna')return savanna
+ if(south==='jungle')return jungle
  const edge=7*sin(x*.07)+4*cos(z*.12)
  if(z< -220+edge&&abs(x)<132+edge)return alpine
  if(x>190+edge)return z< -133+edge?marsh:z>143+edge?coast:desert

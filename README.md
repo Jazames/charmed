@@ -49,7 +49,7 @@ In the castle, look at the top of the screen for the next friend's face, favorit
 
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
-The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Meeting the same species elsewhere still teaches the same lesson.
+The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Ride south past the castle to Sunrise Savanna on the west side of the road. Look for the tiger among the palms in Jade Jungle to the east, before the river. Meeting the same species elsewhere still teaches the same lesson.
 
 Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain clicks more often as you speed up. Release the pedals for a lighter freewheel tick.
 
@@ -118,7 +118,7 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 ## Progression
 
-The intended pace is 40 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
+The intended pace is 45 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
 The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
 
@@ -168,6 +168,11 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Star Meadow | Puppy | Cherry | Cookie | Cherry pop | Starlight |
 | Star Meadow | Moon bunny | Lilac | Cherry pop | Lemonade | Lemon |
 | Star Meadow | Unicorn | Cherry | Lemonade | Rainbow sandwich | Rainbow |
+| Sunrise Savanna | Elephant | Sky blue | Berry pancakes | Date and honey sandwich | Dates |
+| Sunrise Savanna | Zebra | Mint | Date and honey sandwich | Zebra swirl sandwich | Striped yarn |
+| Sunrise Savanna | Rhino | Midnight | Zebra swirl sandwich | Mint cucumber sandwich | Mint |
+| Sunrise Savanna | Lion | Orange | Mint cucumber sandwich | Golden mango sandwich | Amber |
+| Jade Jungle | Tiger | Lilac | Golden mango sandwich | Melon cream sandwich | Melon |
 
 Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The hall and the Friends menu show the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 

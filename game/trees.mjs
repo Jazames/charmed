@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js'
 
+export const acacia=2
 const {sin,cos,PI,pow}=Math,tau=2*PI
 /// <summary>Give every tree a stable shape independent of draw order or the chosen detail level.</summary>
 function randomStream(seed){
@@ -155,7 +156,24 @@ function tree(type,detailed){
   }
   if(detailed)for(let j=0;j<5;j++)tuft(.15+.044*sin(j*1.26),.739,.038*cos(j*1.26),.028,.038,.028,new T.Color('#ae7735'),j,true)
  }
- if(type===5)palm()
+ /// <summary>Fork a slim trunk into wide, nearly level crowns on the open savanna.</summary>
+ function umbrella(){
+  const bark=detailed?10:6
+  bough([[0,-.07,0,.072],[-.028,.18,.01,.042],[.026,.39,0,.03],[.054,.54,0,.022]],bark)
+  const leaves=['#648438','#849736','#91a747','#b1b545'].map(v=>new T.Color(v))
+  for(let j=0;j<9;j++){
+   const a=tau*j/9,r=.36+rnd()*.145,x=r*sin(a),z=r*cos(a),y=.73+rnd()*.12
+   bough([[.02,.39,0,.027],[x*.51,.53,z*.58,.02],[x*.86,y-.16,z*.85,.013],[x,y,z,.006]],bark)
+   tuft(x,y,z,.312,.093,.284,leaves[j%3],a)
+   if(detailed)for(let i=0;i<4;i++){
+    tuft(x+.19*sin(i*1.57),y+.044,z+.18*cos(i*1.57),.144,.059,.165,leaves[1+(i+j)%3],a,true)
+   }
+  }
+  bough([[.04,.46,0,.024],[0,.86,0,.007]],bark)
+  tuft(0,.861,0,.389,.113,.381,leaves[2],.31)
+ }
+ if(type===acacia)umbrella()
+ else if(type===5)palm()
  else if(type===4)fir()
  else orchard()
  const geo=new T.BufferGeometry()
@@ -230,7 +248,7 @@ export function forest(scene,places,breeze){
   `)
  }
  const sets=[],tiles=new Map(),temp=new T.Object3D()
- for(const type of [0,1,4,5]){
+ for(const type of [0,1,acacia,4,5]){
   const count=places.filter(p=>p.type===type).length
   for(const near of [false,true]){
    const mesh=new T.InstancedMesh(tree(type,near),material,count)

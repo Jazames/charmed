@@ -1,10 +1,10 @@
 import * as T from './vendor/three.module.js'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
-import {forest} from './trees.mjs'
+import {acacia,forest} from './trees.mjs'
 import {streetShader,buildings,parkTrees,park,rides} from './town.mjs'
 import {sites,clear,indexScenery} from './world.mjs'
-import {sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
+import {southernHabitat,sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
 import {lane,road,height,clamp} from './paths.mjs'
 const {abs}=Math
 // Low swells bend finer cross-ripples. Suppress distant highlights before they alias.
@@ -53,6 +53,7 @@ export function plantValley(scene,shade){
  let seed=3456
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const clusters=new Map(),trees=[]
+ const sinSeed=(x,z)=>Math.abs(Math.sin(x*17+z*3.47))
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
   if(type<2&&Math.hypot(x-park.x,z-park.z)<11&&z>park.z)return
@@ -62,6 +63,14 @@ export function plantValley(scene,shade){
    if(type<2&&z<-217&&abs(x)<139)type=4
   }
   if(type<firstHerb&&type%4<2){
+   const south=southernHabitat(x,z)
+   if(south==='savanna'){
+    if(sinSeed(x,z)<.67)return
+    type=acacia;h*=.84
+   }else if(south==='jungle'){
+    type=sinSeed(x,z)<.62?5:0
+    h*=1.23
+   }
    trees.push({x,z,h,type,y:height(x,z)-.025})
    shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
    return
@@ -101,6 +110,11 @@ export function plantValley(scene,shade){
  for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
  shade(park.x,park.z,4.5,4,.68)
  const ripple=wetlands(scene,sites,plant,rnd)
+ // Sample extra palms after the original valley pass so existing paths do not shift.
+ for(let i=0;i<152;i++){
+  const x=36+rnd()*88,z=206+rnd()*178
+  if(southernHabitat(x,z)==='jungle'&&road(x,z)>4&&clear(x,z)&&sites.every(a=>Math.hypot(x-a.x,z-a.z)>5))plant(x,z,6+rnd()*5,5)
+ }
  const rocks=sandstones()
  indexScenery(trees,rocks)
  buildSandstones(scene,rocks,shade)
@@ -159,6 +173,10 @@ export function landscape(scene){
    float woods=smoothstep(82.,145.,-x)*smoothstep(0.,60.,-z);
    grass*=mix(vec3(1.),vec3(.61,.88,1.42),woods);
    grass=mix(grass,vec3(.86,.91,1.)*(.8+.3*green.g),f.y);
+   float savanna=1.-smoothstep(.79,1.14,length((pos.xz-vec2(-80.,300.))/vec2(98.,85.)));
+   float jungle=1.-smoothstep(.76,1.14,length((pos.xz-vec2(80.,295.))/vec2(45.,91.)));
+   grass=mix(grass,vec3(.84,.53,.145)*(.46+green.g)*(.89+.13*sin(x*.22+z*.081)),savanna);
+   grass*=mix(vec3(1.),vec3(.48,.81,1.34),jungle);
    float dunes=smoothstep(174.,226.,x)*(1.-smoothstep(112.,163.,z));
    grass=mix(grass,sand*mix(vec3(1.2,1.4,1.26),vec3(1.42,1.19,.93),dunes),f.z*.89);
    float ruts=1.-.14*exp(-pow(abs(d-.97)*3.,2.));

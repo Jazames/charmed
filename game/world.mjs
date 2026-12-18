@@ -2,23 +2,24 @@ import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
-import {animals,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
+import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
 import {park,houses,shops,rides} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
 export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
 // Squirrels beyond the starting village share local tastes, while the book leads to the starter.
-export const sites=[...animals,...[[-49,3,1,1],[-32,-23,2,23],[48,69,6,12],[67,-72,7,13],[-72,73,9,27]].map(([x,z,shade,food])=>({...animals[0],shade,food,x:x*4,z:z*4}))]
+export const sites=[...animals.slice(0,40),...[[-49,3,1,1],[-32,-23,2,23],[48,69,6,12],[67,-72,7,13],[-72,73,9,27]].map(([x,z,shade,food])=>({...animals[0],shade,food,x:x*4,z:z*4}))]
 // Append forest encounters so saved regional site numbers still point to the same animal.
 for(const [id,x,z] of [
  [12,-188,-98],[13,-210,-136],[14,-178,-166],[15,-142,-112],
  [12,-254,-121],[13,-164,-200],[14,-223,-94],[15,-275,-140],[32,-229,-174]
 ])sites.push({...animals[id],x,z})
+sites.push(...animals.slice(40))
 /// <summary>Old saves without a site came from the original species location. Separate siblings keep their own sites.</summary>
 export function occupiedSites(s){
  const taken=new Set()
  for(const pet of [...s.pets,...passengers(s)]){
-  const index=Number.isInteger(pet.site)&&sites[pet.site]?.id===pet.id?pet.site:pet.id
+  const index=Number.isInteger(pet.site)&&sites[pet.site]?.id===pet.id?pet.site:homeSite(pet.id)
   taken.add(index)
  }
  return taken
