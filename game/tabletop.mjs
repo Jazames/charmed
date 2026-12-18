@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {group,box,tube,part,pet,batchParts,release} from './art.mjs'
 import {animals} from './rules.mjs'
-import {newBoard,advanceBoard,legalMoves,squareName,inCheck,positionKey,boardResult,petTurn} from './board.mjs'
+import {newBoard,advanceBoard,endJumps,legalMoves,squareName,inCheck,positionKey,boardResult,petTurn} from './board.mjs'
 
 const ink='#2c2145',wine='#882554',gold='#ffbe43',ivory='#fff3ce',teal='#156f74'
 const names={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king',m:'checker'}
@@ -74,14 +74,16 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  const friend=pet(root,animals[q.id],q.rare)
  friend.scale.setScalar(Math.min(1.25,2.29/friend.userData.height))
  const menu=document.getElementById('menu')
- menu.innerHTML='<section class="tableInfo"><h2>'+(chess?'Chess':'Checkers')+'</h2><strong></strong><p role="status"></p><small></small></section><div class="squares"></div><div class="tableButtons"><button id="rematch">Play again</button><button id="leaveTable">B · Leave</button></div>'
+ menu.innerHTML='<section class="tableInfo"><h2>'+(chess?'Chess':'Checkers')+'</h2><strong></strong><p role="status"></p><small></small></section><div class="squares"></div><div class="tableButtons"><button id="endJumps">B · End turn</button><button id="rematch">Play again</button><button id="leaveTable">B · Leave</button></div>'
  menu.querySelector('strong').textContent='You vs. '+q.name
  const grid=menu.querySelector('.squares'),status=menu.querySelector('p'),tip=menu.querySelector('small')
  const rematch=menu.querySelector('#rematch')
+ const finish=menu.querySelector('#endJumps')
+ finish.onclick=()=>input('b')
  rematch.onclick=restart
  menu.querySelector('#leaveTable').onclick=exit
  let state=newBoard(kind),moves=legalMoves(state),selected=-1,cursor=chess?52:42,last=null
- let due=0,result=null,chaos=0,placed=[],size=''
+ let motion=null,due=0,result=null,chaos=0,placed=[],size=''
  const history=new Map([[positionKey(state),1]])
  const cells=state.board.map((_,i)=>{
   const cell=document.createElement('button')
@@ -93,7 +95,7 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  })
  /// <summary>Keep the keyboard cursor, selected piece and destination dots distinct.</summary>
  function highlight(){
-  const turn=!result&&state.side===1
+  const turn=!motion&&!result&&state.side===1
   for(const [i,cell] of cells.entries()){
    cell.classList.toggle('cursor',turn&&cursor===i)
    cell.classList.toggle('selected',turn&&selected===i)
@@ -102,14 +104,15 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
    cell.classList.toggle('playable',turn&&selected<0&&moves.some(m=>m.from===i))
   }
  }
- /// <summary>Explain whose turn it is and announce mandatory jumps or check.</summary>
+ /// <summary>Explain whose turn it is and announce optional jumps or check.</summary>
  function describe(){
   const outcome={draw:'A draw!',player:'You win!',pet:q.name+' wins!',pigeon:q.name+' knocked over the pieces!'}
-  status.textContent=result?outcome[result]:state.side===-1?q.name+' is thinking…':state.chain>=0?'Jump again!':
-   inCheck(state)?'Check! Protect your king.':selected>=0?'Pick a gold dot.':!chess&&moves[0]?.capture!=null?'You must jump!':'Your turn'
+  status.textContent=result?outcome[result]:state.side===-1?q.name+' is thinking…':state.chain>=0?'Jump again or end your turn.':
+   inCheck(state)?'Check! Protect your king.':selected>=0?'Pick a gold dot.':!chess&&moves.some(m=>m.capture!=null)?'Move or jump.':'Your turn'
   tip.textContent=result?'A to play again · B to leave':state.side===-1?'':state.chain>=0?'Pick a gold dot.':selected>=0?'B to cancel':'Choose a cream piece.'
+  finish.hidden=!!result||state.side!==1||state.chain<0
   rematch.hidden=!result
-  grid.style.pointerEvents=result?'none':'auto'
+  grid.style.pointerEvents=result||state.side!==1||motion?'none':'auto'
   highlight()
  }
  /// <summary>Replace captured figures and promoted pieces, and give each tile an accessible label.</summary>
@@ -124,9 +127,37 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
    placed.push({figure,i})
   }
  }
- /// <summary>Run each jump in a chain separately so a child can see the reply.</summary>
+ /// <summary>Start a move without replacing any figures until the landing.</summary>
  function move(action){
-  last=action;state=advanceBoard(state,action)
+  const {from,to}=action
+  const span=Math.hypot(file(to)-file(from),rank(to)-rank(from))
+  motion={action,start:stamp(),duration:.32+.064*span}
+  finish.hidden=true
+  status.textContent=state.side===1?'Your move':q.name+' moves'
+  tip.textContent=''
+  grid.style.pointerEvents='none'
+  highlight()
+ }
+ /// <summary>Glide along the board, lifting knights and jumping checkers over other pieces.</summary>
+ function travel(t,reduced){
+  const {action,start,duration}=motion,{from,to,rook,capture}=action
+  const u=T.MathUtils.smoothstep(t-start,0,reduced?.16:duration)
+  const hop=!chess&&capture!=null||state.board[from].toLowerCase()==='n'
+  for(const {figure,i} of placed){
+   if(i===from||i===rook){
+    const dest=i===from?to:(from+to)/2
+    const height=reduced?0:i===rook?1.2:hop?.96:.12
+    figure.position.set(T.MathUtils.lerp(file(i),file(dest),u),.014+4*u*(1-u)*height,T.MathUtils.lerp(rank(i),rank(dest),u))
+   }else if(i===(capture??to))figure.scale.setScalar(1-T.MathUtils.smoothstep(u,.42,.94))
+  }
+  if(u===1){
+   motion=null;last=action
+   settle(advanceBoard(state,action))
+  }
+ }
+ /// <summary>Resolve results and enable the next input only when the move is complete.</summary>
+ function settle(next){
+  state=next
   moves=legalMoves(state)
   const key=positionKey(state),count=(history.get(key)||0)+1
   history.set(key,count)
@@ -139,6 +170,7 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  }
  /// <summary>Offer only moves legal for the selected player piece.</summary>
  function choose(){
+  if(motion)return
   if(result){if(result!=='pigeon'||stamp()-chaos>1.9)restart();return}
   if(state.side!==1)return
   const action=moves.find(m=>m.from===selected&&m.to===cursor)
@@ -149,7 +181,9 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  }
  /// <summary>Move one square per controller press and cancel a pending selection before leaving.</summary>
  function input(code){
+  if(motion)return
   if(code==='b'||code==='start'){
+   if(code==='b'&&state.side===1&&state.chain>=0)return settle(endJumps(state))
    if(code==='b'&&selected>=0&&state.chain<0){selected=-1;describe();return}
    return exit()
   }
@@ -195,7 +229,8 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  /// <summary>Advance just one pet reply per frame, with no timers surviving a closed match.</summary>
  function draw(renderer,t,reduced){
   layout()
-  if(!result&&state.side===-1&&t>=due){
+  if(motion)travel(t,reduced)
+  else if(!result&&state.side===-1&&t>=due){
    const reply=petTurn(state,q.id,moves)
    if(reply==='pigeon'){
     result='pigeon';chaos=t;nearby('hello',q.id,0,0,0);effect('bump');describe()

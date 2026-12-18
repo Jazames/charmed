@@ -14,7 +14,7 @@ import {offRoad,bridges,inWater,road} from './game/paths.mjs'
 import {shop,bikeShop,stops,rides,nearbyRide} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
-import {newBoard,legalMoves,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
+import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
@@ -540,12 +540,24 @@ test('chess allows standard openings, castling and en passant and recognizes mat
  assert.equal(boardResult(mate,legalMoves(mate)),'pet')
 })
 
-test('checkers requires multiple jumps, crowns a king and permits backward moves',()=>{
+test('chess allows quiet moves when a pawn can capture',()=>{
+ const position=playMoves(newBoard('chess'),'e2e4 d7d5')
+ assert.equal(playMoves(position,'e4d5').board[27],'P')
+ assert.equal(playMoves(position,'g1f3').board[27],'p')
+})
+
+test('checkers allows optional jumps, crowns a king and permits backward moves',()=>{
  const start=newBoard('checkers')
  start.board.fill('')
  start.board[42]=start.board[44]='M'
  start.board[35]=start.board[21]='m'
+ assert.equal(playMoves(start,'c3b4').side,-1)
+ assert.equal(playMoves(start,'e3f4').side,-1)
  const jump=playMoves(start,'c3e5')
+ const stopped=endJumps(jump)
+ assert.equal(stopped.side,-1)
+ assert.equal(stopped.chain,-1)
+ assert.equal(stopped.board[21],'m')
  assert.equal(jump.chain,28)
  assert.deepEqual(legalMoves(jump),[{from:28,to:14,capture:21}])
  const won=playMoves(jump,'e5g7')

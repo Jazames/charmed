@@ -63,7 +63,7 @@ The central hallway leads past the Kitchen and Sewing room, Friends and Closet, 
 
 Bring a pet or choose one at the table. In chess and checkers you play cream and go first. Select a piece, then a highlighted destination. Use the mouse, touch, arrow keys or controller. A or Space selects a square. B or Escape cancels a selection or leaves the board. Matches end when you leave.
 
-Pets pick random legal moves. Checkers requires jumps and keeps you on the same piece for multiple jumps. Chess includes castling and en passant. Pawns automatically become queens. A pigeon makes it through four replies before knocking over the chess pieces. It plays checkers politely.
+Pets pick random legal moves. In checkers, choose a step or a jump. After jumping you can keep jumping with that piece or press B to end your turn. Chess includes castling and en passant. Pawns automatically become queens. A pigeon makes it through four replies before knocking over the chess pieces. It plays checkers politely.
 
 ## Pets and town outings
 

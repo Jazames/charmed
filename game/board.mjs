@@ -14,7 +14,7 @@ export function newBoard(kind){
   Array.from({length:64},(_,i)=>(i+(i>>3))%2?(i<24?'m':i>=40?'M':''):'')
  return {kind,board,side:1,rights:[0,7,56,63],pass:-1,chain:-1,ply:0,quiet:0}
 }
-/// <summary>Generate forward moves, mandatory jumps and king moves under American checkers rules.</summary>
+/// <summary>Offer ordinary moves alongside jumps. Only the same checker may continue a jump.</summary>
 function checkers(state){
  const {board,side,chain}=state,steps=[],jumps=[]
  for(let from=0;from<64;from++){
@@ -26,7 +26,7 @@ function checkers(state){
    if(to>=0&&!board[to]&&color(board[mid])===-side)jumps.push({from,to,capture:mid})
   }
  }
- return jumps.length?jumps:steps
+ return steps.concat(jumps)
 }
 /// <summary>Check rays from a square, including pawn attacks on empty castling squares.</summary>
 function attacked(board,square,by){
@@ -102,7 +102,11 @@ export function legalMoves(state){
   return !attacked(next,next.indexOf(paint('k',side)),-side)
  })
 }
-/// <summary>Apply a legal move and retain the turn for a forced series of jumps.</summary>
+/// <summary>Let either player stop after any jump without counting a second move.</summary>
+export function endJumps(state){
+ return state.chain<0?state:{...state,side:-state.side,chain:-1}
+}
+/// <summary>Apply a legal move and offer a continuation after a jump.</summary>
 export function advanceBoard(state,move){
  const {board,side,rights}=state,{from,to,capture}=move
  const code=board[from].toLowerCase()
