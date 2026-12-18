@@ -3,7 +3,7 @@ import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
 import {animals,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
-import {park,houses,shops} from './town.mjs'
+import {park,houses,shops,rides} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
 export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
@@ -313,6 +313,10 @@ export function batch(scene,source){
 function promenade(scene,g){
  const {x,z}=park,ivory='#fbebcd',brass='#efbb52',blue='#62cee1',ink='#29385a'
  blocks.push([x,z,3.4])
+ for(const ride of rides){
+  blocks.push([ride.x,ride.z,ride.r])
+  if(ride.kind==='slide')for(const offset of [-2.1,2.2])blocks.push([ride.x,ride.z+offset,2.07])
+ }
  for(const [y,r,h,c] of [[.12,3.27,.12,ivory],[.34,3.03,.12,'#bc997c'],[.53,3.11,.093,ivory],[.633,2.92,.036,blue],[1.19,.49,.52,ivory],[1.22,.54,.079,brass],[1.83,1.32,.148,ivory],[2.014,1.29,.049,blue],[2.42,.18,.38,brass]]){
   tube(g,c,x,y,z,r,h,r)
  }
@@ -362,6 +366,7 @@ function promenade(scene,g){
  for(let i=0;i<8;i++){
   let a=i*Math.PI/4+.24,u=Math.sin(a),v=Math.cos(a)
   let bx=x+u*10.33,bz=z+v*10.33
+  if(i<=2||i>=6)continue
   if(i%2===0){
    blocks.push([bx,bz,1.39])
    for(let j=-1;j<=1;j++)box(g,'#ac633c',bx+u*j*.25,.537,bz+v*j*.25,1.37,.062,.108).rotation.y=a
@@ -376,12 +381,14 @@ function promenade(scene,g){
    part(g,'#ffecaf',bx,3.5,bz,.299,.414,.299)
    part(g,ink,bx,3.988,bz,.399,.203,.399,'cone')
   }
+  if(i<3||i>4)continue
   for(let j=0;j<10;j++){
    let b=a+j*.054,r=6.6+.48*Math.sin(j*2.6),px=x+r*Math.sin(b),pz=z+r*Math.cos(b)
    part(g,'#387344',px,.27,pz,.469,.399,.478)
    rose(i,j,px,pz)
   }
  }
+ blooms.count=count
  return (t,camera)=>{
   const near=!camera||Math.hypot(camera.position.x-x,camera.position.z-z)<52
   blooms.visible=near;drops.visible=near;rings.visible=near

@@ -16,14 +16,16 @@ export const rooms=[
  {id:'sell',name:'Sell',icon:'🪙',x:-8,z:-18,face:-Math.PI/2},
  {id:'decor',name:'Decorate',icon:'🌷',x:8,z:-18,face:Math.PI/2},
  {id:'bedroom',name:'Bedroom',icon:'🌙',x:8,z:-11,face:Math.PI/2},
- {id:'ballroom',name:'Ballroom',icon:'🎻',x:0,z:-23,face:Math.PI},
+ {id:'games',name:'Game room',icon:'♟',x:-8,z:-25,face:-Math.PI/2},
+ {id:'catch',name:'Play catch',icon:'🎾',x:8,z:-25,face:Math.PI/2},
+ {id:'ballroom',name:'Ballroom',icon:'🎻',x:0,z:-30,face:Math.PI},
  {id:'exit',name:'Ride out',icon:'🚲',x:0,z:7.58,face:0}
 ]
-const rows=[3,-4,-11,-18]
+const rows=[3,-4,-11,-18,-25]
 const rowAt=z=>rows.reduce((best,v)=>Math.abs(z-v)<Math.abs(z-best)?v:best)
 /// <summary>Keep the central runner, doorways and room interiors connected without walking through walls.</summary>
 function onFloor(x,z){
- if(Math.abs(x)<=2.05)return z>=-23.45&&z<=7.6
+ if(Math.abs(x)<=2.05)return z>=-30.45&&z<=7.6
  const gap=Math.abs(z-rowAt(z))
  return Math.abs(x)<=8.64&&gap<=(Math.abs(x)<3.04?1.12:2.98)
 }
@@ -56,9 +58,9 @@ export function hallRoute(p,room){
 }
 /// <summary>Paint inlaid marble, a runner and a compass rose on one floor plane.</summary>
 function floor(scene,long=false){
- const canvas=document.createElement('canvas');canvas.width=2200;canvas.height=long?3400:1800
+ const canvas=document.createElement('canvas');canvas.width=2200;canvas.height=long?3280:1800
  const pen=canvas.getContext('2d')
- pen.translate(1100,long?2500:900);pen.scale(100,100)
+ pen.translate(1100,long?2560:900);pen.scale(100,long?80:100)
  /// <summary>Fill a panel with its center on the requested floor point.</summary>
  function rect(x,z,w,h,col){pen.fillStyle=col;pen.fillRect(x-w/2,z-h/2,w,h)}
  /// <summary>Draw one gilded compass medallion.</summary>
@@ -74,15 +76,15 @@ function floor(scene,long=false){
   }
   pen.beginPath();pen.arc(0,0,.195,0,tau);pen.fillStyle='#ed9164';pen.fill();pen.restore()
  }
- rect(0,-8,22,34,'#8d625e')
+ rect(0,-11.5,22,41,'#8d625e')
  pen.save();pen.rotate(Math.PI/4)
- for(let j=-28;j<=15;j++)for(let i=-28;i<=15;i++){
+ for(let j=-32;j<=15;j++)for(let i=-32;i<=15;i++){
   rect(i,j,.991,.991,(i+j)%2?'#ebcba1':'#fff0ce')
   rect(i+.5,j+.5,.146,.146,'#b17c63')
  }
  pen.restore()
  for(const [w,c] of [[3.65,walnut],[3.53,'#e7b05e'],[3.42,'#8d234d'],[3.08,'#ffc681'],[3.015,'#b53055']]){
-  rect(0,-8,w,34,c)
+  rect(0,-11.5,w,41,c)
   for(const z of long?rows:[-.85])rect(0,z,22,w,c)
  }
  for(const side of sides)for(let i=-18;i<=18;i++){
@@ -99,8 +101,8 @@ function floor(scene,long=false){
  vignette.addColorStop(0,'#47163900');vignette.addColorStop(1,'#47163988')
  if(!long)rect(0,0,22,18,vignette)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
- const mesh=new T.Mesh(new T.PlaneGeometry(22,long?34:18),new T.MeshStandardMaterial({map,roughness:.72}))
- mesh.rotation.x=-Math.PI/2;mesh.position.z=long?-8:0;scene.add(mesh)
+ const mesh=new T.Mesh(new T.PlaneGeometry(22,long?41:18),new T.MeshStandardMaterial({map,roughness:.72}))
+ mesh.rotation.x=-Math.PI/2;mesh.position.z=long?-11.5:0;scene.add(mesh)
 }
 /// <summary>Raise an arch from individual tapered-looking blocks and inset a warm leaded window.</summary>
 function arch(g,x,y,z,r,window){
@@ -150,6 +152,34 @@ function workshop(parent,r){
  const g=group(parent,r.x+Math.sin(r.face)*1.82,0,r.z+Math.cos(r.face)*1.82)
  g.rotation.y=r.face-Math.PI
  const id=r.id
+ if(id==='games'||id==='catch'){
+  if(id==='games'){
+   for(const side of sides)for(const z of [-.63,.63])tube(g,walnut,side*.86,.49,z,.093,.49,.093)
+   box(g,oak,0,1,0,1.18,.104,1.015)
+   box(g,brass,0,1.11,0,.96,.032,.96)
+   for(let i=0;i<64;i++){
+    const row=i>>3,col=i%8,x=(col-3.5)*.226,z=(row-3.5)*.226
+    box(g,(col+row)%2?jade:ivory,x,1.15,z,.113,.017,.113)
+    if(row===0||row===7){
+     const paint=row?ivory:plum
+     tube(g,paint,x,1.27,z,.048,.103,.048)
+     part(g,paint,x,1.394,z,.081)
+    }
+   }
+   for(const x of [-1.7,1.7]){
+    box(g,rose,x,.57,0,.4,.07,.4)
+    tube(g,brass,x,.25,0,.11,.25,.11)
+   }
+  }else{
+   for(let i=-1;i<=1;i++){
+    tube(g,oak,i*1.31,.44,0,.616,.44,.616)
+    for(const y of [.12,.77])tube(g,brass,i*1.31,y,0,.624,.044,.624)
+    for(let j=0;j<5;j++)part(g,colors[3*i+j+3],i*1.31+.32*Math.cos(j*1.7),.93+j*.084,.32*Math.sin(j*1.7),.223)
+   }
+  }
+  batchParts(g)
+  return g
+ }
  if(id==='bedroom'){
   for(const side of sides)for(const end of sides){
    tube(g,brass,side*1.55,1.54,end*.76,.062,1.54,.062)
@@ -258,8 +288,8 @@ export function createHall(){
  const back=gallery(suite,0,-8.9,0,22,[-6.7,0,6.7])
  const left=gallery(suite,-10.94,0,Math.PI/2,18,[-5,-.85,4.55])
  const right=gallery(suite,10.94,0,-Math.PI/2,18,[-4.55,.85,5])
- const north=gallery(wings,0,-24.86,0,22,[-6.7,6.7])
- const gate=group(wings,0,0,-24.4)
+ const north=gallery(wings,0,-31.86,0,22,[-6.7,6.7])
+ const gate=group(wings,0,0,-31.4)
  arch(gate,0,3.6,0,1.96,false)
  for(const s of sides){
   box(gate,walnut,s*.94,1.82,0,.92,1.82,.09)
@@ -270,10 +300,10 @@ export function createHall(){
  batchParts(gate)
  const partitions=[]
  for(const s of sides){
-  const outside=gallery(wings,s*10.94,-8,-s*Math.PI/2,34,rows.map(z=>s*(z+8)))
+  const outside=gallery(wings,s*10.94,-11.5,-s*Math.PI/2,41,rows.map(z=>s*(z+11.5)))
   partitions.push({wall:outside,x:s*10.94})
   for(const [i,z] of rows.entries()){
-   const paint=[jade,rose,'#704884',blue][i]
+   const paint=[jade,rose,'#704884',blue,jade][i]
    const wall=group(wings,s*2.57,0,z)
    wall.rotation.y=-s*Math.PI/2
    for(const j of sides){
@@ -284,7 +314,7 @@ export function createHall(){
    batchParts(wall)
    partitions.push({wall,x:wall.position.x})
   }
-  for(const z of [6.5,-.5,-7.5,-14.5,-21.5]){
+  for(const z of [6.5,-.5,-7.5,-14.5,-21.5,-28.5]){
    const wall=group(wings,s*6.72,0,z)
    box(wall,blue,0,1.93,0,4.2,1.93,.12)
    for(const y of [.2,.61,3.78])box(wall,brass,0,y,0,4.23,.05,.17)
@@ -341,7 +371,7 @@ export function createHall(){
   camera.position.set(x+Math.sin(yaw)*d,(party?6.71:9.6)+p.pitch,z+Math.cos(yaw)*d)
   camera.lookAt(x,1.16,z);camera.updateMatrixWorld()
   back.visible=camera.position.z> -8.7;left.visible=camera.position.x> -10.8;right.visible=camera.position.x<10.8
-  north.visible=gate.visible=camera.position.z> -24.3
+  north.visible=gate.visible=camera.position.z> -31.3
   for(const {wall,x,z} of partitions){
    wall.visible=x!=null?(p.x-x)*(camera.position.x-x)>0:(p.z-z)*(camera.position.z-z)>0
   }

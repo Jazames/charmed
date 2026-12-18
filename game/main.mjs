@@ -1,3 +1,4 @@
+import {tabletop} from './tabletop.mjs'
 import {beatLength} from './waltz.mjs'
 import {sayName} from './names.mjs'
 import {social} from './social.mjs'
@@ -12,15 +13,16 @@ import {controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,draw,preview,pathDots,spin,brush} from './view.mjs'
+import {entries,rebuild,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,escapeRun,treeImpact,destination,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute} from './hall.mjs'
-import {shops,shop,bikeShop,streetMap,princes,stops} from './town.mjs'
+import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
+let table=null
 let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[]
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
@@ -110,7 +112,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0){
   b.onpointerenter=()=>{if(i===focus)readChoice(list[i])}
   b.onpointermove=()=>{if(i!==focus)select(i,false)}
  })
- if(list[idx].recipe==null&&!list[idx].friend&&!list[idx].outfit&&!list[idx].bike)preview(s,q,id==='arrival')
+ if(!['park','parkRide','spaDay'].includes(id)&&list[idx].recipe==null&&!list[idx].friend&&!list[idx].outfit&&!list[idx].bike)preview(s,q,id==='arrival')
  select(idx,false)
 }
 /// <summary>Activate one menu card.</summary>
@@ -315,6 +317,8 @@ function context(){
   return [icon(foods[target.a.food])+' Offer',feed,'offer']
  }
  if(!R.hasSeat(s))return ['🏰 Home',ride,'home']
+ const rideHere=nearbyRide(p)
+ if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play)]
  const person=princes.find(v=>distance(p,v)<4.4)
  if(person)return [person.icon+' '+person.name,()=>market(person)]
  const friend=nearest()
@@ -576,7 +580,7 @@ function ballMenu(){
   card('♪','Back to the '+kind,go,'main'),
   card(s.music?'♫ ✓':'♫','Music',()=>{s.music=!s.music;save();ballMenu()}),
   card('☾','End the '+kind,()=>{
-   delete s.ball;p={...initial(),inside:true,bike:false,z:-21.75}
+   delete s.ball;p={...initial(),inside:true,bike:false,z:-28.75}
    go();sound(880,740,587)
   })
  ],go,cook)
@@ -614,6 +618,8 @@ function useRoom(id){
  const next=chosenFriend()
  switch(id){
   case 'ballroom':return planBall()
+  case 'games':return gameRoom()
+  case 'catch':return visits().castleCatch()
   case 'bedroom':return visits().bedroom()
   case 'exit':return beginGate(true)
   case 'kitchen':return kitchen(next?.food??0)
@@ -712,7 +718,7 @@ function stroll(dt){
    p.z=Math.max(-4.02,Math.min(6.51,p.z))
   }else walkHall(p,dx/len*d,dz/len*d)
   measureStep(oldX,oldZ)
-  if(!s.ball&&p.z<=-22.85){p.z=-22.5;return planBall()}
+  if(!s.ball&&p.z<=-29.85){p.z=-29.5;return planBall()}
   if(!s.ball&&p.z>=7.42&&Math.abs(p.x)<2.16)beginGate(true)
  }
 }
@@ -730,12 +736,34 @@ function castle(){
   card('👗','Closet',()=>approachRoom('closet'))
  ]
  list.push(card('🎻','Ballroom',()=>approachRoom('ballroom')),card('🌙','Bedroom',()=>approachRoom('bedroom')),
-  card('🏘️','Town & princes',()=>visits().town()))
+  card('🏘️','Town & princes',()=>visits().town()),card('♟','Game room',()=>approachRoom('games')),
+  card('🎾','Play catch',()=>approachRoom('catch')))
  if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>approachRoom('decor')))
  if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>approachRoom('friends')))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',()=>approachRoom('sell')))
  const complete=new Set(s.pets.map(q=>q.id)).size===animals.length
  show('castle',complete?'👑 Friendship champion!':'🏰 Home sweet home',tip,list,go,null,needSnack?1:needColor?2:0)
+}
+/// <summary>Bring a carried pet to the game table or call a free resident over from the castle.</summary>
+function gameRoom(){
+ const q=s.pets[s.carry]
+ if(!q){
+  const list=s.pets.flatMap((pet,i)=>pet.away?[]:[{...card(icon(animals[pet.id].label),petLabel(pet.name),()=>{
+   s.carry=i;save();gameRoom()
+  }),friend:pet}])
+  return show('opponents','Game room',list.length?'Choose a pet to play with.':'Bring a pet home first.',[...list,closeCard(go)],go)
+ }
+ show('games','Game room','Play against '+q.name+'. You move first.',[
+  card('●','Checkers',()=>startTable('checkers',q)),card('♛','Chess',()=>startTable('chess',q)),
+  card('🐾','Change pet',()=>{delete s.carry;save();gameRoom()}),closeCard(go)
+ ],go,q)
+}
+/// <summary>Keep the match out of saves and release the previous board on a rematch.</summary>
+function startTable(kind,q){
+ table?.dispose()
+ menu='board';$('menu').dataset.screen=menu;keys={};pad.releaseMotion()
+ const exit=()=>{table.dispose();table=null;gameRoom()}
+ table=tabletop(kind,q,{exit,restart:()=>startTable(kind,q),effect,nearby})
 }
 /// <summary>Browse castle residents and replay their arrival.</summary>
 function friends(n=0){
@@ -846,14 +874,15 @@ function bikes(selected=0,message=''){
 }
 /// <summary>Use the current flower and player position when opening a social menu.</summary>
 function visits(){
- return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby})
+ return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby,playInPark,spaDay})
 }
 /// <summary>Open the correct counter or conversation on arrival.</summary>
 function market(vendor=shop){
  if(s.shopTrip){delete s.shopTrip;save()}
  if(vendor===bikeShop)return bikes()
  if(vendor===shops[1])return visits().spa()
- if(vendor===shops[2])return visits().playground()
+ if(vendor===shops[2])return visitStore('play')
+ if(vendor===stops.play)return visits().playground(nearbyRide(p))
  if(princes.includes(vendor))return visits().court(vendor)
  trade(true,0,vendor)
 }
@@ -936,6 +965,7 @@ function input(code){
   if(code==='y'||code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
  }
+ if(table)return table.input(code)
  if(menu){
   if(code==='a')choose(focus)
   else if(code==='b')back?.()
@@ -1091,7 +1121,7 @@ function move(dt){
  if(x||z||axis[4]||axis[5]){auto=false;target=null;progress=0}
  if(auto){
   const end=goal(),remaining=distance(p,end)
-  const arrival=end===home?.29:4.1
+  const arrival=end===home?.29:end===stops.play?1.15:4.1
   if(!path.length&&remaining>=arrival){
    auto=false;stop(p);toast('Walk a few steps and try the guide again.')
    return
@@ -1227,7 +1257,7 @@ function advanceTo(t,background){
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
- if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing)
+ if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table)
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){

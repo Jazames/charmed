@@ -1,3 +1,5 @@
+import {buildPlayground} from './playground.mjs'
+import {createSpa} from './spa.mjs'
 import {turnTo} from './cycle.mjs'
 import {surface} from './paths.mjs'
 import {landscape} from './landscape.mjs'
@@ -9,7 +11,7 @@ import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites} from './world.mjs'
 import {createHall,rooms} from './hall.mjs'
 import {companion,prince,outing} from './outings.mjs'
-import {shops,princes} from './town.mjs'
+import {shops,princes,park} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve,displayDish} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
@@ -33,6 +35,14 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
 scene.add(sun.target)
 const mills=valley(scene),environment=landscape(scene)
+const playArea=buildPlayground(scene)
+export const playInPark=playArea.begin
+let spa
+/// <summary>Prepare the spa only on the first check-in.</summary>
+export function spaDay(s,q,petOnly){
+ spa??=createSpa()
+ spa.begin(s,q,petOnly)
+}
 export const brush=environment.brush
 // The world pauses in menus. Keep a soft still of it on the GPU and draw the
 // animated model at a higher resolution without redrawing the whole valley.
@@ -66,8 +76,11 @@ const roomSigns=rooms.map(room=>{
 /// <summary>Anchor each clickable sign to the floor in front of its workshop.</summary>
 function labelRooms(camera,p){
  for(const {room,button} of roomSigns){
-  v.set(room.x,room.id==='exit'?.8:1.87,room.z).project(camera)
-  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>10
+  const doorway=room.x!==0&&Math.abs(p.x)<4.05
+  const x=doorway?Math.sign(room.x)*2.75:room.x
+  v.set(x,room.id==='exit'?.8:doorway?2.57:1.87,room.z).project(camera)
+  button.classList.toggle('doorway',doorway)
+  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>(doorway?8.75:10)
   if(button.hidden)continue
   const border=button.offsetWidth/2+7
   button.style.left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))+'px'
@@ -298,23 +311,50 @@ function escort(p,c,t,{passenger,seat,z,side,angle}){
  passenger.userData.pose(t,.35,trail>0?1:0,hop<.4)
 }
 /// <summary>Animate nearby friends, pedaling, sky and menu dioramas.</summary>
-export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing){
+export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,table){
  let t=performance.now()/1000
  if(!!s.lightMode===renderer.shadowMap.enabled){
   renderer.shadowMap.enabled=!s.lightMode
   quality=s.lightMode?.64:.92;resize()
   scene.traverse(m=>{if(m.receiveShadow)m.material.needsUpdate=true})
  }
- if(inStudio!==!!menu){
-  inStudio=!!menu;resize();frames=elapsed=0
+ const atPark=menu==='park'||menu==='parkRide'
+ if(!atPark)playArea.leave()
+ if(menu!=='spaDay')spa?.leave()
+ const previewing=!!menu&&!atPark
+ if(inStudio!==previewing){
+  inStudio=previewing;resize();frames=elapsed=0
  }
- if(!menu){elapsed+=dt;frames++}
+ if(!previewing){elapsed+=dt;frames++}
  if(elapsed>1.6){
   if(frames/elapsed<26&&quality>.71){quality-=.12;resize()}
   elapsed=frames=0
  }
  signs.hidden=!!menu||!p.inside||!!s.ball
  if(menu||!s.ball)document.getElementById('chatter').hidden=true
+ if(table){
+  bubbleRoot.hidden=true
+  table.draw(renderer,t,reducedMotion.matches)
+  return
+ }
+ if(menu==='spaDay'){
+  bubbleRoot.hidden=true
+  spa.draw(renderer,camera.aspect,t,reducedMotion.matches)
+  return
+ }
+ if(atPark){
+  bubbleRoot.hidden=true;framing=false
+  playArea.equipment.visible=true
+  playArea.frame(camera,t,reducedMotion.matches)
+  environment.update(camera,t,0,s.lightMode);mills(t,camera)
+  sun.position.set(park.x-11,18,park.z+8);sun.target.position.set(park.x,0,park.z)
+  const hide=[actors,trail,...courtiers.map(c=>c.m.root),...entries.map(e=>e.toy)].filter(g=>g?.visible)
+  for(const item of hide)item.visible=false
+  renderer.clear();renderer.render(scene,camera)
+  for(const item of hide)item.visible=true
+  return
+ }
+ playArea.equipment.visible=Math.hypot(p.x-park.x,p.z-park.z)<80
  const key=(p.inside?'hall':menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
  if(!menu||backgroundKey!==key){
   if(menu){

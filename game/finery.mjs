@@ -61,7 +61,7 @@ export function frontage(g,x,z,color,market){
      let px=x0-.69+.351*(k%5),pz=z+(4.81-.34*Math.floor(k/5))*s
      if(market.name==='Spa'){
       part(g,k%2?'#afeffd':'#fffafe',px,1.05+.1*Math.sin(k),pz,.18)
-     }else if(market.name==='Playground'){
+     }else if(market.name==='Playhouse'){
       part(g,k%2?'#ef575c':'#ffbc3a',px,1.05,pz,.19)
      }else{
       part(g,j>0?'#fdaf19':k%3?'#cb3344':'#a5ca32',px,.982,pz,.189)

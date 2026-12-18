@@ -91,6 +91,9 @@ export function createPlayer(parent,s,bike){
     foot.y+=arc*(lead?.5:.134)
     foot.z+=arc*(lead?.21:-.053)
    }
+   if(pose?.seated){
+    foot.set(side*(pose.straddle?.29:.14),pose.slide?.796:.455,pose.slide?.894:.486)
+   }
    foot.x+=side*(.07*tuck+.105*crouch+.105*prone)
    foot.y+=.56*tuck
    foot.z+=.32*tuck+side*.158*crouch+.055*prone
@@ -109,7 +112,11 @@ export function createPlayer(parent,s,bike){
     line.set(.056,-.189,.224).applyQuaternion(head.quaternion).add(head.position)
     grasp.lerp(toPivot(line),call)
    }
-   if(pose?.swing)grasp.set(side*.51,1.53,.01)
+   if(pose?.swing)grasp.set(side*.54,1.55,0)
+   if(pose?.straddle)grasp.set(side*.193,1.45,.42)
+   if(pose?.slide)grasp.set(side*.31,1.19,.25)
+   if(pose?.nails)grasp.set(side*.207,1.21,.429)
+   if(pose?.massage)grasp.set(side*.31,1.96,.14)
    grasp.lerp(line.set(side*.276,1.477+.134*side,.513),dance)
    grasp.lerp(line.set(side*.32,1.033,.52),tuck)
    grasp.lerp(line.set(side*.39,1.952,.204),prone)
@@ -123,7 +130,7 @@ export function createPlayer(parent,s,bike){
    palm.rotateX(.683*closed)
    fingers.rotation.z=-side*(.974*closed+.238*call)
   }
-  clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch),legs,dance,walk)
+  clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch,pose?.seated?1:0),legs,dance,walk)
  }
  animate(0,{steps:0})
  return {root,frame,palms,animate}

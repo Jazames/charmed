@@ -11,7 +11,10 @@ import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
 import {nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
-import {shop,bikeShop,stops} from './game/town.mjs'
+import {shop,bikeShop,stops,rides,nearbyRide} from './game/town.mjs'
+import {slidePoint} from './game/playground.mjs'
+import {spaShot} from './game/spa.mjs'
+import {newBoard,legalMoves,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
@@ -71,7 +74,7 @@ function checkTrip(from,to,bike=city){
  }
  for(let i=0;i<6500;i++){
   const distance=Math.hypot(p.x-to.x,p.z-to.z)
-  if(distance<(to===home?.29:4.1)){
+  if(distance<(to===home?.29:to===stops.play?1.15:4.1)){
    if(to===home)assert.ok(inGate(p))
    return
   }
@@ -317,7 +320,7 @@ test('adoption empties only the original site and preserves other regional encou
 })
 
 test('the hallway blocks shortcuts through walls and leads to the ballroom and entrance',()=>{
- assert.equal(rooms.length,10)
+ assert.equal(rooms.length,12)
  const p={x:0,z:0}
  walkHall(p,8,0)
  assert.ok(p.x<=2.05)
@@ -452,7 +455,7 @@ test('a pet can visit the spa or a prince without occupying a basket or losing i
  let choices=[]
  const noop=()=>{}
  const api={p:{},card:(pic,name,fn)=>({name,fn}),closeCard:fn=>({name:'Back',fn}),
-  show:(id,title,detail,list)=>{choices=list},go:noop,toast:noop,save:noop,sound:noop,nearby:noop,preview:noop,effect:noop}
+  show:(id,title,detail,list)=>{choices=list},go:noop,spaDay:noop,toast:noop,save:noop,sound:noop,nearby:noop,preview:noop,effect:noop}
  const select=label=>{
   const tile=choices.find(c=>c.name.startsWith(label))
   assert.ok(tile,label)
@@ -484,4 +487,82 @@ test('a pet can visit the spa or a prince without occupying a basket or losing i
  assert.equal(s.pets[1].away,undefined)
  assert.equal(s.carry,1)
  assert.equal(make(s,'food',21),true)
+})
+
+test('park equipment blocks bikes but each ride can be reached on foot',()=>{
+ checkTrip(home,stops.play)
+ checkTrip(stops.play,home)
+ for(const ride of rides){
+  assert.equal(clear(ride.x,ride.z),false)
+  const approach={x:ride.x+4,z:ride.z}
+  assert.ok(clear(approach.x,approach.z))
+  assert.equal(nearbyRide(approach),ride)
+ }
+ assert.equal(nearbyRide(stops.play).kind,'seesaw')
+ assert.equal(nearbyRide(shop),null)
+ let last=slidePoint(0)
+ for(let step=1;step<=100;step++){
+  const next=slidePoint(step/100)
+  assert.ok(next.y<last.y&&next.z>last.z)
+  last=next
+ }
+ assert.equal(last.angle,0)
+})
+
+test('spa day covers four treatments in ten seconds and holds the last frame',()=>{
+ for(let i=0;i<4;i++){
+  assert.deepEqual(spaShot(i*2.5),{time:i*2.5,stage:i,u:0})
+  assert.equal(spaShot((i+1)*2.5-.001).stage,i)
+ }
+ assert.deepEqual(spaShot(12),{time:10,stage:3,u:1})
+})
+
+/// <summary>Play a sequence of moves by algebraic square names, checking legality at every step.</summary>
+function playMoves(state,sequence){
+ for(const step of sequence.split(' ')){
+  const move=legalMoves(state).find(m=>squareName(m.from)+squareName(m.to)===step)
+  assert.ok(move,step)
+  state=advanceBoard(state,move)
+ }
+ return state
+}
+
+test('chess allows standard openings, castling and en passant and recognizes mate',()=>{
+ const start=newBoard('chess')
+ const count=(state,depth)=>depth?legalMoves(state).reduce((n,m)=>n+count(advanceBoard(state,m),depth-1),0):1
+ assert.equal(count(start,3),8902)
+ const castle=playMoves(start,'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1')
+ assert.deepEqual(castle.board.slice(60),['','R','K',''])
+ const passant=playMoves(start,'e2e4 a7a6 e4e5 d7d5 e5d6')
+ assert.equal(passant.board[27],'')
+ assert.equal(passant.board[19],'P')
+ const mate=playMoves(start,'f2f3 e7e5 g2g4 d8h4')
+ assert.equal(boardResult(mate,legalMoves(mate)),'pet')
+})
+
+test('checkers requires multiple jumps, crowns a king and permits backward moves',()=>{
+ const start=newBoard('checkers')
+ start.board.fill('')
+ start.board[42]=start.board[44]='M'
+ start.board[35]=start.board[21]='m'
+ const jump=playMoves(start,'c3e5')
+ assert.equal(jump.chain,28)
+ assert.deepEqual(legalMoves(jump),[{from:28,to:14,capture:21}])
+ const won=playMoves(jump,'e5g7')
+ assert.equal(boardResult(won,legalMoves(won)),'player')
+ const crown=playMoves({...won,side:1},'g7h8')
+ assert.equal(crown.board[7],'K')
+ assert.ok(legalMoves({...crown,side:1}).some(m=>m.from===7&&m.to===14))
+})
+
+test('pets choose legal moves, except a pigeon after five player moves in chess',()=>{
+ const start=playMoves(newBoard('chess'),'e2e4')
+ const moves=legalMoves(start)
+ assert.equal(petTurn(start,1,moves,()=>0),moves[0])
+ const later=playMoves(start,'e7e5 g1f3 b8c6 f1c4 g8f6 e1g1 f8c5 d2d3')
+ assert.equal(petTurn(later,1,legalMoves(later)),'pigeon')
+ const options=legalMoves(later)
+ assert.equal(petTurn(later,0,options,()=>0),options[0])
+ const checkers={...newBoard('checkers'),side:-1,ply:9}
+ assert.ok(petTurn(checkers,1,legalMoves(checkers)).to>=0)
 })

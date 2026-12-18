@@ -1,4 +1,4 @@
-import {group,box,part,tube,rider,pet,batchParts} from './art.mjs'
+import {group,part,tube,rider,pet,batchParts} from './art.mjs'
 import {animals,colors} from './rules.mjs'
 import {serve} from './snacks.mjs'
 import {createPlayer} from './player/player.mjs'
@@ -42,44 +42,15 @@ export function outing(parent,s,q,visit){
  const root=group(parent)
  root.scale.setScalar(kind==='prince'?1.44:1.07)
  const royal=person?prince(root,person):null
- const player=['prince','drop'].includes(kind)?null:createPlayer(root,s,false)
+ const player=kind==='prince'?null:createPlayer(root,s,false)
  const friend=q?pet(root,animals[q.id],q.rare):null
  if(friend)friend.scale.setScalar(Math.min(.87,1.37/friend.userData.height))
  const paired=player&&friend
  player?.root.position.set(paired?-.73:0,0,0)
  friend?.position.set(paired?.77:0,0,.04)
- const props=group(root),bubbles=[]
- let ball,dish,swing
- if(kind==='spa'||kind==='drop'){
-  for(const actor of [player?.root,friend].filter(Boolean)){
-   const x=actor.position.x
-   tube(props,teal,x,.44,0,.69,.44,.68)
-   tube(props,gold,x,.81,0,.72,.073,.71)
-   tube(props,'#84dfe2',x,.87,0,.675,.04,.66)
-   for(const y of [.07,.18,.72])tube(props,gold,x,y,0,.7,.021,.692)
-   for(let i=-3;i<=3;i++){
-    const a=i*.39
-    part(props,cream,x+.69*Math.sin(a),.44,.69*Math.cos(a),.056,.106,.056,'rock')
-   }
-   actor.position.y=actor===friend?.77:0
-   for(let j=0;j<14;j++){
-    const a=j*2.4
-    part(props,j%2?cream:'#c5faff',x+.56*Math.sin(a),.91,.56*Math.cos(a),.155,.124,.151)
-    const bubble=part(root,j%2?'#ffdafa':'#c5faff',x+.65*Math.sin(a),1,.46*Math.cos(a),.08)
-    bubbles.push(bubble)
-   }
-  }
- }else if(kind==='swing'){
-  box(props,teal,0,3.35,0,1.55,.083,.085)
-  for(const side of [-1,1])box(props,teal,side*1.48,1.68,0,.061,1.68,.067)
-  swing=group(root,0,3.3,0)
-  for(const actor of [player.root,friend].filter(Boolean)){
-   swing.add(actor);actor.position.y=-2.95
-   const x=actor.position.x
-   box(swing,pink,x,-3,0,.57,.058,.38)
-   for(const side of [-1,1])tube(swing,gold,x+side*.51,-1.49,0,.024,1.49,.024)
-  }
- }else if(kind==='catch'){
+ const props=group(root)
+ let ball,dish
+ if(kind==='catch'){
   ball=group(root)
   part(ball,pink,0,0,0,.18)
   tube(ball,cream,0,0,0,.185,.046,.185)
@@ -91,7 +62,7 @@ export function outing(parent,s,q,visit){
   tube(props,gold,.23,.44,.34,.107,.44,.107)
  }
  batchParts(props)
- /// <summary>Move both partners around one axis, swing from the bar and toss along a parabolic arc.</summary>
+ /// <summary>Animate the dance, shared snack or round trip of the ball.</summary>
  return t=>{
   const phase=t*2.5,step={steps:0}
   if(kind==='date'){
@@ -106,14 +77,13 @@ export function outing(parent,s,q,visit){
   royal?.animate(t,step,.12,0)
   const play=ball||dish
   if(player){
-   player.root.rotation.y=play?1.09:swing?0:.19
-   player.animate(t,step,play?.88:0,0,0,1,null,{swing:!!swing})
+   player.root.rotation.y=play?1.09:.19
+   player.animate(t,step,play?.88:0,0)
   }
   if(friend){
    friend.rotation.y=play?-1.04:-.19
    friend.userData.pose(t,.69,0,false,dish?Math.max(0,Math.sin(phase)):0)
   }
-  if(swing)swing.rotation.x=Math.sin(t*2)*.47
   if(ball){
    const elapsed=performance.now()/1000-visit.thrown
    const u=1-Math.abs(Math.min(2,elapsed*1.16)-1)
@@ -123,10 +93,5 @@ export function outing(parent,s,q,visit){
    ball.rotation.z=u*4
   }
   if(dish)dish.food.scale.setScalar(1-.76*Math.min(1,t/3))
-  bubbles.forEach((b,i)=>{
-   const u=(t*.32+i*.618)%1
-   b.position.y=1+u*1.84
-   b.scale.setScalar((.036+.041*(i%3))*Math.sin(Math.PI*u))
-  })
  }
 }

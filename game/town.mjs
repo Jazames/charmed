@@ -4,7 +4,7 @@ export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65]
 export const shops=[
  {x:10,z:62,name:'Market',icon:'🛍️',color:'#b73356'},
  {x:21,z:62,name:'Spa',icon:'💧',color:'#268985'},
- {x:32,z:62,name:'Playground',icon:'🎠',color:'#cf6438'},
+ {x:32,z:62,name:'Playhouse',icon:'🎠',color:'#cf6438'},
  {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'}
 ]
 export const shop=shops[0]
@@ -14,9 +14,20 @@ export const princes=[
  {x:26,z:46,name:'Prince Amir',icon:'👑',color:3,skin:2,hair:1},
  {x:44,z:46,name:'Prince Kai',icon:'👑',color:11,skin:0,hair:2}
 ]
-export const stops={market:shop,spa:shops[1],play:shops[2],bike:bikeShop,leo:princes[0],amir:princes[1],kai:princes[2]}
+export const playground={x:park.x,z:park.z+11,name:'Playground',icon:'🎠'}
+export const rides=[
+ {kind:'slide',name:'Slide',x:park.x-7.5,z:park.z,r:2.2},
+ {kind:'swing',name:'Swings',x:park.x+7.5,z:park.z,r:2.65},
+ {kind:'seesaw',name:'Seesaw',x:park.x,z:park.z+7,r:2.75}
+]
+/// <summary>Allow entry from both ends of the slide, either side of a ride or the south gate.</summary>
+export function nearbyRide(p){
+ const nearest=rides.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)?a:b)
+ return Math.hypot(nearest.x-p.x,nearest.z-p.z)<5.6?nearest:null
+}
+export const stops={market:shop,spa:shops[1],play:playground,bike:bikeShop,leo:princes[0],amir:princes[1],kai:princes[2]}
 export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
-export const parkTrees=[[-26,55],[-21,66],[-11,50],[-10,63],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
+export const parkTrees=[[-26,50],[-30,66],[-10,50],[-4,66],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
 const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]
 const blocks=streets.map(([x,z,u,v])=>[(x+u)/2,(z+v)/2,(u-x)/2,(v-z)/2])
 /// <summary>Measure the nearest brick lane or circular promenade.</summary>

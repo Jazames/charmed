@@ -1,10 +1,10 @@
 import {animals,foods,word,goods,job} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
-import {stops,princes} from './town.mjs'
+import {stops,princes,rides} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
-export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby}){
- const carried=s.pets[s.carry]
+export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,preview,nearby,playInPark,spaDay}){
+ let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
   const list=Object.entries(stops).map(([key,stop])=>{
@@ -74,25 +74,62 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   delete q.away;s.carry=s.pets.indexOf(q)
   go();toast('♥ '+q.name+' is coming along!')
  }
+ /// <summary>Play four treatments once. Replaying a montage never checks the pet in twice.</summary>
+ function treatment(q,petOnly,exit){
+  const title=petOnly?q.name+' at the spa':q?'Spa day with '+q.name:'Willow Spa'
+  const replay=()=>{spaDay(s,q,petOnly);sound(659,784,988)}
+  show('spaDay',title,'Bubble bath',[
+   card('↻','Replay',replay),card('♥','Done',exit,'main')
+  ],exit,null,1)
+  replay()
+ }
  /// <summary>Offer separate check-ins for the player, the companion or both together.</summary>
  function spa(){
-  const list=[card('💧','Just me',()=>activity('spa',null,'A little quiet time','Relax in the warm bubbles.',spa))]
+  const list=[card('💧','Just me',()=>treatment(null,false,spa))]
   const guest=s.pets.find(q=>q.away==='spa')
   if(carried){
-   list.push(card('💕','Spa together',()=>activity('spa',carried,'Spa day for two','A bubble bath with '+carried.name+'!',spa)))
+   list.push(card('💕','Spa together',()=>treatment(carried,false,spa)))
    if(!guest)list.push(card('🐾','Drop off '+carried.name,()=>{
     carried.away='spa';delete s.carry;save()
-    activity('drop',carried,'Pet spa',carried.name+' will stay here until you pick them up.',go)
+    treatment(carried,true,go)
    }))
   }
   if(guest)list.push({...card(icon(animals[guest.id].label),'Pick up '+guest.name,()=>pickup(guest),'main'),friend:guest})
-  show('spa','Willow Spa',guest?guest.name+' is ready to go home.':carried?'Who is checking in?':'Come alone or bring a pet from Friends.',[...list,closeCard(go)],go,guest||carried)
+  show('spa','Willow Spa',guest?guest.name+' is ready to go home.':carried?'Who is checking in? A pet dropped off stays here until pickup.':'Come alone or bring a pet from Friends.',[...list,closeCard(go)],go,guest||carried)
  }
- /// <summary>Play on the swings or throw a ball beside the town shops.</summary>
- function playground(){
-  const list=[card('🎠','Swings',()=>activity('swing',carried,'Up we go!',carried?'Swing with '+carried.name+'!':'Enjoy the breeze!',playground))]
-  if(carried)list.push(card('🎾','Play catch',()=>activity('catch',carried,'Catch, '+carried.name+'!','One more toss!',playground)))
-  show('playground','Bell Playground',carried?'Time to play!':'Bring a pet to play catch, too.',[...list,closeCard(go)],go,carried)
+ /// <summary>Invite an available castle pet without disturbing the adoption baskets or other visits.</summary>
+ function invite(ride){
+  const list=s.pets.flatMap((q,i)=>q.away?[]:[{...card(icon(animals[q.id].label),petLabel(q.name),()=>{
+   s.carry=i;save();carried=q
+   if(ride)play(ride)
+   else playground()
+  }),friend:q}])
+  show('invitePet','Play with a pet',list.length?'Who should join you?':'Bring a friend home or pick one up from their visit first.',[...list,closeCard(playground)],playground)
+ }
+ /// <summary>Switch between a shared ride and watching a pet from the side.</summary>
+ function play(ride,petOnly=false){
+  if(ride.kind==='seesaw'&&!carried)return invite(ride)
+  const restart=()=>{
+   playInPark(s,ride.kind,petOnly)
+   if(carried)nearby('hello',carried.id,0,0,0)
+  }
+  const back=()=>playground(ride),slide=ride.kind==='slide'
+  const list=[]
+  if(slide)list.push(card('↻','Again',restart,'main'))
+  if(carried&&ride.kind!=='seesaw')list.push(card('🐾',petOnly?'Ride together':carried.name+' only',()=>play(ride,!petOnly)))
+  list.push(card('🎠','Other rides',back),card('♥','Done',go))
+  const title=petOnly?carried.name+' on the '+ride.name.toLowerCase():ride.name+(carried?' with '+carried.name:'')
+  show('parkRide',title,'',list,back)
+  restart()
+ }
+ /// <summary>Use the same park for guided trips and walking up to individual rides.</summary>
+ function playground(near){
+  const list=rides.map((ride,i)=>card(['✦','♫','↔'][i],ride.name,()=>play(ride)))
+  if(carried)list.push(card('🎾','Catch',()=>activity('catch',carried,'Catch, '+carried.name+'!','One more toss!',playground)))
+  else list.push(card('🐾','Call a pet',()=>invite()))
+  list.push(card('↩','Leave',go))
+  show('park','Bell Town Park','',list,go,null,Math.max(0,rides.indexOf(near)))
+  playInPark(s)
  }
  /// <summary>Keep each prince’s gifts and courtship separate in this flower slot.</summary>
  function court(person){
@@ -141,5 +178,12 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   if(s.pets.length)list.push(card('🐾','My pets',()=>friends()))
   show('bedroom','My bedroom','A cozy place to rest.',[...list,closeCard(go)],go,carried)
  }
- return {town,petMenu,spa,playground,court,bedroom}
+ /// <summary>Play catch in the castle with the current companion or another available resident.</summary>
+ function castleCatch(){
+  const playWith=q=>activity('catch',q,'Catch, '+q.name+'!','Throw the ball and watch it bounce back.',go)
+  if(carried)return playWith(carried)
+  const list=s.pets.flatMap(q=>q.away?[]:[{...card(icon(animals[q.id].label),petLabel(q.name),()=>playWith(q)),friend:q}])
+  show('castleCatch','Play catch',list.length?'Choose a playmate.':'Bring a pet home first.',[...list,closeCard(go)],go)
+ }
+ return {town,petMenu,spa,playground,court,bedroom,castleCatch}
 }
