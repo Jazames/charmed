@@ -100,6 +100,8 @@ Walk to the end of the hallway or select **Ballroom** to walk there automaticall
 2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.
 3. Preview the plan and choose **Invite the town**. Select a host on the invitation to change your choice first.
 
+After the wedding, your prince moves from Bell Town into the castle entrance hall. Walk up and press **A** or **Space**, tap his name, or find him in **Rooms**. You can exchange gifts, dance and ride together. Any pet he looks after moves in with him. If you marry a different prince later, the previous one returns to town.
+
 ![The white wedding gown and veil while choosing a groom](docs/wedding-preview.jpg)
 
 A gold marker shows the nearest guest. Press **A** or **Space** to serve a plate at lunch or dance at the ball and wedding. Dance for one measure to count the partner, then move or press the button again to stop. Five different guests earn a permanent star for that celebration. Press **B** or **Escape** for music and exit options. The hosts supply the feast without using your bag, stock or coins.

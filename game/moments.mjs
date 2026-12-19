@@ -6,7 +6,7 @@ import {createPlayer} from './player/player.mjs'
 import {prince} from './outings.mjs'
 import {serve} from './snacks.mjs'
 import {ornament,station} from './finery.mjs'
-import {rooms} from './hall.mjs'
+import {rooms,foyer} from './hall.mjs'
 import {surface} from './paths.mjs'
 import {park,stops} from './town.mjs'
 
@@ -35,7 +35,8 @@ function visitor(root,q,height){
 /// <summary>Anchor the encounter to the counter, guest or doorway where it began.</summary>
 function locate(root,p,scene){
  const {person,id}=scene
- if(person&&id!=='discover')root.position.set(person.x-.95,0,person.z)
+ if(person&&p.inside)root.position.set(foyer.x,0,foyer.z)
+ else if(person&&id!=='discover')root.position.set(person.x-.95,0,person.z)
  else if(p.inside){
   const side=Math.sign(p.x)
   if(id==='sleep'||id==='bedroom'){

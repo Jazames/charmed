@@ -1,5 +1,5 @@
 import {animals,foods,goods,word} from './rules.mjs'
-import {princes,stops} from './town.mjs'
+import {princes,stops,castlePrince} from './town.mjs'
 import {icon,petLabel} from './pictures.mjs'
 
 export const minimumGuests=6
@@ -9,11 +9,12 @@ export const celebrations=[
  {kind:'wedding',icon:'💍',count:18}
 ]
 export const guestNames=['Mira','Theo','Nora','Felix','Zara','Kai','Leila','Owen','Ana','Iris','Leo']
-/// <summary>Seat the groom beside the princess and keep a single copy of each prince in the room.</summary>
-export function guestName(ball,i){
- if(ball.kind==='wedding'){
-  if(i===10)return (princes.includes(stops[ball.groom])?stops[ball.groom]:princes[0]).name
-  if(i===5&&ball.groom==='kai')return 'Leo'
+/// <summary>Keep the groom beside the princess at the wedding and every subsequent party.</summary>
+export function guestName(ball,i,spouse=null){
+ if(ball.kind==='wedding')spouse=princes.includes(stops[ball.groom])?stops[ball.groom]:princes[0]
+ if(spouse){
+  if(i===10)return spouse.name
+  if(i===5&&spouse===stops.kai)return 'Leo'
  }
  return guestNames[i]
 }
@@ -84,7 +85,9 @@ export function restoreBall(s,p){
  const {chef,decorator,elapsed,kind,met,groom}=s.ball
  const guests=Array.isArray(met)?[...new Set(met.filter(i=>Number.isInteger(i)&&guestNames[i]))]:[]
  s.ball={chef,decorator,kind:kind||(s.pets.length>=12?'ball':'luncheon'),met:guests,elapsed:Number.isFinite(elapsed)&&elapsed>=0?elapsed:0}
- if(kind==='wedding')s.ball.groom=princes.includes(stops[groom])?groom:'leo'
+ if(kind==='wedding'){
+  s.spouse=s.ball.groom=princes.includes(stops[groom])?groom:castlePrince(s)?s.spouse:'leo'
+ }
 }
 /// <summary>Pick two residents, preview the menu and colors and invite the twelve Bell Town households.</summary>
 export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){

@@ -13,14 +13,14 @@ import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
 import {guestName,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
-import {shop,bikeShop,stops,rides,nearbyRide} from './game/town.mjs'
+import {shop,bikeShop,stops,rides,nearbyRide,castlePrince} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
-import {rooms,beds,walkHall,hallRoute} from './game/hall.mjs'
+import {rooms,beds,walkHall,hallRoute,foyer,princeSpot} from './game/hall.mjs'
 import {fresh,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
 const scene=new Scene()
@@ -598,6 +598,12 @@ test('every selected groom survives a reload as the first wedding dance partner'
   const p={inside:true,x:0,z:1.99}
   restoreBall(s,p)
   assert.equal(guestName(s.ball,nearestGuest(p,0)),stops[groom].name)
+  assert.equal(castlePrince(s),stops[groom])
+  for(const kind of ['luncheon','ball']){
+   const names=Array.from({length:11},(_,i)=>guestName({kind},i,castlePrince(s)))
+   assert.equal(names[10],stops[groom].name)
+   assert.equal(new Set(names.map(name=>name.replace('Prince ',''))).size,11)
+  }
   assert.equal(new Set(Array.from({length:11},(_,i)=>guestName(s.ball,i).replace('Prince ',''))).size,11)
  }
 })
@@ -660,4 +666,27 @@ test('the five southern mammals animate in the wild, while carried and during fe
   assert.ok(mouth.toArray().every(Number.isFinite))
   for(const batch of model.children)assert.ok(batch.instanceMatrix.array.every(Number.isFinite))
  }
+})
+
+test('the spouse lives in the foyer only in the married save and is reachable from every room',()=>{
+ const s={...fresh(),spouse:'amir'}
+ assert.equal(castlePrince(JSON.parse(JSON.stringify(s))),stops.amir)
+ assert.equal(castlePrince(fresh()),null)
+ assert.equal(castlePrince({spouse:'spa'}),null)
+ for(const room of rooms){
+  const p={x:room.x,z:room.z}
+  for(const point of hallRoute(p,foyer))walkHall(p,point.x-p.x,point.z-p.z)
+  assert.ok(Math.hypot(p.x-princeSpot.x,p.z-princeSpot.z)<1.92)
+ }
+ const noop=()=>{}
+ let choices,visit
+ const api={p:{inside:true},card:(pic,name,fn)=>({name,fn}),show:(id,title,detail,list)=>{choices=list},
+  closeCard:noop,go:noop,visitStore:key=>{visit=key}}
+ social(s,api).town()
+ choices.find(item=>item?.name.includes('Amir')&&item.name.includes('Castle')).fn()
+ assert.equal(visit,s.spouse)
+ social(s,api).court(stops.amir)
+ assert.ok(choices.some(item=>item.name==='Dance together'))
+ social(s,api).court(stops.kai)
+ assert.ok(choices.every(item=>item.name!=='Dance together'))
 })

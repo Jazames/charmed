@@ -1,7 +1,7 @@
 import {animalTrip} from './world.mjs'
 import {animals,foods,word,goods,job,zones} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
-import {stops,princes,rides} from './town.mjs'
+import {stops,princes,rides,castlePrince} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
 export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting}){
@@ -9,7 +9,8 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
   const list=Object.entries(stops).map(([key,stop])=>{
-   const tile=card(stop.icon,stop.name,()=>visitStore(key))
+   const home=stop===castlePrince(s)
+   const tile=card(home?'🏰':stop.icon,stop.name+(home?'<small>Castle</small>':''),()=>visitStore(key))
    if(princes.includes(stop))tile.say=stop.name
    return tile
   })
@@ -136,7 +137,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
  function court(person,reply='',present=null){
   const key=Object.keys(stops).find(k=>stops[k]===person)
   const hearts=s.hearts??={}
-  const score=hearts[key]||0
+  const score=hearts[key]||0,married=person===castlePrince(s)
   const back=()=>court(person)
   const guest=s.pets.find(q=>q.away===key)
   /// <summary>Respond to a gift immediately and unlock a date at three hearts.</summary>
@@ -171,12 +172,14 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    const a=trip.animal
    list.push({...card(icon(a.label),'Ride together<small>'+word(a.label)+'</small>',()=>startOuting(person,trip)),say:word(a.label)})
   }
-  if(score===3)list.unshift(card('🎻','Dance together',()=>{
+  if(married||score===3)list.unshift(card('🎻','Dance together',()=>{
    show('date','A royal dance',person.name+' saved this dance for you.',[card('♥','Done',back)],back,null,0,{person})
    sound(587,740,880,1175)
   },'main'))
+  const welcome=trip?'Welcome home! Shall we dance or go for a ride?':'Welcome home! May I have this dance?'
   const hello=trip?'Come with me! I spotted '+word(trip.animal.label)+' in '+zones[trip.animal.tier]+'.':score===3?'May I have this dance?':score?'So good to see you again!':'Hello! It’s lovely to meet you.'
-  show('court',person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score),reply||hello,
+  const title=married?'💍 '+person.name:person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score)
+  show('court',title,reply||(married?welcome:hello),
    [...list,card('↩','Leave',go,'back')],go,carried,present&&score<3?list.length:0,{person,present,guest})
  }
  /// <summary>Rest until morning or find a favorite pet in the bedroom.</summary>

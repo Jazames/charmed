@@ -3,6 +3,8 @@ import {group,part,box,tube,rod,batchParts,release,pet} from './art.mjs'
 import {animals,colors} from './rules.mjs'
 import {turnTo} from './cycle.mjs'
 import {ballroom} from './ballroom.mjs'
+import {castlePrince} from './town.mjs'
+import {prince} from './outings.mjs'
 import {station} from './finery.mjs'
 
 const brass='#e9ae50',ivory='#fff0cb',oak='#914b36',walnut='#502633',plum='#442641',blue='#234765',rose='#ae2855',jade='#197971'
@@ -21,6 +23,9 @@ export const rooms=[
  {id:'ballroom',name:'Ballroom',icon:'🎻',x:0,z:-30,face:Math.PI},
  {id:'exit',name:'Ride out',icon:'🚲',x:0,z:7.58,face:0}
 ]
+// Leave the middle of the runner clear for trips between the doors.
+export const foyer={id:'spouse',x:0,z:0,face:Math.PI/2}
+export const princeSpot={x:1.42,z:foyer.z}
 const rows=[3,-4,-11,-18,-25]
 const rowAt=z=>rows.reduce((best,v)=>Math.abs(z-v)<Math.abs(z-best)?v:best)
 /// <summary>Keep the central runner, doorways and room interiors connected without walking through walls.</summary>
@@ -339,6 +344,36 @@ export function createHall(){
  const cabinets=rooms.filter(r=>r.x).map(r=>({r,g:workshop(wings,r)}))
  const pets=group(scene)
  let occupants=[],roster=[],members=[],lastCall=-10,party=null,active=null
+ let resident=null,royal,companion
+ /// <summary>Welcome the princess in the entrance hall with the pet she gave her spouse.</summary>
+ function settlePrince(s){
+  royal=companion=null
+  if(!resident)return
+  royal=prince(pets,resident)
+  royal.root.position.set(princeSpot.x,.025,princeSpot.z)
+  royal.root.rotation.y=-.72
+  const q=s.pets.find(q=>q.away===s.spouse)
+  if(q){
+   companion=pet(pets,animals[q.id],q.rare)
+   companion.scale.setScalar(Math.min(.55,.89/companion.userData.height))
+   companion.position.set(princeSpot.x,.04,princeSpot.z-1.04)
+  }
+ }
+ /// <summary>Turn toward a nearby player and make room if she walks right up to him.</summary>
+ function greetPlayer(p,t,dt){
+  const dx=p.x-princeSpot.x,dz=p.z-princeSpot.z,d=Math.hypot(dx,dz)
+  const face=d<5.5?Math.atan2(dx,dz):-.74
+  const root=royal.root
+  root.rotation.y=turnTo(root.rotation.y,face,1-Math.exp(-dt*6))
+  const step=.53*(1-T.MathUtils.smoothstep(d,.08,.89))
+  root.position.x=princeSpot.x-step*Math.sin(face)
+  root.position.z=princeSpot.z-step*Math.cos(face)
+  royal.animate(t,{steps:0},d<3?.24+.13*Math.sin(t*2):.04,0)
+  if(companion){
+   companion.rotation.y=turnTo(companion.rotation.y,Math.atan2(dx,p.z-companion.position.z),1-Math.exp(-dt*4))
+   companion.userData.pose(t,d<3?.8:0,0)
+  }
+ }
  /// <summary>Keep all residents, including regional friends and legacy duplicates, in the hall.</summary>
  function sync(s){
   if(active!==(s.ball||null)){
@@ -350,8 +385,10 @@ export function createHall(){
   }
   wings.visible=!party;suite.visible=!!party
   const away=s.pets.map((q,i)=>q.away||s.carry===i)
-  if(away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
+  const spouse=castlePrince(s)
+  if(resident===spouse&&away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
   occupants=away;release(pets);roster=s.pets.slice()
+  resident=spouse;settlePrince(s)
   const mats=group(pets)
   members=beds(roster).filter(b=>!away[b.i]).map(bed=>{
    const {q,x,z}=bed,m=pet(pets,animals[q.id],q.rare)
@@ -387,6 +424,7 @@ export function createHall(){
    renderer.clear();renderer.render(scene,camera)
    return
   }
+  if(royal)greetPlayer(p,t,dt)
   let closest=null
   for(const b of members){
    const {q,m,x,z,i}=b,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz)

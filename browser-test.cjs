@@ -122,7 +122,37 @@ async function smoke(){
   await visitCheck(page)
   assert.deepEqual(errors,[])
   console.log('Direct pickup, castle activities, prince gifts and dancing passed')
+  await residenceCheck(page)
+  assert.deepEqual(errors,[])
+  console.log('Wedding exit, resident prince and castle visit after reload passed')
  }finally{await browser.close()}
+}
+/// <summary>Resume a wedding and verify the prince moves home and remains approachable after a reload.</summary>
+async function residenceCheck(page){
+ await page.evaluate(async()=>{
+  const {fresh}=await import('./rules.mjs')
+  const {petNames}=await import('./pictures.mjs')
+  const pets=Array.from({length:18},(_,id)=>({id,site:id,name:petNames[id]}))
+  const s={...fresh(),rare:[],closet:[0],lightMode:true,pets,ball:{kind:'wedding',groom:'amir',chef:0,decorator:1},
+   position:{x:0,z:1.99,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false,inside:true}}
+  localStorage.setItem('charmed.v1.2',JSON.stringify(s))
+ })
+ const open=async()=>{
+  await page.reload()
+  await page.getByRole('button',{name:'Blossom Continue'}).click()
+  await page.locator('#hud.indoor').waitFor({state:'visible'})
+ }
+ await open()
+ await page.keyboard.press('b')
+ await page.getByText('End the wedding').click()
+ await page.locator('#action').filter({hasText:'Talk to Prince Amir'}).waitFor()
+ await page.keyboard.press('Space')
+ await page.getByText('Dance together').click()
+ await page.locator('#actions button').filter({hasText:'Done'}).click()
+ await page.locator('#actions button').filter({hasText:'Leave'}).click()
+ await open()
+ await page.locator('#signs [data-room=spouse]').filter({hasText:'Prince Amir'}).click()
+ await page.locator('#menu[data-screen=court] h2').filter({hasText:'Prince Amir'}).waitFor()
 }
 /// <summary>Walk up to a castle resident, then visit a prince with the same companion.</summary>
 async function visitCheck(page){

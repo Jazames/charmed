@@ -15,8 +15,8 @@ import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictur
 import * as R from './rules.mjs'
 import {entries,rebuild,liftPet,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,escapeRun,treeImpact,destination,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
-import {rooms,walkHall,beds,hallRoute} from './hall.mjs'
-import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide} from './town.mjs'
+import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
+import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
@@ -199,7 +199,7 @@ function chosenFriend(){
 /// <summary>A shop detour preserves the friend chosen in the book. A full bike always heads home.</summary>
 function goal(){
  if(returning||s.guest&&(!R.hasSeat(s)||s.goalSite==null))return home
- if(Object.hasOwn(stops,s.shopTrip))return stops[s.shopTrip]
+ if(Object.hasOwn(stops,s.shopTrip))return stops[s.shopTrip]===castlePrince(s)?home:stops[s.shopTrip]
  return s.goal===-2?shop:chosenFriend()||home
 }
 /// <summary>Refresh the route from the current location.</summary>
@@ -280,6 +280,7 @@ function passengerBook(exit){
 }
 /// <summary>Keep a shop stop separate from the critter whose outfit and food are being prepared.</summary>
 function visitStore(which){
+ if(p.inside&&which===s.spouse)return approachRoom('spouse')
  returning=false;s.shopTrip=which;go()
  if(p.inside)approachRoom('exit')
  else ride()
@@ -330,7 +331,8 @@ function context(){
  if(!R.hasSeat(s))return ['🏰 Home',ride,'home']
  const rideHere=nearbyRide(p)
  if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play)]
- const person=princes.find(v=>distance(p,v)<4.4)
+ const spouse=castlePrince(s)
+ const person=princes.find(v=>v!==spouse&&distance(p,v)<4.4)
  if(person)return [person.icon+' Talk to '+person.name,()=>market(person)]
  const friend=nearest()
  if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
@@ -506,15 +508,20 @@ function gateStep(dt){
   const finished=s.tutorial==='pack'&&!s.shopTrip&&suggestedRoom()==='exit'
   if(finished)delete s.tutorial
   p=initial();p.z=187.18;go()
-  if(s.shopTrip)return ride()
+  if(s.shopTrip||outing)return ride()
   if(finished)toast('📖 Tutorial complete! Open your book with '+(usingPad?'View':'K')+'.')
   else if(!s.tutorial)hint()
   return
  }
  p={...initial(),x:0,z:4.33,inside:true,bike:false}
+ const visiting=!!s.shopTrip&&s.shopTrip===s.spouse
  delete s.shopTrip
  if(s.goal===-2)s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
- if(!s.guest)return go()
+ if(!s.guest){
+  go()
+  if(visiting)approachRoom('spouse')
+  return
+ }
  const friends=R.passengers(s),lessons=R.deliver(s)
  if(s.tutorial)s.tutorial=s.goal===-1?undefined:'pack'
  go();sound(523,659,784,1047)
@@ -571,7 +578,7 @@ function meetGuest(i){
   s.successes=[...new Set([...(s.successes||[]),event.kind])]
   sound(523,659,784,1047,1318)
   toast('🌟 The '+event.kind+' is a success!')
- }else toast('♥ '+guestName(event,i)+' · '+event.met.length+(event.met.length===1?' guest':' guests'))
+ }else toast('♥ '+guestName(event,i,castlePrince(s))+' · '+event.met.length+(event.met.length===1?' guest':' guests'))
  save()
 }
 /// <summary>Join the nearest guest where they stand. Let the player leave on any step.</summary>
@@ -596,8 +603,12 @@ function ballMenu(){
   card('♪','Back to the '+kind,go,'main'),
   card(s.music?'♫ ✓':'♫','Music',()=>{s.music=!s.music;save();ballMenu()}),
   card('☾','End the '+kind,()=>{
-   delete s.ball;p={...initial(),inside:true,bike:false,z:-28.75}
+   delete s.ball
+   const spouse=kind==='wedding'&&castlePrince(s)
+   p={...initial(),inside:true,bike:false,z:spouse?foyer.z+.64:-28.75}
+   if(spouse)p.face=foyer.face+.4
    go();sound(880,740,587)
+   if(spouse)toast('💍 '+spouse.name+' now lives here with you!')
   })
  ],go,cook)
 }
@@ -609,7 +620,7 @@ function partyHud(){
  $('stats').innerHTML=illustrated(icon(foods[dish.food])+' '+theme.label+' '+kind+' · '+(met.length>=5?'★ Success!':met.length+'/5'))
  $('mount').hidden=false
  $('mount').innerHTML='B · Finish'
- const prompt=i<0?'Walk closer':(kind==='luncheon'?'Serve ':'Dance with ')+guestName(s.ball,i)+(met.includes(i)?' ✓':'')
+ const prompt=i<0?'Walk closer':(kind==='luncheon'?'Serve ':'Dance with ')+guestName(s.ball,i,castlePrince(s))+(met.includes(i)?' ✓':'')
  $('action').innerHTML=primaryKey()+' · '+(dancing?'Stop dancing':prompt)
 }
 /// <summary>Recommend one useful stop without taking control of the player's feet.</summary>
@@ -625,7 +636,8 @@ function approachRoom(id){
  $('quickPet').hidden=true
  if(!p.inside||crossing)return
  if(menu)go()
- const room=rooms.find(r=>r.id===id)
+ if(id!=='exit')outing=null
+ const room=id==='spouse'?foyer:rooms.find(r=>r.id===id)
  walkTo={...room,path:hallRoute(p,room)}
  pad.releaseMotion();keys={};hudAt=0
 }
@@ -634,6 +646,7 @@ function useRoom(id){
  walkTo=null;stop(p)
  const next=chosenFriend()
  switch(id){
+  case 'spouse':return visits().court(castlePrince(s))
   case 'ballroom':return planBall()
   case 'games':return gameRoom()
   case 'catch':return visits().castleCatch()
@@ -650,7 +663,9 @@ function useRoom(id){
 }
 /// <summary>Let a nearby resident greet the player by name and voice.</summary>
 function indoorAction(){
- if(walkTo)return ['Stop',()=>{walkTo=null;stop(p)}]
+ if(walkTo)return ['Stop',()=>{walkTo=outing=null;stop(p)}]
+ const spouse=castlePrince(s)
+ if(spouse&&distance(p,princeSpot)<1.92)return ['💍 Talk to '+spouse.name,()=>useRoom('spouse')]
  if(!$('quickPet').hidden&&!p.moving)return ['🐾 Play with '+s.pets[s.carry].name,petButton]
  const room=rooms.find(r=>distance(p,r)<(r.id==='exit'?1.36:1.86))
  const friend=residents.filter(b=>distance(p,b)<1.55).sort((a,b)=>distance(p,a)-distance(p,b))[0]
@@ -706,7 +721,7 @@ function stroll(dt){
  let z=axis[1]+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
  const turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=dt*turn*2.6*s.sensitivity
- if(x||z){walkTo=null;$('quickPet').hidden=true}
+ if(x||z){walkTo=outing=null;$('quickPet').hidden=true}
  if(s.ball){
   s.ball.elapsed+=dt
   if(s.ball.dancing){
@@ -757,6 +772,8 @@ function castle(){
  list.push(card('🎻','Ballroom',()=>approachRoom('ballroom')),card('🌙','Bedroom',()=>approachRoom('bedroom')),
   card('🏘️','Town & princes',()=>visits().town()),card('♟','Game room',()=>approachRoom('games')),
   card('🎾','Play catch',()=>approachRoom('catch')))
+ const spouse=castlePrince(s)
+ if(spouse)list.push({...card('💍',spouse.name,()=>approachRoom('spouse')),say:spouse.name})
  if(s.decor.length<shades.length)list.push(card('🌷','Decorate',()=>approachRoom('decor')))
  if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>approachRoom('friends')))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',()=>approachRoom('sell')))
@@ -907,7 +924,9 @@ function startOuting(person,{site,animal}){
  returning=false;delete s.shopTrip
  s.goal=animal.id;s.goalSite=site
  outing={person,site}
- go();ride()
+ go()
+ if(p.inside)approachRoom('exit')
+ else ride()
  toast('🚲 '+person.name+' · '+word(animal.label))
 }
 /// <summary>Show the actual resident at the destination and leave the rider free to befriend it.</summary>

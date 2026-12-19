@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js'
 import {part,group,tube,rod,box,rider,pet,release,batchParts} from './art.mjs'
 import {animals,word,goods} from './rules.mjs'
 import {contribution,guestName,guestNames,guestPosition,nearestGuest} from './ball.mjs'
-import {princes} from './town.mjs'
+import {princes,castlePrince} from './town.mjs'
 import {prince as royalGuest} from './outings.mjs'
 import {beatLength} from './waltz.mjs'
 import {serve} from './snacks.mjs'
@@ -43,10 +43,11 @@ export function ballroom(scene,s){
  const clearMaps=banquet(root,theme,dish)
  const lunch=ball.kind==='luncheon'
  const plates=lunch?guestNames.map(()=>serve(root,dish.food).plate):[]
+ const spouse=castlePrince(s)
  const cast=attire.map((style,i)=>{
-  const name=guestName(ball,i)
+  const name=guestName(ball,i,spouse)
   const royal=princes.find(person=>person.name===name||person.name==='Prince '+name)
-  if(ball.kind==='wedding'&&royal)return royalGuest(root,royal)
+  if(royal&&(ball.kind==='wedding'||royal===spouse))return royalGuest(root,royal)
   const prince=!!royal
   const model=rider(root,{style,prince,color:[8,4,0,9,6,2,1,10,11,5,8,8][i],skin:[2,0,3,1,0,2,1,3,2,1,0,2][i],
    hair:[1,2,0,1,3,1,0,1,3,2,0,1][i],cut:[4,2,1,4,4,3,2,4,1,0,4,4][i]},false,true)

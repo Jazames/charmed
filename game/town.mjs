@@ -26,6 +26,11 @@ export function nearbyRide(p){
  return Math.hypot(nearest.x-p.x,nearest.z-p.z)<5.6?nearest:null
 }
 export const stops={market:shop,spa:shops[1],play:playground,bike:bikeShop,leo:princes[0],amir:princes[1],kai:princes[2]}
+/// <summary>Resolve the married prince in this household without changing shared town coordinates.</summary>
+export function castlePrince(s){
+ const person=stops[s.spouse]
+ return princes.includes(person)?person:null
+}
 export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
 export const parkTrees=[[-26,50],[-30,66],[-10,50],[-4,66],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
 const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]

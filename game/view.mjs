@@ -9,10 +9,10 @@ import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites,clear} from './world.mjs'
-import {createHall,rooms} from './hall.mjs'
+import {createHall,rooms,princeSpot} from './hall.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
-import {shops,princes,park} from './town.mjs'
+import {shops,princes,park,castlePrince} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
@@ -74,12 +74,26 @@ const roomSigns=rooms.map(room=>{
  signs.append(button)
  return {button,room}
 })
+/// <summary>Put a clickable name over the resident prince only in a married household.</summary>
+function labelPrince(person){
+ const index=roomSigns.findIndex(({room})=>room.id==='spouse')
+ if(!person){
+  if(index!==-1)roomSigns.splice(index,1)[0].button.remove()
+  return
+ }
+ const button=roomSigns[index]?.button||document.createElement('button')
+ button.textContent='💍 '+person.name
+ if(index===-1){
+  button.dataset.room='spouse';signs.append(button)
+  roomSigns.push({button,room:{id:'spouse',...princeSpot}})
+ }
+}
 /// <summary>Anchor each clickable sign to the floor in front of its workshop.</summary>
 function labelRooms(camera,p){
  for(const {room,button} of roomSigns){
-  const doorway=room.x!==0&&Math.abs(p.x)<4.05
+  const doorway=room.id!=='spouse'&&room.x!==0&&Math.abs(p.x)<4.05
   const x=doorway?Math.sign(room.x)*2.75:room.x
-  v.set(x,room.id==='exit'?.8:doorway?2.57:1.87,room.z).project(camera)
+  v.set(x,room.id==='exit'?.8:room.id==='spouse'?2.61:doorway?2.57:1.87,room.z).project(camera)
   button.classList.toggle('doorway',doorway)
   button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>(doorway?8.75:10)
   if(button.hidden)continue
@@ -124,9 +138,9 @@ export function liftPet(bed){hero.lift?.(bed)}
 export function rebuild(s,p,person){
  invalidateView();release(actors);release(yard)
  if(p.inside){
-  hall??=createHall();hall.sync(s);hall.scene.add(actors)
+  hall??=createHall();hall.sync(s);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
- royalRider=person?prince(actors,person,true):null
+ royalRider=person&&!p.inside?prince(actors,person,true):null
  hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
  dish=null;reaching=0
@@ -436,10 +450,11 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    royalRider.animate(t,p,0,1)
   }
  }
+ const spouse=castlePrince(s)
  for(const {m,b,person} of courtiers){
   b.hidden=true
   const dist=Math.hypot(p.x-person.x,p.z-person.z)
-  m.root.visible=person!==guidePrince&&dist<48
+  m.root.visible=person!==spouse&&person!==guidePrince&&dist<48
   if(!m.root.visible)continue
   m.root.rotation.y=dist<10?Math.atan2(p.x-person.x,p.z-person.z):0
   m.animate(t,{steps:0},dist<5?.36:0,0)

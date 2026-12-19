@@ -3,7 +3,7 @@ import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
 import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
-import {park,houses,shops,rides} from './town.mjs'
+import {park,houses,shops,rides,castlePrince} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
 export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
@@ -34,10 +34,11 @@ export function destination(s,index=s.goalSite){
 export function animalTrip(s,person){
  const taken=occupiedSites(s)
  const seen=new Set(s.pets.map(q=>q.id))
+ const start=person===castlePrince(s)?home:person
  const stops=sites.flatMap((animal,site)=>{
   if(taken.has(site))return []
   const score=(favorite(s,animal)===s.color?4:0)+(canPrepare(s,animal)?2:0)+(seen.has(animal.id)?0:3)
-  const distance=Math.hypot(animal.x-person.x,animal.z-person.z)
+  const distance=Math.hypot(animal.x-start.x,animal.z-start.z)
   return [{animal,site,score,distance}]
  }).sort((a,b)=>b.score-a.score||a.distance-b.distance)
  if(!stops.length)return
