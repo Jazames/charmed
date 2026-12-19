@@ -1003,7 +1003,7 @@ $('importer').onchange=async e=>{
    d.carry!=null&&!valid(d.carry,d.pets.length)||
    d.hearts!=null&&(typeof d.hearts!=='object'||Array.isArray(d.hearts)||Object.values(d.hearts).some(n=>!valid(n,4)))||
    d.successes!=null&&(!Array.isArray(d.successes)||d.successes.some(k=>!celebrations.some(c=>c.kind===k)))||
-   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,goods.length].includes(d.stock.length)||![21,30,foods.length].includes(d.bag.length)||
+   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,45,goods.length].includes(d.stock.length)||![21,30,35,foods.length].includes(d.bag.length)||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
    ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,animals.length+2)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
   R.upgrade(d);delete d.ball;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()

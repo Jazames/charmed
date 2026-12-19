@@ -277,8 +277,8 @@ test('only flowers swept by a moving tire bend, including across a patch boundar
  assert.deepEqual([...plants.bend.array.slice(3)],[0,0,0])
 })
 
-test('15 forest sites, two town birds, and all 45 lessons remain reachable from every starting shade',()=>{
- assert.equal(sites.filter(a=>a.x< -110&&a.z< -55&&a.z> -250).length,15)
+test('16 forest sites, two town birds, and all 46 lessons remain reachable from every starting shade',()=>{
+ assert.equal(sites.filter(a=>a.x< -110&&a.z< -55&&a.z> -250).length,16)
  assert.deepEqual(sites.filter(a=>Math.abs(a.x)<57&&Math.abs(a.z-52)<42).map(a=>a.id),[1,2])
  for(let start=0;start<12;start++){
   const s=fresh()
@@ -626,20 +626,21 @@ test('royal outings use free sites and return gifts are awarded once per heart p
  assert.equal(s.bag[2],1)
 })
 
-test('the expanded world preserves old saves and appends five new sites after the old regional encounters',()=>{
+test('the expanded world preserves old saves and appends six new sites after the old regional encounters',()=>{
  const s={...fresh(),goal:-1,stock:Array(40).fill(4),bag:Array(30).fill(2)}
  s.pets=animals.slice(0,40).map(a=>({id:a.id,name:petNames[a.id],site:a.id}))
  s.pets.push({id:0,name:'Pip',site:40},{id:32,name:'Bean',site:53})
  upgrade(s)
  assert.equal(s.goal,40)
- assert.deepEqual(s.stock,[...Array(40).fill(4),0,0,0,0,0])
- assert.deepEqual(s.bag,[...Array(30).fill(2),0,0,0,0,0])
+ assert.deepEqual(s.stock,[...Array(40).fill(4),0,0,0,0,0,0])
+ assert.deepEqual(s.bag,[...Array(30).fill(2),0,0,0,0,0,0])
  assert.equal(goods.length,animals.length)
  assert.equal(occupiedSites(s).size,42)
- assert.equal(sites.length,59)
+ assert.equal(sites.length,60)
  for(const a of animals.slice(40)){
   assert.equal(destination(s),a)
-  assert.equal(southernHabitat(a.x,a.z),a.id===44?'jungle':'savanna')
+  if(a.id===45)assert.equal(a.tier,3)
+  else assert.equal(southernHabitat(a.x,a.z),a.id===44?'jungle':'savanna')
   s.color=favorite(s,a)
   assert.ok(make(s,'food',a.food))
   assert.ok(offer(s,a))
@@ -653,7 +654,7 @@ test('the expanded world preserves old saves and appends five new sites after th
  assert.ok(occupiedSites(s).has(40)&&occupiedSites(s).has(53))
 })
 
-test('the five southern mammals animate in the wild, while carried and during feeding',()=>{
+test('the southern mammals and badger animate in the wild, while carried and during feeding',()=>{
  for(const a of animals.slice(40)){
   const model=pet(new Scene(),a)
   const {pose,height,mouth}=model.userData

@@ -96,7 +96,7 @@ function skeleton(parent){
 }
 /// <summary>Build each species in a neutral stance with separate joints for expressive movement.</summary>
 export function pet(parent,a,rare=false){
- if(a.id>=40)return safari(parent,a,rare,skeleton,joint,tip,gloss)
+ if(a.id>=40&&a.id<=44)return safari(parent,a,rare,skeleton,joint,tip,gloss)
  if([8,14,17,23,26,28,29].includes(a.id))return creature(parent,a,rare,skeleton,joint)
  const {root,rig,shape,finish}=skeleton(parent)
  const id=a.id,c=rare?'#f5a4c4':a.tint,is=(...list)=>list.includes(id)
@@ -105,9 +105,9 @@ export function pet(parent,a,rare=false){
  const frog=is(8,29),shell=is(19,24),reptile=is(18,30),crab=id===25,flat=frog||shell||reptile||crab
  const hooves=is(5,6,7,16,32,36,39),pony=is(36,39),bunny=is(4,38),small=is(0,3),paws=is(0,3,10,11,15,34)
  const canine=is(14,17,23,37),bear=is(21,34),cat=id===35,seal=id===22
- const tall=is(16,26,28,32,36,39),quad=hooves||canine||cat||id===21
- const bodyY=flat?.39:hooves?.88:id===26?.93:quad?.66:seal?.39:.59
- const headY=flat?.56:seal?.81:id===26?1.98:tall?1.67:hooves?1.23:quad?1.02:1.19
+ const tall=is(16,26,28,32,36,39),quad=hooves||canine||cat||is(21,45)
+ const bodyY=id===45?.515:flat?.39:hooves?.88:id===26?.93:quad?.66:seal?.39:.59
+ const headY=id===45?.765:flat?.56:seal?.81:id===26?1.98:tall?1.67:hooves?1.23:quad?1.02:1.19
  const headZ=crab?0:flat?.54:hooves?.696:quad?.56:bird?.22:.29
  const headSize=hooves?.8:wader?.66:bird?.75:flat?.83:.926
  const body=joint(rig),chest=joint(body,0,bodyY,-.09),neck=joint(body,0,bodyY+.08,headZ*.58)
@@ -134,8 +134,8 @@ export function pet(parent,a,rare=false){
   shape(neck,c,0,(headY-bodyY)*.43,.061,wader?.123:.274,(headY-bodyY)*.68+.092,wader?.14:.274,0,.26)
  }
  if(!crab){
-  shape(head,c,0,.036,-.036,.519,flat?.389:.47,.497)
-  shape(head,c,0,-.081,.124,.49,flat?.316:.35,.388)
+  shape(head,id===45?cream:c,0,.036,-.036,.519,flat?.389:.47,.497)
+  shape(head,id===45?cream:c,0,-.081,.124,.49,flat?.316:.35,.388)
   if(hooves)shape(head,c,0,-.06,.296,.292,.252,.316)
   if(id===20)for(let s of sides)shape(head,cream,.185*s,-.044,.327,.26,.312,.157,s*.31)
   if(id===37)shape(head,'#814225',-.259,.059,.328,.246,.281,.162,-.33)
@@ -163,9 +163,13 @@ export function pet(parent,a,rare=false){
  }
  for(let s of sides){
   if(frog||crab)shape(head,c,s*.298,.286,.298,.214,.216,.179)
+  if(id===45){
+   shape(head,ink,s*.245,.098,.354,.144,.339,.138,-s*.255,-.25)
+   shape(head,ink,s*.313,.324,.046,.118,.144,.316,-s*.25,-.19)
+  }
   if(is(13,15,34))shape(head,id===13?cream:ink,s*.238,.055,.396,.239,.244,.101,-s*.312)
   if(parrot)shape(head,cream,s*.246,.006,.387,.207,.198,.101)
-  let eye=joint(head,s*(frog||crab?.318:.233),frog||crab?.302:.058,frog||crab?.44:is(13,15,34,12,27,20,37)?.47:.446)
+  let eye=joint(head,s*(frog||crab?.318:.233),frog||crab?.302:.058,frog||crab?.44:is(13,15,34,12,27,20,37,45)?.47:.446)
   eye.rotation.y=s*.354;eyes.push(eye)
   let iris=is(35,23,38,39)?'#408497':is(2,13,14,17)?'#d9912e':'#69402e'
   shape(eye,'#ffffff',0,0,.024,.103,.119,.069,0,0,irisSurface(iris),enamel)
@@ -190,7 +194,7 @@ export function pet(parent,a,rare=false){
    }else{
    let ew=id===17?.285:hooves?.134:.163,eh=bunny?.46:id===17?.394:pointed?.25:.169
    let y=bunny?.342:pointed?.157:.08
-   shape(ear,is(34,15,5)?ink:c,0,y,0,ew,eh,.125,0,0,pointed?tip:round)
+   shape(ear,is(34,15,5,45)?ink:c,0,y,0,ew,eh,.125,0,0,pointed?tip:round)
    if(bunny)shape(ear,c,0,.185,-.011,.114,.327,.13)
    if(small)for(let j=0;j<3;j++)shape(ear,j===1?light:c,s*(.015+j*.044),.208,.01,.041,.085-j*.014,.041,-s*.23,0,tip)
    shape(ear,hooves?dark:peach,0,y-.01,.093,ew*.57,eh*.72,.054,0,0,pointed?tip:detail)
@@ -237,7 +241,7 @@ export function pet(parent,a,rare=false){
      shape(leg,id===26?peach:amber,0,-dy*.54,0,.041,dy*.46,.04)
      for(let k=-1;k<=1;k++)shape(leg,id===2?ink:amber,k*.056,-dy+.051,.095,.043,.045,.158).rotation.y=k*.32
     }else{
-     let legColor=is(34,15)?ink:c
+     let legColor=is(34,15,45)?ink:c
      const bend=(j?-.064:.076)*dy
      shape(leg,legColor,0,-dy*.239,bend*.47,hooves?.143:.141,dy*.418,.157)
      shape(leg,legColor,0,-dy*.589,bend,hooves?.083:.091,dy*.344,.098,0,j?-.097:.12)

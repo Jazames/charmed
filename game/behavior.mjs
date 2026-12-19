@@ -9,7 +9,8 @@ export const behavior=[
  'reach','sidestep','balance','stretch',
  'preen','croak','bask','preen',
  'graze','scent','gnaw','groom',
- 'graze','play','hop','graze'
+ 'graze','play','hop','graze',
+ '','','','','','scent'
 ]
 const {sin,cos,abs,max,min,PI}=Math
 const ramp=v=>{v=min(1,max(0,v));return v*v*(3-2*v)}

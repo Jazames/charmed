@@ -58,7 +58,8 @@ const themes=[
  ['Silk fans','#85203a','#ff9f90','fan'],['Leaf canopy','#135343','#9fdf68','leaf'],
  ['Velvet bows','#641d52','#c963a0','bow'],['Rose garden','#8a1937','#ff90a2','rose'],
  ['Starlight','#302559','#ffe18f','star'],['Rainbow ribbons','#6d3da0','#ffb537','rainbow'],
- ['Zebra ribbons','#292840','#fff5df','braid'],['Amber sunset','#a84026','#ffbf48','sun']
+ ['Zebra ribbons','#292840','#fff5df','braid'],['Amber sunset','#a84026','#ffbf48','sun'],
+ ['Iron stars','#384056','#d9edff','star']
 ]
 /// <summary>Read the role and its specific contribution from the material this resident produces.</summary>
 export function contribution(id){
