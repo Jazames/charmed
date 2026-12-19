@@ -29,23 +29,19 @@ export function wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin
   item.outfit={style,color}
   return item
  }
- /// <summary>Keep the chosen shade as the player pages through all thirty cuts.</summary>
+ /// <summary>Keep the chosen shade and current style while browsing the entire rack.</summary>
  function fitting(i,color,starting=false){
-  const start=Math.floor(i/6)*6
   const exit=starting?()=>create(4):()=>sewing(color)
-  const pageAt=offset=>()=>fitting((start+styles.length+offset)%styles.length,color,starting)
-  show('fit',dot(color)+' '+shades[color]+' · '+(1+start/6)+'/5','Pick an outfit to wear.',[
-   ...styles.slice(start,start+6).map((_,j)=>outfitCard(start+j,color,starting)),
-   card('◀','Previous',pageAt(-6)),card('↻','Turn',spin,'turn'),card('▶','Next',pageAt(6)),
-   closeCard(exit)
-  ],exit,null,i-start)
+  const list=styles.map((_,style)=>outfitCard(style,color,starting))
+  show('fit',dot(color)+' '+shades[color],'Pick an outfit to wear.',[
+   ...list,card('↻','Turn',spin,'turn'),closeCard(exit)
+  ],exit,null,i)
  }
- /// <summary>Show owned outfits in their saved colors, including multiple versions of one style.</summary>
- function closet(n=0){
-  const list=s.closet.slice(n,n+9).map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
-  if(n)list.push(card('◀','Previous',()=>closet(n-9)))
-  if(n+9<s.closet.length)list.push(card('▶','Next',()=>closet(n+9)))
-  show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(go)],go)
+ /// <summary>Open the closet at the worn garment, including its exact fabric color.</summary>
+ function closet(){
+  const list=s.closet.map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
+  const worn=s.closet.indexOf(R.garment(s.color,s.style))
+  show('closet','👗 Closet','Pick an outfit to wear.',[...list,closeCard(go)],go,null,Math.max(0,worn))
  }
  return {fitting,closet,sewing}
 }

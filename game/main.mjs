@@ -1,3 +1,4 @@
+import {carousel} from './carousel.mjs'
 import {orders} from './orders.mjs'
 import {jail} from './regiment.mjs'
 import {validCampaign,beginCampaign,trip,assignment} from './campaign.mjs'
@@ -26,6 +27,7 @@ const dot=i=>'<i style="background:'+colors[i]+'"></i>'
 const initial=()=>({x:0,z:180,face:Math.PI,yaw:0,pitch:0,bike:true,steps:0,moving:false,steer:0,lean:0,speed:0,look:0})
 let s=R.fresh(),p=initial(),slot=-1,menu='',buttons=[],focus=0,back,keys={},target=null,progress=0,auto=false,path=[]
 let table=null,interaction=null,outing=null
+let shelf=null,choices=[],repeatAt=0
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['story','uniform','combat','pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
  'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
@@ -73,10 +75,12 @@ function readChoice(item){
 }
 /// <summary>Move the highlight and preview the selected card.</summary>
 function select(i,audible=true){
- let nodes=document.querySelectorAll('.grid button')
+ const nodes=choices
  if(!nodes.length)return
  nodes[focus]?.classList.remove('focus');focus=(i+nodes.length)%nodes.length
- nodes[focus].classList.add('focus');nodes[focus].scrollIntoView({block:'nearest'})
+ nodes[focus].classList.add('focus')
+ if(shelf)shelf.highlight(focus)
+ else nodes[focus].scrollIntoView({block:'nearest'})
  if(interaction)interaction.choice=buttons[focus]
  else if(buttons[focus].outfit)preview({...s,...buttons[focus].outfit})
  const friend=buttons[focus].friend
@@ -86,7 +90,8 @@ function select(i,audible=true){
 }
 /// <summary>Follow the visible grid, including short rows and full-width buttons.</summary>
 function moveFocus(delta){
- const nodes=[...document.querySelectorAll('.grid button')]
+ if(shelf)return shelf.move(focus,delta)
+ const nodes=choices
  if(nodes.length<2)return
  const here=nodes[focus],rows=[...new Set(nodes.map(node=>node.offsetTop))]
  const row=rows.indexOf(here.offsetTop),step=Math.sign(delta)
@@ -102,6 +107,7 @@ function moveFocus(delta){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
+ shelf?.dispose();shelf=null
  interaction?.theater?.dispose()
  if(interaction?.line)sayName(null)
  outing=null
@@ -120,12 +126,19 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  $('menu').innerHTML=illustrated(brand+top+'<div class="grid">'+controls+'</div></section>')
  $('panel')?.classList.toggle('entering',entering)
  $('menu').dataset.screen=id
- document.querySelectorAll('.grid button').forEach((b,i)=>{
+ const grid=$('menu').querySelector('.grid')
+ choices=[...grid.querySelectorAll('button')]
+ const count=list.findIndex(item=>!item.outfit&&item.recipe==null&&item.product==null)
+ if(count>0)shelf=carousel(grid,choices,count,idx,select)
+ choices.forEach((b,i)=>{
   if(list[i].label)b.setAttribute('aria-label',list[i].label)
   b.onclick=()=>choose(i)
   b.onfocus=()=>{if(i!==focus)select(i)}
-  b.onpointerenter=()=>{if(i===focus)readChoice(list[i]);else select(i,false)}
-  b.onpointermove=()=>{if(i!==focus)select(i,false)}
+  if(!shelf)b.onpointerenter=()=>{if(i===focus)readChoice(list[i]);else select(i,false)}
+  b.onpointermove=e=>{
+   if(shelf&&(!shelf.hovering()||e.pointerType==='touch'||!e.movementX&&!e.movementY))return
+   if(i!==focus)select(i,false)
+  }
  })
  if(!interaction&&!['park','parkRide','spaDay'].includes(id)&&!list[idx].friend&&!list[idx].outfit)preview(s,q)
  select(idx,false)
@@ -134,6 +147,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
 function choose(i){effect(menu==='book'?'page':'choose');buttons[i]?.fn()}
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
+ shelf?.dispose();shelf=null
  interaction?.theater?.dispose()
  interaction=null
  $('quickPet').hidden=true
@@ -887,11 +901,11 @@ function friends(n=0){
  if(s.pets.length>n+6)list.push(card('▶','Next',()=>friends(n+6)))
  show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(go)],go)
 }
-/// <summary>Page through learned recipes by ID so new and older saves with gaps stay aligned.</summary>
+/// <summary>Focus the requested recipe by ID even when learned recipes have gaps.</summary>
 function kitchen(preferred){
  const known=foods.map((_,i)=>i).filter(i=>!teacher(s,'food',i))
- const selected=Math.max(0,known.indexOf(preferred)),start=selected-selected%6
- const list=known.slice(start,start+6).map(i=>{
+ const selected=Math.max(0,known.indexOf(preferred))
+ const list=known.map(i=>{
   const f=foods[i]
   const item=card(icon(f)+(s.bag[i]?' ×'+s.bag[i]:''),word(f),()=>{
    const needed=chosenFriend()?.food===i&&!s.bag[i]
@@ -907,8 +921,6 @@ function kitchen(preferred){
   item.recipe=i
   return item
  })
- if(start)list.push(card('◀','Previous',()=>kitchen(known[start-6])))
- if(start+6<known.length)list.push(card('▶','Next',()=>kitchen(known[start+6])))
  const next=chosenFriend(),partner=lunchPartner(s,next)
  if(partner){
   const pair=[next,partner]
@@ -919,7 +931,7 @@ function kitchen(preferred){
   },'main','Pack for two, '+pair.map(a=>word(a.label)+' and '+word(foods[a.food])).join(', ')))
  }
  const tip=next&&!s.bag[next.food]?lessonHint(s)+' Pick a snack for the '+word(next.label).toLowerCase()+'. Pack '+icon(foods[next.food])+' '+word(foods[next.food])+'.':'Pick a snack to pack.'
- show('kitchen','🍳 Kitchen',tip,[...list,closeCard(go)],go,null,selected-start)
+ show('kitchen','🍳 Kitchen',tip,[...list,closeCard(go)],go,null,selected)
 }
 /// <summary>Turn on the fitting room floor or in the initial character preview.</summary>
 function turnOutfit(){
@@ -939,13 +951,12 @@ function decor(){
  show('decor',title,list.length?'Pick a decoration for 4 coins.':'Your garden is complete!',[...list,closeCard(exit)],exit)
 }
 /// <summary>Show learned snacks or goods actually in stock. Keep the same selection after trading.</summary>
-function trade(buy,n=0,vendor=shop,selected=0){
+function trade(buy,vendor=shop,selected=0){
  const items=buy?foods.map((_,i)=>i).filter(i=>!teacher(s,'food',i)):
   goods.map((_,i)=>i).filter(i=>s.stock[i]>0)
  if(!items.length)return go()
- const start=Math.min(n,Math.floor((items.length-1)/6)*6)
  const exit=go,bag=buy?s.bag:s.stock
- const list=items.slice(start,start+6).map((i,j)=>{
+ const list=items.map((i,j)=>{
   const label=(buy?foods:goods)[i],cost=buy&&i!==0?2:1
   const name=word(label),count=bag[i]?' ×'+bag[i]:''
   const description=(buy?'Buy ':'Sell ')+name+' for '+cost+(cost===1?' coin':' coins')
@@ -953,13 +964,11 @@ function trade(buy,n=0,vendor=shop,selected=0){
    if(buy&&s.coins<cost)return toast('💰 '+cost,'You need more coins.')
    s.coins+=buy?-cost:cost;bag[i]+=buy?1:-1
    save();effect('coin')
-   trade(buy,start,vendor,!buy&&!bag[i]?null:j)
+   trade(buy,vendor,!buy&&!bag[i]?null:j)
   },'',description),recipe:buy?i:null,product:buy?null:i}
  })
  // Leave focus on Back if selling the last unit removes the selected tile.
  const idx=selected==null?null:Math.min(selected,list.length-1)
- if(start)list.push(card('◀','Previous',()=>trade(buy,start-6,vendor)))
- if(start+6<items.length)list.push(card('▶','Next',()=>trade(buy,start+6,vendor)))
  const title=(buy?vendor.icon+' '+vendor.name:'💰 Sell')+' · 💰 '+s.coins
  show('trade',title,buy?'Pick a snack to buy.':'Pick something to sell.',[...list,closeCard(exit)],exit,null,idx??list.length)
 }
@@ -1019,7 +1028,7 @@ function market(vendor=shop){
  if(vendor===shops[2])return visitStore('play')
  if(vendor===stops.play)return visits().playground(nearbyRide(p))
  if(princes.includes(vendor))return visits().court(vendor)
- trade(true,0,vendor)
+ trade(true,vendor)
 }
 /// <summary>Let any rider read the guide without changing a flower or starting a ride.</summary>
 function howToPlay(exit,page=0){
@@ -1188,6 +1197,7 @@ window.onkeydown=e=>{
  }
  if(!e.repeat){
   keys[k]=true
+  if(shelf&&Math.abs(dirs[k])===1)repeatAt=performance.now()+370
   input(menu&&k==='Escape'?'b':bindings[k]||dirs[k])
  }
 }
@@ -1430,6 +1440,10 @@ function advanceTo(t,background){
  const seconds=(t-last)/1000
  last=t
  axis=focused&&!background?pad.poll(t):[0,0,0,0]
+ if(shelf&&t>=repeatAt&&focused&&!background){
+  const step=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
+  if(step){moveFocus(step);repeatAt=t+205}
+ }
  const catchUp=background||!focused||!!s.ball
  let remaining=catchUp?Math.min(seconds,60):Math.min(seconds,.08)
  while(remaining>.00001){

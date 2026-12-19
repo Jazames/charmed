@@ -143,10 +143,23 @@ export function serve(parent,id){
    for(let j=0;j<12;j++)part(food,j%3?cream:'#ffd26a',.101*Math.sin(j*2.4),.215+j%3*.012,.101*Math.cos(j*2.4),.048,.052,.05,'rock')
    part(food,cream,0,.252,0,.083)
    break
+  case 12:{
+   // Match the purple, two-groove ice pop in the kitchen and the turtle's thought bubble.
+   const ice=group(food)
+   ice.rotation.z=-.17
+   box(ice,'#e4ae72',0,.068,0,.018,.074,.013)
+   box(ice,'#803b91',0,.206,0,.087,.105,.045)
+   part(ice,'#803b91',0,.306,0,.087,.058,.045)
+   for(const side of [-1,1]){
+    part(ice,'#ae6ac0',side*.049,.227,.041,.034,.116,.011)
+    part(ice,berry,side*.049,.227,.048,.019,.096,.008)
+    part(ice,'#d3a1ee',side*.043,.297,.055,.006,.018,.005)
+   }
+   break
+  }
   case 11:
-  case 12:
-   part(plate,id===11?toast:teal,0,.144,0,.123,.119,.123,'skirt').rotation.x=Math.PI
-   part(food,id===11?'#ff578b':'#97ddee',0,.251,0,.14,.116,.14)
+   part(plate,toast,0,.144,0,.123,.119,.123,'skirt').rotation.x=Math.PI
+   part(food,'#ff578b',0,.251,0,.14,.116,.14)
    for(let j=0;j<16;j++){
     const y=.016*(j%5),r=.139*Math.sqrt(1-(y/.116)**2)
     part(food,[cream,honey,mint,pink][j%4],r*Math.sin(j*2.4),.251+y,r*Math.cos(j*2.4),.006,.013,.006,'tube',Math.sin(j)*1.12)

@@ -125,7 +125,7 @@ Talk to the prince or press **H** (controller **Y** in the castle) for your curr
 
 ## Wardrobe
 
-The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. All the thumbnails show the chosen color. Highlight a style to see it on the current rider and press A once to wear it. Go back to cancel. The closet shows each outfit in its saved color.
+The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Use left and right to slide through outfits, wrapping around at either end. Press down for Turn or Back, then up to return to the outfit. The kitchen and market use the same controls. You can also swipe, use the mouse wheel or click the side arrows. All the thumbnails show the chosen color. Highlight a style to see it on the current rider and press A once to wear it. Go back to cancel. The closet shows each outfit in its saved color.
 
 The collection includes Regency, Victorian, industrial workwear, Edwardian and decade-inspired clothing from the 1920s to the 2020s. Other designs draw on ancient Mediterranean clothing, Norse apron dresses, Indian lehengas and saris, Chinese hanfu and qipao, and Japanese kimono and yukata. These are stylized interpretations. Long skirts gather above the bike pedals. The embroidered kimono, yukata and hanfu sleeves hang from the arms as the rider whistles and pedals.
 
@@ -139,7 +139,7 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 The intended pace is 46 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
-The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
+The castle always has cloth and ingredients. If a wild friend needs a recipe you have yet to learn, the guide points you to its teacher and remembers your destination. The Arctic wolf teaches Berry ice for the sea turtle. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
 
 The thought bubble shows an outfit color, alternating with the food once you know the recipe. The book shows both together. A heart marks a species already living at the castle. Only Bell Town's squirrel and pigeon require the starting color. Both take PB and J. The raven takes PB and J with the color taught by the pigeon. The chipmunk needs the raven's color and the squirrel's strawberry sandwich. Other squirrels share their local habitat's tastes.
 

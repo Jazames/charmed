@@ -381,7 +381,8 @@ async function ballCheck(page){
  await page.getByText('Pick a color.').waitFor()
  await click(0)
  await page.getByText('Pick an outfit to wear.').waitFor()
- await click(5)
+ for(let i=0;i<5;i++)await page.keyboard.press('ArrowRight')
+ await page.keyboard.press('Enter')
  assert.equal((await save()).style,5)
  const volume=await page.evaluate(async()=>{
   const {soundscape}=await import('./sound.mjs')

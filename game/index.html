@@ -291,8 +291,8 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 #actions .grid:has(.look),#menu[data-screen=bikes] .grid{font-size:clamp(12px,1.26vw,19px)}
 #menu[data-screen=bikes] #actions button{padding:.52em .7em}
 #menu[data-screen=bikes] #actions p{max-width:58em}
-#menu:is([data-screen=fit],[data-screen=closet],[data-screen=bikes]) #actions .grid{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}
-#menu:is([data-screen=fit],[data-screen=closet],[data-screen=bikes]) #actions .grid button{flex:none}
+#menu[data-screen=bikes] #actions .grid{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}
+#menu[data-screen=bikes] #actions .grid button{flex:none}
 #actions>.wishLine{position:absolute;top:3%;left:2%;font-size:clamp(11px,1.3vw,18px)}
 #actions>.wishLine :is(strong,.wishItem>span:not(.picture)){display:none}
 #signs.playmates :is([data-room=games],[data-room=catch]){background:#145753;box-shadow:0 0 0 2px #7fdcbc,0 0 .9em #bbffea}
@@ -304,6 +304,41 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 #menu[data-screen=combat] #actions .grid{justify-content:flex-end}
 #menu[data-screen=combat] #actions header{top:1%}
 @media(max-height:520px){#menu[data-screen=story] #actions p{font-size:.88em}}
+/* The player and the preview stay in view above a single row of choices. */
+#menu .grid.catalog{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:.24em;padding:0;overflow:visible;max-height:none;font-size:clamp(12px,1.2vw,19px)}
+#menu #actions .catalog{inset:auto 1.5% 1.5%}
+#menu #panel .catalog{font-size:clamp(12px,1.09vw,17px)}
+.catalog .shelf{position:relative;display:flex;align-items:center;justify-content:center;width:100%}
+.shelf.scrolling{padding-inline:2.75em}
+.shelf .viewport{overflow:clip;width:calc(9.3em * var(--visible));max-width:100%;touch-action:pan-y}
+.shelf .track{display:grid;grid-template-columns:100%;padding:1.05em 0 .7em;will-change:transform}
+.shelf .cell{grid-area:1/1;width:calc(100% / var(--visible));justify-self:center;padding:0 .48em;transform:translateX(calc(100% * var(--slot)))}
+.shelf .cell:has(.focus){z-index:1}
+#menu .catalog .cell button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:none;height:100%;min-height:6.5em;font-size:1em;line-height:1.1;padding:.44em .22em;border-radius:1.08em;background:linear-gradient(#fffef5,#fff1d9);border:2px solid #ffdfa0;box-shadow:0 .22em .2em #38223155;transition:transform .18s,box-shadow .18s}
+#menu .catalog .cell button.focus{outline:3px solid #ffbd37;outline-offset:1px;box-shadow:0 0 0 6px #66344982,0 .4em .7em #34193a66;background:linear-gradient(#fffbea,#ffdf86);transform:translateY(-.22em) scale(1.035);color:#56223e}
+#menu .catalog .cell button b{display:flex;align-items:center;justify-content:center;gap:.18em;margin:0 0 .24em;font-size:1.15em}
+#menu .catalog .cell :is(.picture,.friend){width:2.72em;height:2.72em}
+#menu .catalog .cell .look{height:clamp(40px,8.3vh,108px)}
+#menu .catalog .cell i{width:2.1em;height:2.1em;border-radius:50%}
+#menu .catalog .cell button small{font-size:.86em}
+#menu .catalog .cell small .picture{width:1.1em;height:1.1em}
+#menu .catalog .shelf .browse{display:none;position:absolute;top:50%;transform:translateY(-50%);margin:0;min-height:0;min-width:0;padding:0;height:1.42em;width:1.42em;line-height:1;border-radius:50%;background:#3d2542ee;color:#ffedb5;border:2px solid #f2c771;font:700 1.73em/1 Georgia,serif}
+#menu .catalog .shelf.scrolling .browse{display:grid;place-content:center;padding-bottom:.12em}
+#menu .catalog .shelf .browse:hover{background:#893556}
+.shelf .left{left:0}.shelf .right{right:0}
+.catalog .commands{display:flex;justify-content:center;align-items:center;gap:.74em;padding:0 .25em .48em}
+#menu .catalog .commands button{display:flex;align-items:center;gap:.38em;min-height:2.46em;padding:.32em .9em;font-size:.9em;border-radius:2em}
+#menu .catalog .commands button b{display:inline-block;margin:0;font-size:1.08em}
+#menu .catalog .commands button small{display:none}
+#menu .catalog .position{background:#34213ded;color:#fff1ce;border:1px solid #fdd995;border-radius:2em;padding:.38em .88em;font-size:.86em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#menu #panel .catalog .position{background:none;color:#634252;border-color:#d4a775}
+@media(max-height:540px),(max-width:650px){
+ #menu #actions .catalog{font-size:11px;bottom:1%;gap:0}
+ #menu .catalog .cell button{min-height:5.1em;font-size:.94em}
+ #menu .catalog .cell .look{height:3.25em}
+ #menu .catalog .cell :is(.picture,.friend){height:2.1em;width:2.1em}
+ #menu .catalog .commands{gap:.45em}
+}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
@@ -331,7 +366,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
+const modules='carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'
