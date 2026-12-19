@@ -2,8 +2,8 @@ import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
-import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades} from './rules.mjs'
-import {park,houses,shops,rides,castlePrince} from './town.mjs'
+import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades,garment} from './rules.mjs'
+import {park,houses,shops,rides,castlePrince,princes,stops} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
 export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
@@ -46,7 +46,7 @@ export function prepareGoal(s){
   wanted=animals.find(a=>!s.pets.some(q=>q.id===a.id))
   s.goal=wanted?.id??-1
  }
- if(!wanted)return
+ if(!wanted||ready(s,wanted))return
  const next=firstFriend(s,wanted)
  if(next!==wanted){
   s.pendingSite=sites.indexOf(wanted)
@@ -77,6 +77,54 @@ export function animalTrip(s,person){
  if(!stops.length)return
  const best=stops.filter(o=>o.score===stops[0].score)
  return best[(person.hair+(s.outingCount||0))%best.length]
+}
+/// <summary>Keep the visiting prince with this particular wild animal, including across dismounts and reloads.</summary>
+export function escortPrince(s,p){
+ const visit=s.escort
+ if(!visit||p.inside||s.guest||s.shopTrip||visit.site!==s.goalSite)return null
+ const a=sites[visit.site],person=stops[visit.key]
+ if(!a||a.id!==s.goal||!princes.includes(person)||visit.key===s.siege?.captured?.spouse)return null
+ return Math.hypot(p.x-a.x,p.z-a.z)<16?person:null
+}
+/// <summary>Ride alongside, then wait across from the parked bicycle with a clear view of the animal.</summary>
+export function escortPose(p,heading,parked,mounted){
+ const c=Math.cos(heading),v=Math.sin(heading)
+ const side=parked?.side===1?-1:1
+ const offset=[1.36*side,-1.36*side,0].find(d=>clear(p.x+d*c+.84*v,p.z-d*v+.84*c,.31))??0
+ const lead=offset ? .84 : 2.16
+ let x=p.x+offset*c+lead*v,z=p.z-offset*v+lead*c,face=heading
+ if(parked&&mounted<1){
+  const a=parked.face,cos=Math.cos(a),sin=Math.sin(a)
+  // Anchor both feet to the parked bike, even when the princess turns or walks around.
+  for(const across of [2.94,2.47,1.96]){
+   const footX=parked.x+across*side*cos+2.26*sin,footZ=parked.z-across*side*sin+2.26*cos
+   if(!clear(footX,footZ,.31))continue
+   x+=(footX-x)*(1-mounted);z+=(footZ-z)*(1-mounted)
+   const turn=a-side*.62-heading
+   face+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-mounted)
+   break
+  }
+ }
+ return {x,z,face,side}
+}
+/// <summary>After a failed whistle give only the missing supplies, once per outing. The snack is a single serving.</summary>
+export function outingGift(s,p,site){
+ const person=escortPrince(s,p)
+ if(!person||s.escort.site!==site||s.escort.helped)return
+ const a=sites[site],color=favorite(s,a)
+ if(ready(s,a))return
+ const present={}
+ if(s.bag[a.food]===0){
+  s.bag[a.food]++
+  present.returnFood=a.food
+ }
+ if(s.color!==color){
+  const outfit=garment(color,s.style)
+  if(!s.closet.includes(outfit))s.closet.push(outfit)
+  s.color=present.returnColor=color
+ }
+ s.escort.helped=true
+ return {person,present}
 }
 /// <summary>Offer only reachable second passengers whose food and color already match this trip.</summary>
 export function ridingPartners(s,p){

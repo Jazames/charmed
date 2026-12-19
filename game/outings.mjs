@@ -56,5 +56,6 @@ export function prince(root,person,bike=false){
  }
  part(crown,colors[person.color],0,.027,.223,.046)
  batchParts(crown)
+ model.crown=crown
  return model
 }

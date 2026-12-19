@@ -66,7 +66,15 @@ function conversation(root,hero,info){
  const gift=group(root)
  if(present?.flowers){flowers(gift);gift.scale.setScalar(.85)}
  if(present?.food!=null)serve(gift,present.food).plate.scale.setScalar(1.29)
- const reply=present?.returnFood!=null?serve(root,present.returnFood).plate:null
+ const fieldGift=id==='discover'&&present
+ const reply=present?.returnFood!=null||present?.returnColor!=null?group(root):null
+ if(present?.returnFood!=null)serve(reply,present.returnFood)
+ if(present?.returnColor!=null){
+  const parcel=group(reply,present.returnFood!=null?.27:0,.06,0)
+  part(parcel,colors[present.returnColor],0,0,0,.129,.106,.098,'box')
+  part(parcel,'#ffe8a7',0,0,0,.027,.111,.101,'box')
+  for(const side of [-1,1])part(parcel,'#ffe8a7',side*.044,.135,0,.047,.031,.018,'ring',side*.48)
+ }
  const animal=guest||q
  const friend=animal?visitor(root,animal,1.02):null
  return (t,elapsed,reduced)=>{
@@ -80,21 +88,22 @@ function conversation(root,hero,info){
    return
   }
   const u=ease(elapsed,0,reduced?.25:1.04)
-  const v=reply?(reduced?1:ease(elapsed,1.05,2.26)):0
+  const v=fieldGift?u:reply?(reduced?1:ease(elapsed,1.05,2.26)):0
+  const reach=fieldGift?1-v:u-v
   const walk=!present&&!reduced?1-ease(elapsed,0,.62):0
   const giving=present?Math.sin(Math.PI*(v||u)):0
   hero.root.position.set(-.95+.28*giving-walk*.85,0,.06)
   hero.root.rotation.y=1.05
-  hero.animate(t,{steps:elapsed*10,moving:walk>.04},present?1-(u-v)*.83:.08,0)
+  hero.animate(t,{steps:elapsed*10,moving:walk>.04},present?1-reach*.83:.08,0)
   royal.root.position.set(.95-.28*giving,0,0)
   royal.root.rotation.y=-.98
   const talk=(.5+.5*Math.sin(elapsed*19))*(1-ease(elapsed,1.68,2.17))
-  royal.animate(t,{steps:0},present?.9*(u-v):.1,0,0,1,null,{talk})
+  royal.animate(t,{steps:0},present?.9*reach:.1,0,0,1,null,{talk})
   gift.position.set(-.56+1.12*u,1.26+.28*giving,.302)
   gift.rotation.y=-.29*u
   if(reply){
    gift.visible=v<.12
-   reply.scale.setScalar(1.66*ease(v,0,.14))
+   reply.scale.setScalar(1.66*(fieldGift?1:ease(v,0,.14)))
    reply.position.set(.55-1.12*v,1.3+.23*giving,.34)
    reply.rotation.y=.48*v
   }

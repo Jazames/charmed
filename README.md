@@ -73,7 +73,7 @@ The four shops east of the fountain are the Market, Willow Spa, Playhouse and Bi
 
 - At the spa, your rider changes into a floral swimsuit for the visit. Check in alone, relax together or drop off one pet. Watch a ten-second visit with a bubble bath, hair care, nails and massage. Return to pick up a guest or call them home from Friends.
 - Walk or ride up to the slide, swings or seesaw at Bell Town Park. Ride side by side or let your pet try the slide and swings on their own. Call a pet if you came alone. Play catch here, in the castle playroom or from the pet menu.
-- Approach Prince Leo, Amir or Kai and press **A** or **Space** to start talking. Give him flowers for one coin, a packed snack or a pet. Each new heart earns a snack from the prince. Three gifts unlock a dance with him. Choose **Ride together** to follow him to a wild animal. At the end of the ride he shows you its favorite color and snack. Steer to leave the outing. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
+- Approach Prince Leo, Amir or Kai and press **A** or **Space** to start talking. Give him flowers for one coin, a packed snack or a pet. Each new heart earns a snack from the prince. Three gifts unlock a dance with him. Choose **Ride together** to follow him to a wild animal. At the end of the ride, choose **Meet**. He parks beside you and waits while you whistle. If the animal runs away, he gives you the snack or outfit you need, or both. Call the animal back and offer the snack. This gift works once per outing. You still learn the recipe by bringing its teacher home. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
 
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
 
@@ -205,6 +205,8 @@ Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits
 Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 
 Run `node --test ride-test.mjs player-test.mjs campaign-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+
+Run `node picker-browser-test.cjs` with Playwright and Chromium to check the kitchen, outfit carousel, keyboard and gamepad navigation, and retrying a mallard outing in an isolated save.
 
 Run `node campaign-browser-test.cjs` with Playwright and Chromium to test the invasion in an isolated, offline browser. It checks the warning recording, work sites, sewing, practice, combat, surrender, rescue and the ride to the prison. It loads test saves near the work sites to skip long rides. The route tests cover the full trips.
 

@@ -9,7 +9,7 @@ import {ornament} from './finery.mjs'
 import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
-import {sites,valley,openStretch,occupiedSites,clear} from './world.mjs'
+import {sites,valley,openStretch,occupiedSites,escortPose} from './world.mjs'
 import {createHall,rooms,princeSpot} from './hall.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
@@ -451,12 +451,13 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  if(royalRider){
   royalRider.root.visible=!!guidePrince
   if(guidePrince){
-   const c=Math.cos(viewFace),v=Math.sin(viewFace)
-   const side=[1.36,-1.36,0].find(d=>clear(p.x+d*c+.84*v,p.z-d*v+.84*c,.31))??0
-   const lead=side?.84:2.16,x=p.x+side*c+lead*v,z=p.z-side*v+lead*c
+   const {x,z,face,side}=escortPose(p,viewFace,transfer?.beside||p.park,mounted)
    royalRider.root.position.set(x,surface(x,z)+.02,z)
    royalRider.root.rotation.copy(hero.root.rotation)
-   royalRider.animate(t,p,0,1)
+   royalRider.root.rotation.y=face
+   royalRider.frame.position.x=(1-mounted)*side*.87
+   royalRider.crown.position.set(0,2.114-.08*mounted,-.048+.258*mounted)
+   royalRider.animate(t,seat?p:{steps:0},0,seat,0,side)
   }
  }
  const spouse=castlePrince(s)
@@ -522,7 +523,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    const happy=called&&e.gift>=.6
    b.classList.toggle('happy',happy)
    const miss=(called||e.escape)&&e.miss
-   const showColor=miss?miss==='color':Math.floor(t/2)%2||teacher(s,'food',a.food)
+   const showColor=miss?miss==='color':Math.floor(t/2)%2||(!s.bag[a.food]&&teacher(s,'food',a.food))
    let html=happy?illustrated('💕'):showColor?'<i style="background:'+colors[favorite(s,a)]+'"></i>':icon(foods[a.food])
    if(e.html!==html){e.html=html;b.innerHTML=html}
   }else b.hidden=true

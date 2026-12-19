@@ -87,6 +87,30 @@ async function playTest(){
   await page.keyboard.press('Enter')
   assert.equal((await state()).style,5)
   console.log('Food, wardrobe and controller checks passed')
+  await page.goto(new URL('rules.mjs',url).href)
+  const outing=await page.evaluate(async()=>{
+   const {fresh}=await import('./rules.mjs')
+   return {...fresh(),rare:[],closet:[0],lightMode:true,
+    position:{x:244,z:-345,bike:true,steps:0,yaw:0,face:Math.PI,pitch:0}}
+  })
+  const act=()=>page.keyboard.press('Space')
+  const action=async text=>page.locator('#action').filter({hasText:text}).waitFor()
+  await loadSlot({...outing,goal:31,goalSite:31,escort:{key:'amir',site:31}})
+  await action('Hop off')
+  await page.keyboard.press('b')
+  await action('Whistle')
+  await act()
+  await screen('discover')
+  const helped=await state()
+  assert.equal(helped.escort.helped,true)
+  assert.equal(helped.bag[15],1)
+  assert.equal(helped.color,6)
+  await click('Call the Mallard back')
+  await action('Offer')
+  await act()
+  await screen('name')
+  assert.equal((await state()).guest.id,31)
+  console.log('Mallard retry passed')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

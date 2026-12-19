@@ -5,7 +5,7 @@ import {jail} from './game/regiment.mjs'
 import assert from 'node:assert/strict'
 import {pet} from './game/wildlife.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {animalTrip,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {animalTrip,escortPrince,outingGift,escortPose,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
@@ -23,7 +23,7 @@ import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage}
 import {petNames,nameChoices} from './game/pictures.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute,foyer,princeSpot} from './game/hall.mjs'
-import {fresh,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
+import {fresh,garment,ready,teacher,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
 const scene=new Scene()
 valley(scene)
@@ -638,6 +638,68 @@ test('royal outings use free sites and return gifts are awarded once per heart p
  social(s,api).court(stops.kai)
  select('Give flowers')
  assert.equal(s.bag[2],1)
+})
+
+test('the outing survives dismount and reload, and only the chosen mallard earns a gift',()=>{
+ const a=sites[31],p={x:a.x,z:a.z+3,bike:true}
+ const s={...fresh(),goal:a.id,goalSite:31,style:5,closet:[0]}
+ assert.equal(outingGift(s,p,31),undefined)
+ s.escort={key:'amir',site:31}
+ assert.equal(escortPrince(s,p),stops.amir)
+ p.bike=false
+ const saved=JSON.parse(JSON.stringify(s))
+ assert.equal(escortPrince(saved,p),stops.amir)
+ assert.equal(escortPrince(saved,{...p,inside:true}),null)
+ assert.equal(escortPrince(saved,home),null)
+ assert.equal(escortPrince({...saved,goalSite:24},p),null)
+ assert.equal(outingGift(saved,p,24),undefined)
+ const gift=outingGift(saved,p,31)
+ assert.equal(gift.person,stops.amir)
+ assert.deepEqual(gift.present,{returnFood:15,returnColor:6})
+ assert.equal(saved.bag[a.food],1)
+ assert.deepEqual(saved.closet,[0,garment(6,5)])
+ assert.equal(saved.style,5)
+ assert.equal(teacher(saved,'food',a.food).id,29)
+ assert.equal(ready(saved,a),true)
+ assert.equal(offer(saved,a,31),true)
+ assert.equal(saved.bag[a.food],0)
+ assert.equal(escortPrince(saved,p),null)
+})
+
+test('a prince gives only what is missing and cannot duplicate a gift on the same outing',()=>{
+ const s={...fresh(),closet:[0]}
+ const {animal,site}=animalTrip(s,stops.leo)
+ assert.equal(animal.id,1)
+ Object.assign(s,{goal:animal.id,goalSite:site,escort:{key:'leo',site}})
+ assert.deepEqual(outingGift(s,animal,site).present,{returnFood:0})
+ assert.deepEqual(s.closet,[0])
+ s.bag[0]=0
+ assert.equal(outingGift(s,animal,site),undefined)
+ assert.equal(s.bag[0],0)
+ const turtle=sites[24]
+ Object.assign(s,{goal:24,goalSite:24,escort:{key:'kai',site:24}})
+ s.bag[turtle.food]=2
+ s.closet.push(garment(6,0))
+ assert.deepEqual(outingGift(s,turtle,24).present,{returnColor:6})
+ assert.equal(s.bag[turtle.food],2)
+ assert.equal(s.closet.length,2)
+ assert.ok(ready(s,turtle))
+ delete s.escort.helped
+ assert.equal(outingGift(s,turtle,24),undefined)
+})
+
+test('the dismounted prince waits by the bikes and leaves the bird visible on either side',()=>{
+ for(const side of [-1,1]){
+  const p={x:244,z:-345},bike={x:p.x-.86*side,z:p.z+.81,face:Math.PI,side}
+  const pose=escortPose(p,Math.PI,bike,0)
+  const waiting=escortPose({x:p.x+1,z:p.z+1},-.25,bike,0)
+  assert.ok(Math.hypot(pose.x-waiting.x,pose.z-waiting.z)<.001)
+  assert.ok(clear(pose.x,pose.z))
+  // Compare horizontal screen positions from the dismount camera.
+  const c=Math.cos(.77),v=Math.sin(.77)*side
+  const screen=({x,z})=>((x-p.x)*c-(z-p.z)*v)/(5.35-(x-p.x)*v-(z-p.z)*c)
+  assert.ok(Math.abs(screen(pose)-screen(sites[31]))>.15)
+ }
 })
 
 test('the expanded world preserves old saves and appends six new sites after the old regional encounters',()=>{
