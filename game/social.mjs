@@ -1,5 +1,6 @@
 import {animalTrip} from './world.mjs'
-import {animals,foods,word,goods,job,zones} from './rules.mjs'
+import {greetings,invitation,foodThanks,packed} from './dialogue.mjs'
+import {animals,foods,word,goods,job} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
 import {stops,princes,rides,castlePrince} from './town.mjs'
 
@@ -35,7 +36,8 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    if(s.bag[i]<1)return
    s.bag[i]--;give(i)
   }),recipe:i}]:[])
-  show('snacks','Pick a snack',list.length?'Choose one to share.':'Pack food in the castle kitchen first.',[...list,closeCard(exit)],exit,carried,0,{person})
+  const prompt=person?(list.length?greetings.snack:greetings.empty):(list.length?'Choose one to share.':'Pack food in the castle kitchen first.')
+  show('snacks','Pick a snack',prompt,[...list,closeCard(exit)],exit,carried,0,{person})
  }
  /// <summary>Show play choices for one particular pet, even when two friends share a species.</summary>
  function petMenu(i){
@@ -149,20 +151,21 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
     present.returnFood=treat
    }
    save();sound(523,659,784)
-   court(person,'Thank you for '+gift+'! '+(treat!=null?'I packed you a gift! +1 '+word(foods[treat]):'Shall we dance?'),present)
+   court(person,gift+' '+(treat!=null?packed(treat):greetings.anotherDance),present)
   }
   const list=[
    card('🌷','Give flowers<small>1 coin</small>',()=>{
     if(s.coins<1)return toast('Sell a good for a coin at the castle.')
-    s.coins--;thanks('the flowers',{flowers:true})
+    s.coins--;thanks(greetings.flowers,{flowers:true})
    }),
-   card('🥪','Give food',()=>snacks(back,i=>thanks('the '+word(foods[i]),{food:i}),person))
+   card('🥪','Give food',()=>snacks(back,i=>thanks(foodThanks(i),{food:i}),person))
   ]
   if(guest)list.push({...card(icon(animals[guest.id].label),'Take '+guest.name+' home',()=>pickup(guest)),friend:guest})
   else if(carried)list.push(card(icon(animals[carried.id].label),'Gift '+carried.name,()=>{
-   show('gift',person.name,'Let '+carried.name+' live with me? You can take your friend home any time.',[
-    closeCard(back),card('♥','Give '+carried.name,()=>{
-     const q=carried;q.away=key;delete s.carry;carried=null;thanks('my new friend '+q.name,{pet:q})
+   const question='Let '+carried.name+' stay with '+person.name+'?'
+   show('gift',question,greetings.hello,[
+    closeCard(back),card('♥','Give '+carried.name+'<small>Take your friend home any time.</small>',()=>{
+     const q=carried;q.away=key;delete s.carry;carried=null;thanks(greetings.meet,{pet:q})
     })
    ],back,carried,0,{person})
   }))
@@ -173,12 +176,12 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    list.push({...card(icon(a.label),'Ride together<small>'+word(a.label)+'</small>',()=>startOuting(person,trip)),say:word(a.label)})
   }
   if(married||score===3)list.unshift(card('🎻','Dance together',()=>{
-   show('date','A royal dance',person.name+' saved this dance for you.',[card('♥','Done',back)],back,null,0,{person})
+   show('date','A royal dance',greetings.date,[card('♥','Done',back)],back,null,0,{person})
    sound(587,740,880,1175)
   },'main'))
-  const welcome=trip?'Welcome home! Shall we dance or go for a ride?':'Welcome home! May I have this dance?'
-  const hello=trip?'Come with me! I spotted '+word(trip.animal.label)+' in '+zones[trip.animal.tier]+'.':score===3?'May I have this dance?':score?'So good to see you again!':'Hello! It’s lovely to meet you.'
-  const title=married?'💍 '+person.name:person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score)
+  const welcome=trip?greetings.homeRide:greetings.homeDance
+  const hello=trip?invitation(trip.animal):score===3?greetings.dance:score?greetings.again:greetings.hello+' '+greetings.meet
+  const title=present?.pet?person.name+' & '+present.pet.name:married?'💍 '+person.name:person.name+'  '+'♥'.repeat(score)+'♡'.repeat(3-score)
   show('court',title,reply||(married?welcome:hello),
    [...list,card('↩','Leave',go,'back')],go,carried,present&&score<3?list.length:0,{person,present,guest})
  }

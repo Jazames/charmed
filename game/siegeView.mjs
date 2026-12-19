@@ -229,7 +229,7 @@ function dialogue(scene,s,mode){
  const roster=taking?w.captured.pets:post>=0?[s.pets[w.posts[post]]]:mode==='pets'||mode==='reunion'?s.pets:mode==='lost'?[s.pets[0]]:[]
  const friends=roster.slice(0,6).map(q=>animal(scene,q,post===2?.92:post>=0?1.32:.81))
  const first=taking?animal(scene,s.pets[0],.86):null
- return (t,lens)=>{
+ return (t,lens,speaking)=>{
   const move=ease(t,0,1.85),turn=ease(t,1.8,2.45),away=ease(t,.7,5.4)
   site?.userData.run(t)
   const ready=capture||note||taking
@@ -241,7 +241,8 @@ function dialogue(scene,s,mode){
    mate.root.position.set(post>=0?2.65:capture?-.86+.43*move:taking?.59:note?-.65:.91,0,
     taking?-away*10:capture?3.5-2.78*move:-.24)
    mate.root.rotation.y=capture?2.58-turn*1.71:taking?PI:note?1.02:-.81
-   mate.animate(t,{moving:walking&&(taking||move<1),steps:t*8},.31+.154*sin(t*4),0)
+   const talk=speaking ? .53+.39*sin(t*19) : 0
+   mate.animate(t,{moving:walking&&(taking||move<1),steps:t*8},.31+.154*sin(t*4),0,0,1,null,{talk})
   }
   if(visitor){
    if(capture){
@@ -279,10 +280,10 @@ export function siegeView(s,mode,field){
  let elapsed=0
  return {
   /// <summary>Drive animation from the visible frame clock so slow hardware still shows the scene.</summary>
-  draw(renderer,aspect,dt){
+  draw(renderer,aspect,dt,speaking=false){
    elapsed+=dt
    lens.aspect=aspect;lens.updateProjectionMatrix()
-   animate(field?.time??elapsed,lens)
+   animate(field?.time??elapsed,lens,speaking)
    renderer.clear();renderer.render(scene,lens)
   },
   /// <summary>Free transient models without touching the castle and valley.</summary>

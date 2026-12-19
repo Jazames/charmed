@@ -366,7 +366,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
+const modules='dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

@@ -8,7 +8,10 @@ import {beginCampaign,assignment,posts,trip,buildPost,muster,answer,rescue,victo
 import {siegeView} from './game/siegeView.mjs'
 import {Matrix4,Vector3} from './game/vendor/three.module.js'
 import {princeDialogue} from './game/names.mjs'
-import {warning} from './game/campaign.mjs'
+import {warning,demand,protest} from './game/campaign.mjs'
+import {readFileSync} from 'node:fs'
+import {voiceScript} from './prince-lines.mjs'
+import {discovery,wear,sentences} from './game/dialogue.mjs'
 import {battlefield,advanceBattle} from './game/battle.mjs'
 
 /// <summary>Give each pet an identity and simulate a reload at any checkpoint.</summary>
@@ -51,6 +54,75 @@ test('the prince warns once at 25, including a two-basket arrival and a late wed
  s.siege.stage='march'
  assert.equal(beginCampaign(s).stage,'march')
 })
+test('each prince sentence has a complete independently decodable MP3 range',()=>{
+ const read=name=>readFileSync(new URL('./game/'+name,import.meta.url))
+ const names=JSON.parse(read('names.json'))
+ for(const line of [warning,demand,protest])assert.ok(names[line][1]>3,line)
+ const index=JSON.parse(read('prince.json')),data=read('prince.mp3')
+ assert.deepEqual(Object.keys(index).sort(),voiceScript().sort())
+ let offset=0
+ for(const [line,[start,end]] of Object.entries(index)){
+  assert.equal(start,offset,line)
+  assert.equal(data[start+4],0,line)
+  assert.ok(end-start>1400,line)
+  // 56 kbps mono MPEG-2 layer III at 22,050 Hz, with optional single-byte padding.
+  while(offset<end){
+   assert.equal(data.readUInt16BE(offset),0xfff3,line)
+   assert.equal(data[offset+2]&0xfc,0x70,line)
+   offset+=Math.floor(72000*56/22050)+((data[offset+2]>>1)&1)
+  }
+  assert.equal(offset,end,line)
+ }
+ assert.equal(offset,data.length)
+})
+
+test('replay ignores cancelled audio and the last sentence triggers exactly one cut',async t=>{
+ const {enableNames,princeDialogue,sayName,princeVoice}=await import('./game/names.mjs?voiceTest')
+ const sources=[],wait=()=>new Promise(resolve=>setTimeout(resolve,12))
+ const audio={
+  state:'running',currentTime:4,addEventListener(){},
+  async decodeAudioData(data){return {duration:data.byteLength/7000}},
+  createBufferSource(){
+   const source={connect(){},disconnect(){},stop(){this.stopped=true},
+    start(at,offset,duration){Object.assign(this,{at,offset,duration})}}
+   sources.push(source)
+   return source
+  }
+ }
+ t.mock.method(globalThis,'fetch',async path=>{
+  const data=readFileSync(new URL('./game/'+path.split('?')[0],import.meta.url))
+  return {json:async()=>JSON.parse(data),arrayBuffer:async()=>Uint8Array.from(data).buffer}
+ })
+ enableNames(audio)
+ let cuts=0
+ const shot=princeDialogue(warning,true,()=>cuts++)
+ await wait()
+ assert.ok(sources[0].duration>4)
+ shot.play()
+ await wait()
+ assert.ok(sources[0].stopped)
+ sources[0].onended()
+ shot.update(1)
+ assert.equal(cuts,0)
+ assert.ok(shot.speaking)
+ sources[1].onended()
+ shot.update(.4)
+ shot.update(10)
+ assert.equal(cuts,1)
+ const text=discovery(animals[31])+' '+wear(6)
+ const outing=princeDialogue(text,true)
+ await wait()
+ const queue=sources.slice(2)
+ assert.equal(queue.length,sentences(text).length)
+ assert.equal(queue[1].at,queue[0].at+queue[0].duration)
+ queue[0].onended()
+ assert.ok(outing.speaking)
+ sayName(null)
+ assert.ok(queue.slice(1).every(source=>source.stopped))
+ const voices=[{lang:'en-US',name:'Zira'},{lang:'en-US',name:'Microsoft David',localService:true}]
+ assert.equal(princeVoice(voices),voices[1])
+})
+
 test('the muted warning advances automatically once, with time to read',()=>{
  let transitions=0
  const voice=princeDialogue(warning,false,()=>transitions++)

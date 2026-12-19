@@ -1,5 +1,7 @@
+import {sentences} from './dialogue.mjs'
 const pronunciations={Niamh:'Neev',Saoirse:'Seer sha',Róisín:'Ro sheen',Júlio:'Zhoo lee oh',Inés:'Ee ness',Mei:'May',Aiko:'Eye ko',Koa:'Koh ah',Luz:'Loos',Téo:'Teh oh'}
-let timer,context,clips,playing,line,pending,sequence=0
+let timer,context,clips,dialogueBank,line,pending,sequence=0
+const playing=new Set()
 /// <summary>Prefer natural English female voices, then familiar installed voices on Windows, Android and macOS.</summary>
 export function nameVoice(voices){
  const english=voices.filter(v=>/^en(-|_|$)/i.test(v.lang))
@@ -28,74 +30,110 @@ export function enableNames(audio){
 function waitForGesture(name,options){
  pending=name?{name,options}:null
  const button=globalThis.document?.getElementById('enableNames')
- if(button)button.hidden=!name
+ if(button){
+  button.hidden=!name
+  if(name)button.textContent=options?.prince?'🔊 Tap to hear the prince':'🔊 Tap to hear names'
+ }
+}
+/// <summary>Keep the long dialogue bank compressed. Decode just the independent MP3 segments for this line.</summary>
+async function recordings(name,prince){
+ const original=await clips
+ const range=original?.[0][name]
+ if(range)return [{buffer:original[1],offset:range[0],duration:range[1]}]
+ if(!prince||!context)return
+ const revision=new URL(import.meta.url).search
+ dialogueBank??=Promise.all([
+  fetch('./prince.json'+revision).then(r=>r.json()),
+  fetch('./prince.mp3'+revision).then(r=>r.arrayBuffer())
+ ])
+ const [index,data]=await dialogueBank
+ const ranges=sentences(name).map(text=>index[text])
+ if(ranges.some(r=>!r))return
+ return Promise.all(ranges.map(async([start,end])=>{
+  const buffer=await context.decodeAudioData(data.slice(start,end))
+  return {buffer,offset:0,duration:buffer.duration}
+ }))
+}
+/// <summary>Queue complete sentences on the audio clock without gaps between browser events.</summary>
+function playClips(parts,request,options){
+ let duration=0
+ const start=context.currentTime
+ for(const part of parts){
+  const source=context.createBufferSource()
+  source.buffer=part.buffer
+  source.connect(context.destination)
+  source.onended=()=>{
+   source.disconnect()
+   playing.delete(source)
+   if(request===sequence&&!playing.size)options.ended?.()
+  }
+  playing.add(source)
+  source.start(start+duration,part.offset,part.duration)
+  duration+=part.duration
+ }
+ options.started?.(duration)
 }
 /// <summary>Prefer recorded speech and ignore completions from lines that were cancelled or replayed.</summary>
 export function sayName(name,options={}){
  const request=++sequence
  clearTimeout(timer)
  waitForGesture(null)
- if(playing){playing.stop();playing=null}
+ for(const source of playing)source.stop()
+ playing.clear()
  const synth=globalThis.speechSynthesis
  if(line){synth.cancel();line=null}
  if(!name)return
  timer=setTimeout(async()=>{
-  const recording=await clips
+  const parts=await recordings(name,options.prince).catch(()=>{dialogueBank=null})
   if(request!==sequence)return
-  const range=recording?.[0][name]
-  if(range){
+  if(parts){
    if(context.state!=='running')return waitForGesture(name,options)
-   const source=context.createBufferSource()
-   source.buffer=recording[1]
-   source.connect(context.destination)
-   source.onended=()=>{
-    source.disconnect()
-    if(playing===source)playing=null
-    if(request===sequence)options.ended?.()
-   }
-   playing=source
-   source.start(0,...range)
-   options.started?.(range[1])
+   return playClips(parts,request,options)
+  }
+  if(!synth||!globalThis.SpeechSynthesisUtterance){
+   if(!context)waitForGesture(name,options)
    return
   }
-  if(!synth||!globalThis.SpeechSynthesisUtterance)return
   line=new SpeechSynthesisUtterance(pronunciations[name]||name)
   const voice=(options.prince?princeVoice:nameVoice)(synth.getVoices())
   if(voice)line.voice=voice
   line.lang=voice?.lang||'en-US'
-  line.rate=options.prince?.97:.87
+  line.rate=options.prince ? .97 : .87
   line.onstart=()=>{if(request===sequence)options.started?.()}
   line.onend=()=>{if(request===sequence){line=null;options.ended?.()}}
   line.onerror=e=>{if(request===sequence&&e.error==='not-allowed')waitForGesture(name,options)}
   synth.resume()
   synth.speak(line)
- },125)
+ },options.prince?0:125)
 }
 /// <summary>Keep automatic cuts tied to the current scene. Allow reading time if speech is muted or blocked.</summary>
 export function princeDialogue(text,sound,advance){
- let remaining,speaking=false
+ let remaining,speaking=false,finished=false
  /// <summary>Restart this line and its timeout together, including the Repeat action.</summary>
  function play(){
   remaining=sound?6:4.5
-  speaking=false
+  speaking=false;finished=!sound
   if(sound)sayName(text,{
    prince:true,
    started(duration){
-    speaking=true
+    speaking=true;finished=false
     remaining=duration?duration+.75:Math.max(9,text.length/8)
    },
-   ended(){speaking=false;remaining=.3}
+   ended(){speaking=false;finished=true;remaining=.3}
   })
  }
  play()
  return {
   play,
+  /// <summary>Animate speech only during actual playback.</summary>
   get speaking(){return speaking},
+  /// <summary>Allow name previews again after the prince finishes.</summary>
+  get finished(){return finished},
   /// <summary>Advance once on a visible frame. Leaving the scene discards its timer.</summary>
   update(dt){
    remaining-=dt
    if(remaining<=0){
-    speaking=false
+    speaking=false;finished=true
     const done=advance
     advance=null
     done?.()

@@ -1,4 +1,5 @@
-import {animals,word,foods,favorite,shades} from './rules.mjs'
+import {greetings,reports,wear,findFriend,pack} from './dialogue.mjs'
+import {animals,word,favorite} from './rules.mjs'
 import {stops} from './town.mjs'
 import {icon} from './pictures.mjs'
 import {warning,demand,protest,uniforms,assignment,buildPost,trip,muster,answer,rescue,victory} from './campaign.mjs'
@@ -42,9 +43,9 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   if(!buildPost(s,p))return
   sound(440,554,659,880)
   const q=s.pets[w.posts.at(-1)]
-  const line=['The beavers are cutting logs for the castle fence.','The badgers found iron for your blade.','The birds are watching the mountain pass.'][w.posts.length-1]
+  const line=reports[w.posts.length-1]
   w.report=true
-  shot('work',post.job+' · '+q.name,line,[card('🏰','Report to the prince',home,'main'),card('🚲','Stay here',go)],go)
+  shot('work',post.job+' · '+q.name,line,[card('🏰','Report to the prince',home,'main'),card('🚲','Stay here',go)],go,line)
  }
  /// <summary>Offer a single attainable objective, including missing lessons and pet pickups.</summary>
  function prepare(){
@@ -54,7 +55,8 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   let text=a.order
   if(a.teacher){
    const b=a.teacher
-   text+=(b.id===a.id||a.post?.ids.includes(b.id)?' Find the ':' First find the ')+word(b.label)+' with '+shades[favorite(s,b)]+' and '+word(foods[b.food])+'.'
+   const first=b.id!==a.id&&!a.post?.ids.includes(b.id)
+   text=[text,findFriend(b,first),wear(favorite(s,b)),pack(b.food)].join(' ')
    list.push(card(icon(b.label),'Find '+word(b.label),()=>track(b.id),'main'))
   }else if(a.post){
    list.push(card(icon(animals[s.pets[a.i].id].label),'Take '+s.pets[a.i].name+' to '+a.post.name,()=>takeAlong(a),'main'))
@@ -69,7 +71,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   }
   if(w.uniform!=null)list.push(card('🧵','Change uniform',()=>approachRoom('sewing',true)))
   list.push(card('💍','Spend time together',chat),back)
-  shot('prepare',stops[s.spouse].name+'  ·  '+a.job+'  '+number+'/8',text,list,go)
+  shot('prepare',stops[s.spouse].name+'  ·  '+a.job+'  '+number+'/8',text,list,go,text)
  }
  /// <summary>Keep every objection distinct. Back and defend both decline the offer.</summary>
  function parley(){
@@ -142,8 +144,8 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
     return shot('lost','Rescue '+spouse+' · '+s.pets.length+'/24',ready?'Your new team is ready. Ride to the enemy camp to free everyone.':'Bring home '+(24-s.pets.length)+' more pets to lead a rescue.',[
      ready?card('⚔️','Launch rescue',()=>{if(rescue(s))story()},'main'):card('🐾','Find a friend',()=>track(s.goal)),back],go)
    }
-   case 'capture':case 'reunion':return shot(w.stage,w.stage==='capture'?'The castle is safe!':'Everyone is home!',spouse+' has captured the general. All your pets are safe and well.',[
-    card('🏰','Return to the castle',()=>{w.stage='won';go()},'main')])
+   case 'capture':case 'reunion':return shot(w.stage,w.stage==='capture'?'The castle is safe!':'Everyone is home!',greetings.victory,[
+    card('🏰','Return to the castle',()=>{w.stage='won';go()},'main')],null,greetings.victory)
    case 'won':delete w.visitJail;return shot('jail','Castle prison','The general is locked up behind the castle.',[card('🏰','Done',go)],go)
   }
  }

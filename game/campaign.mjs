@@ -14,6 +14,8 @@ export const recruits=[
  {id:44,job:'Scout the flanks',order:'We need a tiger from Jade Jungle to pounce on the fast scouts.'},
  {id:40,job:'Protect the pets',order:'An elephant can stand between the skeletons and our little friends.'}
 ]
+export const sewingOrder='Visit the sewing room and choose your field uniform.'
+export const practiceOrder='Take your bike to the training field and knock down three straw targets.'
 export const uniforms=[
  {title:'Roman legionary',icon:'🏛️',style:9,main:'#a22c34',trim:'#eecb80',metal:'#ffcb67'},
  {title:'Medieval knight',icon:'🛡️',style:6,main:'#42679e',trim:'#ebeaff',metal:'#c7dff5'},
@@ -31,8 +33,8 @@ export function assignment(s){
  const w=s.siege
  if(w?.stage!=='prepare')return null
  const post=posts[w.posts.length],recruit=recruits[w.recruits.length]
- if(!post&&w.uniform==null)return {job:'Sew a uniform',icon:'🧵',order:'Visit the sewing room and choose your field uniform.'}
- if(!post&&!w.trained)return {job:'Sword practice',icon:'⚔️',order:'Take your bike to the training field and knock down three straw targets.'}
+ if(!post&&w.uniform==null)return {job:'Sew a uniform',icon:'🧵',order:sewingOrder}
+ if(!post&&!w.trained)return {job:'Sword practice',icon:'⚔️',order:practiceOrder}
  const ids=post?.ids||[recruit.id]
  const i=s.pets.findIndex(q=>ids.includes(q.id))
  return {...(post||recruit),post,i,icon:post?.icon||animals[recruit.id].label.split(' ')[0],

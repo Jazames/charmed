@@ -325,7 +325,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   bubbleRoot.hidden=true;framing=false
   if(interaction.theater){
    moment.leave()
-   interaction.theater.draw(renderer,camera.aspect,dt)
+   interaction.theater.draw(renderer,camera.aspect,dt,interaction.voice?.speaking)
    return
   }
   const world=p.inside?hall.scene:scene

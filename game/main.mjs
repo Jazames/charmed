@@ -1,3 +1,4 @@
+import {discovery,wear,greetings,foodGift,outfitGift} from './dialogue.mjs'
 import {carousel} from './carousel.mjs'
 import {orders} from './orders.mjs'
 import {jail} from './regiment.mjs'
@@ -69,7 +70,7 @@ function card(pic,name,fn,cls='',label=''){return {pic,name,fn,cls,label}}
 const closeCard=fn=>card('↩','Back',fn,'back')
 /// <summary>Speak only named choices and never read a card's HTML aloud.</summary>
 function readChoice(item){
- if(interaction?.line)return
+ if(interaction?.line&&s.sound&&!interaction.voice?.finished)return
  const name=item.say||item.friend?.name||(item.friend?.label&&word(item.friend.label))||(menu==='name'&&petNames.includes(item.name)&&item.name)
  sayName(s.sound&&s.readNames!==false&&name)
 }
@@ -111,6 +112,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  interaction?.theater?.dispose()
  if(interaction?.line)sayName(null)
  outing=null
+ if(scene.person&&desc)scene.line=desc
  interaction=(inWorld.has(id)||id==='fit'&&p.inside)?Object.assign(scene,{id,q}):null
  walkTo=null;releaseCamera()
  $('quickPet').hidden=true
@@ -1022,7 +1024,7 @@ function discover(a){
  const {person,site}=outing
  s.outingCount=(s.outingCount||0)+1
  const q={id:a.id,rare:s.rare?.includes(a.id)}
- const tip='Look! '+word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'.'+(R.ready(s,a)?'':' Whistle and I’ll help if it runs away!')
+ const tip=discovery(a)+' '+wear(favorite(s,a))+(R.ready(s,a)?'':' '+greetings.help)
  const meet=()=>{
   s.escort={key:Object.keys(stops).find(k=>stops[k]===person),site}
   p.face=Math.atan2(a.x-p.x,a.z-p.z)
@@ -1036,14 +1038,14 @@ function discover(a){
 function helpOnOuting(e,{person,present}){
  const {returnFood:food,returnColor:color}=present
  const gifts=[]
- if(food!=null)gifts.push(word(foods[food]))
- if(color!=null)gifts.push(shades[color]+' outfit')
+ if(food!=null)gifts.push(foodGift(food))
+ if(color!=null)gifts.push(outfitGift(color))
  const retry=()=>{
   go()
   if(p.bike)mount(()=>whistle(e))
   else whistle(e)
  }
- const message='A gift for you! '+gifts.join(' + ')+'. Let’s try again!'
+ const message=[...gifts,greetings.retry].join(' ')
  save();sound(523,659,784)
  show('discover',person.name,message,[
   card(icon(e.a.label),'Call the '+word(e.a.label)+' back',retry,'main'),closeCard(go)

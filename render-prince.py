@@ -1,0 +1,53 @@
+"""<summary>Build the prince speech bank with Piper Ryan medium, lameenc, numpy and Node.</summary>"""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import lameenc
+import numpy as np
+import onnxruntime
+from piper_tts import PiperVoice, SynthesisConfig
+
+onnxruntime.disable_telemetry_events()
+voice = PiperVoice.load(sys.argv[1])
+sampleRate = voice.config.sample_rate
+script = json.loads(subprocess.check_output([
+    'node', '--input-type=module', '-e',
+    "import {voiceScript} from './prince-lines.mjs'; console.log(JSON.stringify(voiceScript()))"
+]))
+pronunciations = {
+    'PB and J': 'peanut butter and jelly', 'Town & trail': 'Town and Trail'
+}
+
+
+def record(text):
+    """<summary>Encode one complete sentence with its own MP3 frames for independent decoding.</summary>"""
+    for name, spoken in pronunciations.items():
+        text = text.replace(name, spoken)
+    samples = np.concatenate([chunk.audio_float_array for chunk in voice.synthesize(
+        text, syn_config=SynthesisConfig(length_scale=1.04))])
+    active = np.flatnonzero(abs(samples) > .006)
+    samples = samples[max(0, active[0]-1200):active[-1]+2400]
+    samples = np.pad(samples, (400, 1900))
+    samples *= .88 / max(abs(samples))
+    encoder = lameenc.Encoder()
+    encoder.set_bit_rate(56)
+    encoder.set_in_sample_rate(sampleRate)
+    encoder.set_channels(1)
+    encoder.set_quality(2)
+    return encoder.encode((samples*32767).astype('<i2').tobytes()) + encoder.flush()
+
+
+index = {}
+data = bytearray()
+for i, text in enumerate(script):
+    start = len(data)
+    data.extend(record(text))
+    index[text] = [start, len(data)]
+    if i % 25 == 0:
+        print(i, 'of', len(script), flush=True)
+Path('game/prince.mp3').write_bytes(data)
+Path('game/prince.json').write_text(json.dumps(index, ensure_ascii=False, indent=None).replace('], ', '],\n')+'\n', encoding='utf8')
+print(len(index), 'sentences recorded')

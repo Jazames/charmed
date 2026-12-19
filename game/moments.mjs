@@ -97,7 +97,7 @@ function conversation(root,hero,info){
   hero.animate(t,{steps:elapsed*10,moving:walk>.04},present?1-reach*.83:.08,0)
   royal.root.position.set(.95-.28*giving,0,0)
   royal.root.rotation.y=-.98
-  const talk=(.5+.5*Math.sin(elapsed*19))*(1-ease(elapsed,1.68,2.17))
+  const talk=info.voice?.speaking ? .53+.39*Math.sin(elapsed*19) : 0
   royal.animate(t,{steps:0},present?.9*reach:.1,0,0,1,null,{talk})
   gift.position.set(-.56+1.12*u,1.26+.28*giving,.302)
   gift.rotation.y=-.29*u
