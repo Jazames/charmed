@@ -17,7 +17,7 @@ import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,liftPet,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
-import {home,freePosition,route,advance,escapeRun,treeImpact,destination,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
+import {home,freePosition,route,advance,escapeRun,treeImpact,destination,prepareGoal,lessonHint,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
@@ -159,12 +159,7 @@ function slots(){
    slot=i
    if(!d)return create()
    s=d;R.upgrade(s)
-   if(animals[s.goal]&&!s.guest){
-    const selected=chosenFriend()
-    const next=selected?R.firstFriend(s,selected):animals.find(a=>!s.pets.some(q=>q.id===a.id))
-    if(next!==selected)delete s.goalSite
-    s.goal=next?.id??-1
-   }
+   prepareGoal(s)
    p=d.position||initial()
    if(!Number.isInteger(s.carry)||!s.pets[s.carry]||s.pets[s.carry].away)delete s.carry
    restoreBall(s,p)
@@ -174,7 +169,7 @@ function slots(){
    stop(p)
    if(!p.bike&&!p.inside&&!p.park)p.park=alongside()
    if(s.guest&&!R.newest(s).name)return naming()
-   go();resumeStory()
+   go();if(!resumeStory()&&lessonHint(s))toast(lessonHint(s))
   },'', ['Tulip','Sunflower','Blossom'][i]+(d?' Continue':' Start'))
  })
  list.push(card('📂','Import a backup',()=>$('importer').click(),'wide'))
@@ -236,7 +231,7 @@ function returnHome(){
  returning=true;ride()
 }
 /// <summary>Take the rider to the room they need before pointing to a distant animal.</summary>
-function track(id){
+function track(id,pendingSite){
  clearMissionRoute()
  delete s.shopTrip
  if(animals[id]&&s.pets.some(q=>q.id===id)){
@@ -244,6 +239,8 @@ function track(id){
   go();return returnHome()
  }
  delete s.goalSite
+ if(pendingSite!=null)s.pendingSite=pendingSite
+ else if(s.goal!==id)delete s.pendingSite
  s.goal=id
  const a=chosenFriend()
  returning=!!a&&!R.ready(s,a)
@@ -447,11 +444,13 @@ function helpFriend(){
  delete s.shopTrip
  const a=target.a,first=R.firstFriend(s,a)
  if(first!==a){
-  show('learn',word(a.label),'Meet the '+word(first.label)+' first.',[
-   card(icon(first.label),word(first.label),()=>track(first.id),'main'),closeCard(go)
+  const pendingSite=target.i
+  show('learn',word(a.label),lessonHint(s,a)+' Meet the '+word(first.label)+' first.',[
+   card(icon(first.label),word(first.label),()=>track(first.id,pendingSite),'main'),closeCard(go)
   ],go,first)
   return
  }
+ delete s.pendingSite
  s.goal=a.id;s.goalSite=target.i
  go();returnHome()
 }
@@ -534,11 +533,16 @@ function gateStep(dt){
  delete s.shopTrip
  if(s.goal===-2)s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
  if(!s.guest){
+  prepareGoal(s)
   go()
-  if(!resumeStory()&&visiting)approachRoom('spouse')
+  if(!resumeStory()){
+   if(visiting)approachRoom('spouse')
+   else if(lessonHint(s))toast(lessonHint(s))
+  }
   return
  }
  const friends=R.passengers(s),lessons=R.deliver(s)
+ prepareGoal(s)
  if(s.tutorial)s.tutorial=s.goal===-1?undefined:'pack'
  go();sound(523,659,784,1047)
  welcome(friends,lessons)
@@ -914,7 +918,7 @@ function kitchen(preferred){
    toast(pair.map(a=>icon(a.label)+' '+icon(foods[a.food])).join(' + '),'Two snacks packed!')
   },'main','Pack for two, '+pair.map(a=>word(a.label)+' and '+word(foods[a.food])).join(', ')))
  }
- const tip=s.tutorial&&next&&!s.bag[next.food]?'Pick a snack for the '+word(next.label).toLowerCase()+'. Pack '+icon(foods[next.food])+' '+word(foods[next.food])+'.':'Pick a snack to pack.'
+ const tip=next&&!s.bag[next.food]?lessonHint(s)+' Pick a snack for the '+word(next.label).toLowerCase()+'. Pack '+icon(foods[next.food])+' '+word(foods[next.food])+'.':'Pick a snack to pack.'
  show('kitchen','🍳 Kitchen',tip,[...list,closeCard(go)],go,null,selected-start)
 }
 /// <summary>Turn on the fitting room floor or in the initial character preview.</summary>
@@ -989,6 +993,7 @@ function visits(){
 function startOuting(person,{site,animal}){
  clearMissionRoute()
  returning=false;delete s.shopTrip
+ delete s.pendingSite
  s.goal=animal.id;s.goalSite=site
  outing={person,site}
  go()
@@ -1001,7 +1006,7 @@ function discover(a){
  const {person}=outing
  s.outingCount=(s.outingCount||0)+1
  const q={id:a.id,rare:s.rare?.includes(a.id)}
- const tip='Look! '+word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'.'
+ const tip='Look! '+word(a.label)+' likes '+shades[favorite(s,a)]+' and '+word(foods[a.food])+'. '+lessonHint(s,a)
  const meet=()=>{go();if(p.bike)mount()}
  show('discover',person.name,tip,[card(icon(a.label),'Meet the '+word(a.label),meet,'main'),closeCard(go)],go,null,0,{person,guest:q})
  save();nearby('call',a.id,1,0,0)
@@ -1060,7 +1065,7 @@ $('importer').onchange=async e=>{
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
   let petOk=q=>valid(q.id,animals.length)&&petNames.includes(q.name)
   const riding=R.passengers(d)
-  if(!validCampaign(d,petOk)||d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
+  if(d.pendingSite!=null&&!valid(d.pendingSite,sites.length)||!validCampaign(d,petOk)||d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
    d.spouse!=null&&!princes.includes(stops[d.spouse])||!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
    d.frontGuest&&(!d.garage?.basket||!d.guest?.name)||
    riding.some(q=>!valid(q.id,animals.length)||q.name&&!petOk(q)||q.site!=null&&(!valid(q.site,sites.length)||sites[q.site].id!==q.id))||

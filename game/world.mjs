@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
 import {inWater,road,bridges,river,height,lane} from './paths.mjs'
-import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite} from './rules.mjs'
+import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades} from './rules.mjs'
 import {park,houses,shops,rides,castlePrince} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
@@ -29,6 +29,39 @@ export function destination(s,index=s.goalSite){
  const taken=occupiedSites(s)
  if(Number.isInteger(index)&&sites[index]?.id===s.goal&&!taken.has(index))return sites[index]
  return sites.find((a,i)=>a.id===s.goal&&!taken.has(i))
+}
+/// <summary>Guide the rider through missing lessons and resume the exact original encounter when ready.</summary>
+export function prepareGoal(s){
+ if(s.guest)return
+ const pending=s.pendingSite
+ delete s.pendingSite
+ if(Number.isInteger(pending)&&sites[pending]&&!occupiedSites(s).has(pending)){
+  s.goal=sites[pending].id
+  s.goalSite=pending
+ }
+ if(!animals[s.goal])return
+ let wanted=destination(s)
+ if(!wanted){
+  delete s.goalSite
+  wanted=animals.find(a=>!s.pets.some(q=>q.id===a.id))
+  s.goal=wanted?.id??-1
+ }
+ if(!wanted)return
+ const next=firstFriend(s,wanted)
+ if(next!==wanted){
+  s.pendingSite=sites.indexOf(wanted)
+  s.goal=next.id
+  delete s.goalSite
+ }
+}
+/// <summary>Explain a recipe or dye detour without offering a locked item in the kitchen.</summary>
+export function lessonHint(s,wanted=sites[s.pendingSite]){
+ if(!wanted)return ''
+ const cook=teacher(s,'food',wanted.food),color=favorite(s,wanted)
+ const friend=cook||teacher(s,'cloth',color)
+ if(!friend)return ''
+ const reward=cook?word(foods[wanted.food]):shades[color]+' outfits'
+ return 'The '+word(friend.label)+' teaches '+reward+' for the '+word(wanted.label)+'.'
 }
 /// <summary>Invite the princess to meet a wild neighbor, favoring new friends who like her outfit.</summary>
 export function animalTrip(s,person){

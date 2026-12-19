@@ -69,7 +69,7 @@ export function answer(s,surrender){
  if(w.stage!=='pets'){w.stage=w.stage==='messenger'?'prince':'pets';return}
  w.captured={pets:s.pets.splice(1),spouse:s.spouse}
  delete s.pets[0].away
- for(const key of ['spouse','carry','shopTrip','goalSite','lastBall','ball','guest','frontGuest','legacyFoods','legacyColors'])delete s[key]
+ for(const key of ['spouse','carry','shopTrip','goalSite','pendingSite','lastBall','ball','guest','frontGuest','legacyFoods','legacyColors'])delete s[key]
  // Even shelves hold food. Yarn, decorations and metal stay at home.
  for(let i=0;i<s.stock.length;i+=2)s.stock[i]=0
  s.bag.fill(0)
@@ -96,7 +96,7 @@ export function victory(s){
  }else w.stage='capture'
  delete s.carry
  s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
- delete s.goalSite
+ delete s.goalSite;delete s.pendingSite
  return true
 }
 /// <summary>Reject incomplete story checkpoints and invalid identities in imported backups.</summary>

@@ -5,7 +5,7 @@ import {jail} from './game/regiment.mjs'
 import assert from 'node:assert/strict'
 import {pet} from './game/wildlife.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {animalTrip,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {animalTrip,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
@@ -704,4 +704,41 @@ test('the spouse lives in the foyer only in the married save and is reachable fr
  assert.ok(choices.some(item=>item.name==='Dance together'))
  social(s,api).court(stops.kai)
  assert.ok(choices.every(item=>item.name!=='Dance together'))
+})
+
+test('an early sea turtle outing leads through the missing cooks and back to Berry ice',()=>{
+ let s=fresh()
+ s.pets=animals.slice(0,21).map(({id})=>({id,site:id}))
+ s.goal=s.goalSite=24
+ prepareGoal(s)
+ assert.match(lessonHint(s),/Arctic wolf teaches Berry ice/)
+ // The polar bear teaches the sandwich required to adopt the Arctic wolf.
+ for(const id of [21,23]){
+  assert.equal(s.goal,id)
+  assert.equal(s.pendingSite,24)
+  const a=destination(s)
+  assert.ok(make(s,'cloth',favorite(s,a)))
+  assert.ok(make(s,'food',a.food))
+  assert.ok(offer(s,a))
+  s.guest.name='Pip'
+  s=JSON.parse(JSON.stringify(s))
+  prepareGoal(s)
+  deliver(s)
+  prepareGoal(s)
+ }
+ assert.equal(s.pendingSite,undefined)
+ assert.equal(destination(s),animals[24])
+ s.stock.fill(0)
+ assert.ok(make(s,'food',12))
+ assert.equal(s.bag[animals[24].food],1)
+ assert.ok(make(s,'cloth',favorite(s,animals[24])))
+ assert.ok(offer(s,animals[24]))
+})
+
+test('an already learned recipe stays available, including legacy unlocks',()=>{
+ const s={...fresh(),goal:24,legacyFoods:[12],pets:[{id:20}]}
+ prepareGoal(s)
+ assert.equal(s.goal,24)
+ assert.equal(lessonHint(s),'')
+ assert.ok(make(s,'food',12))
 })
