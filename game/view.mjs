@@ -1,3 +1,4 @@
+import {construction} from './construction.mjs'
 import {campaignSites} from './regiment.mjs'
 import {buildPlayground} from './playground.mjs'
 import {createSpa} from './spa.mjs'
@@ -136,8 +137,11 @@ function shadow(g,r){
 }
 /// <summary>Start the pickup after rebuilding the companion on its new owner.</summary>
 export function liftPet(bed){hero.lift?.(bed)}
+/// <summary>Apply the chosen flower's terrain before checking a saved position for collisions.</summary>
+export function restoreTerrain(s){environment.setWorks(s.siege?.posts.length||0)}
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p,person){
+ restoreTerrain(s)
  invalidateView();release(actors);release(yard)
  if(p.inside){
   hall??=createHall();hall.sync(s);hall.scene.add(actors);labelPrince(castlePrince(s))
@@ -381,13 +385,17 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
  if(menu)drawPreview(menu,t)
 }
 /// <summary>Use the real street, park or shop as the backdrop and avoid duplicate actors.</summary>
-function drawBackdrop(lens,t,s,center){
+function drawBackdrop(lens,t,s,center,work=false){
  environment.update(lens,t,0,s.lightMode);mills(t,lens)
  sun.position.set(center.x-11,18,center.z+8);sun.target.position.set(center.x,0,center.z)
- const hide=[actors,trail,...courtiers.map(c=>c.m.root),...entries.map(e=>e.toy)].filter(g=>g?.visible)
+ const hide=[actors,trail,work&&yard,...courtiers.map(c=>c.m.root),...entries.map(e=>e.toy)].filter(g=>g?.visible)
  for(const item of hide)item.visible=false
  renderer.clear();renderer.render(scene,lens)
  for(const item of hide)item.visible=true
+}
+/// <summary>Film an operation in the current valley, replacing the marker with the works as they rise.</summary>
+export function workScene(s,index,effect){
+ return construction(scene,s,index,environment,(lens,t,state,post)=>drawBackdrop(lens,t,state,post,true),effect)
 }
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
 function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince){

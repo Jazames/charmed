@@ -165,8 +165,9 @@ export function creature(parent,a,rare,skeleton,joint){
    a.set(0,base+.049,.351);b.set(-.14*tuck,base+.47,.705)
    d.set(head.position.x,top-.38*tuck,-.04-.13*tuck);e.copy(head.position);e.y-=.059
    neck(a,b,d,e)
-   wings[0].rotation.z=-.254*glance
-   wings[1].rotation.z=.43*tuck+.132*groom+.254*glance
+   const flap=Math.max(0,stride-1)*(.87+.82*sin(t*15))
+   wings[0].rotation.z=-.254*glance-flap
+   wings[1].rotation.z=.43*tuck+.132*groom+.254*glance+flap
    for(let {leg,mid,s} of legs){
     let lift=pink&&s===-1?tuck:0
     leg.rotation.x=step*.32*s+1.32*lift

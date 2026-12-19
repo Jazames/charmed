@@ -28,7 +28,7 @@ function paint(){
  return map
 }
 /// <summary>Bake a branched tree into a single indexed mesh in units of tree height.</summary>
-function tree(type,detailed){
+export function tree(type,detailed){
  const pos=[],color=[],uv=[],index=[],rnd=randomStream(727+type),detail=randomStream(443+type)
  const wood=new T.Color(type===1?'#5c3935':type===5?'#ab7444':'#705137')
  const point=(x,y,z,c,k,u,v,bark=false)=>{
@@ -207,6 +207,7 @@ function blossoms(scene,places){
   }
   bloom.count=0
   for(const p of nearby){
+   if(p.cleared)continue
    if(bloom.count>=240)break
    const drift=p.x*.37+p.z*.51
    for(let j=0;j<(lite?4:12);j++){
@@ -228,10 +229,10 @@ function blossoms(scene,places){
 /// <summary>Share eight meshes across the valley and refresh their instance lists only as the camera travels.</summary>
 export function forest(scene,places,breeze){
  const rnd=randomStream(438),material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:paint()})
- const range={value:112},scatter=blossoms(scene,places)
+ const range={value:112},focusDistance={value:0},scatter=blossoms(scene,places)
  material.onBeforeCompile=shader=>{
-  shader.uniforms.breeze=breeze;shader.uniforms.range=range
-  shader.vertexShader='uniform float breeze,range; varying float cover;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.breeze=breeze;shader.uniforms.range=range;shader.uniforms.focusDistance=focusDistance
+  shader.vertexShader='uniform float breeze,range,focusDistance; varying float cover;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 foot=instanceMatrix[3].xyz;
    vec3 trunk=(viewMatrix*vec4(foot,1.)).xyz;
@@ -239,6 +240,11 @@ export function forest(scene,places,breeze){
    float wind=sin(breeze*1.24+foot.x*.43+foot.z*.18)+.3*sin(breeze*2.3+position.x*17.);
    transformed.x+=.008*wind*position.y*position.y;
    float sight=max(abs(trunk.x)-height*.18,-trunk.z-4.3);
+   // Keep the foreground canopy out of the shot as the construction camera pulls back.
+   if(focusDistance>0.){
+    float depth=-(viewMatrix*vec4(foot+vec3(0.,height*.54,0.),1.)).z;
+    sight=min(sight,max(abs(trunk.x)-height*.4-2.,depth-focusDistance+1.));
+   }
    cover=smoothstep(-.52,.62,sight)*(1.-smoothstep(range-17.,range,length(cameraPosition-foot)));
   `)
   shader.fragmentShader='varying float cover;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -264,18 +270,20 @@ export function forest(scene,places,breeze){
   temp.position.set(p.x,p.y,p.z);temp.rotation.y=rnd()*tau
   temp.scale.set(p.h*(.83+rnd()*.26),p.h,p.h*(.83+rnd()*.26));temp.updateMatrix()
   const tint=new T.Color().setRGB(.79+rnd()*.31,.81+rnd()*.26,.8+rnd()*.28)
-  tiles.get(cell).push({...p,matrix:temp.matrix.clone(),tint})
+  tiles.get(cell).push({place:p,matrix:temp.matrix.clone(),tint})
  }
  // Cull before instancing. A single forest-wide bounding box would submit every
  // trunk behind the rider to the GPU, especially expensive on integrated graphics.
  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere()
  const lastRotation=new T.Quaternion()
- let lastX=Infinity,lastZ=Infinity,lastLens=0
- return (camera,lite)=>{
+ let lastX=Infinity,lastZ=Infinity,lastLens=0,lastRevision=-1
+ return (camera,lite,revision=0)=>{
+  focusDistance.value=camera.userData.focusDistance||0
   scatter(camera,breeze.value,lite)
   const {x,z}=camera.position,r=lite?83:110
   const lens=camera.projectionMatrix.elements[0]
-  if(range.value===r&&lastLens===lens&&(x-lastX)**2+(z-lastZ)**2<.64&&lastRotation.angleTo(camera.quaternion)<.042)return
+  if(lastRevision===revision&&range.value===r&&lastLens===lens&&(x-lastX)**2+(z-lastZ)**2<.64&&lastRotation.angleTo(camera.quaternion)<.042)return
+  lastRevision=revision
   lastX=x;lastZ=z;lastRotation.copy(camera.quaternion);lastLens=lens;range.value=r
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -285,14 +293,15 @@ export function forest(scene,places,breeze){
    for(let b=Math.floor((z-outer)/36);b<=Math.floor((z+outer)/36);b++){
     const cell=tiles.get(a*100+b)
     if(!cell)continue
-    for(const p of cell){
+    for(const {place:p,matrix,tint} of cell){
+     if(p.cleared)continue
      const d=(x-p.x)**2+(z-p.z)**2
      if(d>outer*outer)continue
      bounds.center.set(p.x,p.y+p.h*.52,p.z)
      bounds.radius=p.h*.89+1.6+.055*Math.sqrt(d)
      if(!frustum.intersectsSphere(bounds))continue
      const mesh=sets[p.type*2+Number(d<(lite?484:1024))]
-     mesh.setMatrixAt(mesh.count,p.matrix);mesh.setColorAt(mesh.count++,p.tint)
+     mesh.setMatrixAt(mesh.count,matrix);mesh.setColorAt(mesh.count++,tint)
     }
    }
   }

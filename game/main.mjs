@@ -18,7 +18,7 @@ import {controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,liftPet,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
+import {entries,rebuild,restoreTerrain,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
@@ -109,7 +109,7 @@ function moveFocus(delta){
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  shelf?.dispose();shelf=null
- interaction?.theater?.dispose()
+ if(interaction?.theater!==scene.theater)interaction?.theater?.dispose()
  if(interaction?.line)sayName(null)
  outing=null
  if(scene.person&&desc)scene.line=desc
@@ -178,7 +178,7 @@ function slots(){
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
    if(!d)return create()
-   s=d;R.upgrade(s)
+   s=d;R.upgrade(s);restoreTerrain(s)
    p=d.position||initial()
    if(!Number.isInteger(s.carry)||!s.pets[s.carry]||s.pets[s.carry].away)delete s.carry
    restoreBall(s,p)
@@ -602,7 +602,7 @@ function visitPrison(){
 /// <summary>Bind callbacks to the active save instead of retaining the previous flower.</summary>
 function campaign(){
  const next=chosenFriend()
- return orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,usingPad,
+ return orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,usingPad,workScene,effect,
   regularSewing:()=>outfits().sewing(next?favorite(s,next):s.color),
   chat:()=>visits().court(castlePrince(s)),
   home:()=>{go();returnHome()}})
@@ -1499,6 +1499,7 @@ function advanceTo(t,background){
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
+ if(!background&&interaction?.finish&&interaction.theater.finished)interaction.finish()
  if(!background)interaction?.voice?.update(Math.min(.25,seconds))
  if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
 }

@@ -401,8 +401,14 @@ export function pet(parent,a,rare=false){
  if(rare)for(let i=-1;i<=1;i++)shape(head,amber,i*.134,.584,.103,.094,.152,.094,0,0,tip)
  const upload=finish(head,crab?.08:.21,crab?.46:id===30?.93:hooves||bird?.71:.563)
  root.userData.height=headY+headSize*(bunny?1.185:id===39?1.05:small?.914:.732)
- root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0)=>{
+ /// <summary>Layer a jaw bite or alternating digging strokes over the base motion.</summary>
+ root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0,dig=0)=>{
   let cue=animate(r,t,attention,stride,quiet)
+  if(dig&&id===45)for(const {leg,s,j} of feet){
+   if(!j)continue
+   leg.rotation.x-=dig*(.49+.93*s*Math.sin(16*t))
+   leg.position.y+=dig*(.08+.094*s*Math.cos(16*t))
+  }
   jaw.rotation.x+=.29*bite
   upload(bite)
   return cue

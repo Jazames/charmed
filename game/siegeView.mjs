@@ -4,7 +4,7 @@ import {createPlayer} from './player/player.mjs'
 import {prince} from './outings.mjs'
 import {animals} from './rules.mjs'
 import {stops} from './town.mjs'
-import {soldier,sword,remains,prison,workSite} from './regiment.mjs'
+import {soldier,sword,remains,prison} from './regiment.mjs'
 
 const {sin,cos,PI,min,max}=Math
 const clamp=x=>min(1,max(0,x))
@@ -223,22 +223,18 @@ function dialogue(scene,s,mode){
  if(visitor)ground(visitor.root)
  const cell=capture?prison(scene):null
  if(cell)cell.root.position.set(1.5,0,-.58)
- const post=mode==='work'?w.posts.length-1:-1
- const site=post>=0?workSite(scene,post):null
- site?.position.set(-1.17,0,-.64)
- const roster=taking?w.captured.pets:post>=0?[s.pets[w.posts[post]]]:mode==='pets'||mode==='reunion'?s.pets:mode==='lost'?[s.pets[0]]:[]
- const friends=roster.slice(0,6).map(q=>animal(scene,q,post===2?.92:post>=0?1.32:.81))
+ const roster=taking?w.captured.pets:mode==='pets'||mode==='reunion'?s.pets:mode==='lost'?[s.pets[0]]:[]
+ const friends=roster.slice(0,6).map(q=>animal(scene,q,.81))
  const first=taking?animal(scene,s.pets[0],.86):null
  return (t,lens,speaking)=>{
   const move=ease(t,0,1.85),turn=ease(t,1.8,2.45),away=ease(t,.7,5.4)
-  site?.userData.run(t)
   const ready=capture||note||taking
-  hero.root.position.set(post>=0?1.56:ready?-2:mode==='lost'?0:-.91,0,.44)
-  hero.root.rotation.y=ready?1.22:post>=0?-.94:.77
+  hero.root.position.set(ready?-2:mode==='lost'?0:-.91,0,.44)
+  hero.root.rotation.y=ready?1.22:.77
   hero.animate(t,{steps:0},taking?.66:.12,0)
   if(mate){
    const walking=capture||taking
-   mate.root.position.set(post>=0?2.65:capture?-.86+.43*move:taking?.59:note?-.65:.91,0,
+   mate.root.position.set(capture?-.86+.43*move:taking?.59:note?-.65:.91,0,
     taking?-away*10:capture?3.5-2.78*move:-.24)
    mate.root.rotation.y=capture?2.58-turn*1.71:taking?PI:note?1.02:-.81
    const talk=speaking ? .53+.39*sin(t*19) : 0
@@ -258,18 +254,17 @@ function dialogue(scene,s,mode){
    }
   }
   friends.forEach((a,i)=>{
-   a.root.position.set(post>=0?-.4:taking?-.72+(i%3)*.86:(i-(friends.length-1)/2)*.87,0,
+   a.root.position.set(taking?-.72+(i%3)*.86:(i-(friends.length-1)/2)*.87,0,
     taking?1.06+Math.floor(i/3)-10*away:1.585)
-   if(post===2)a.root.position.set(-1.64,2.59,.09)
-   a.root.rotation.y=taking?PI:post>=0?1.07:.48-.15*i
+   a.root.rotation.y=taking?PI:.48-.15*i
    a.pose(t+i,taking?1:0)
    if(mode==='pets')a.root.position.y=.196*max(0,sin(t*6+i))
   })
   if(first){first.root.position.set(-1.02,0,1);first.pose(t)}
-  const width=ready||post>=0||friends.length>2?8.51:5.63
+  const width=ready||friends.length>2?8.51:5.63
   const d=max(width,width*1.61/lens.aspect)
   lens.position.set(.4+sin(t*.31)*.34,2.32+d*.094,d)
-  lens.lookAt(0,post===2?1.89:1.17,.22)
+  lens.lookAt(0,1.17,.22)
  }
 }
 /// <summary>Isolate story cameras and free all transient meshes on every screen change.</summary>

@@ -7,7 +7,7 @@ import {battlefield,advanceBattle} from './battle.mjs'
 import {siegeView} from './siegeView.mjs'
 
 /// <summary>Bind the current flower and its controls to one resumable story sequence.</summary>
-export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad}){
+export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad,workScene,effect}){
  const w=s.siege
  const back=card('↩','Later',go,'back')
  /// <summary>Save decisions before presenting the next shot. Voice lines do not depend on name narration.</summary>
@@ -42,10 +42,28 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   const post=trip(s)
   if(!buildPost(s,p))return
   sound(440,554,659,880)
-  const q=s.pets[w.posts.at(-1)]
-  const line=reports[w.posts.length-1]
+  const index=w.posts.length-1,q=s.pets[w.posts[index]]
+  const title=post.job+' · '+q.name,line=reports[index]
   w.report=true
-  shot('work',post.job+' · '+q.name,line,[card('🏰','Report to the prince',home,'main'),card('🚲','Stay here',go)],go,line)
+  // Keep the bike outside the new buildings even if the player started on the exact marker.
+  Object.assign(p,{x:post.x-4.34,z:post.z+1.93,face:2.07,yaw:0,pitch:0})
+  if(!p.bike)p.park={x:p.x-1,z:p.z,face:p.face,side:1}
+  save()
+  const theater=workScene(s,index,effect)
+  /// <summary>Keep the worker in view while the operation is being set up.</summary>
+  function play(){
+   theater.seek(false)
+   show('story',title,'',[card('⏭','Skip',finish)],finish,null,0,{theater,finish})
+  }
+  /// <summary>Report only once the site is finished. Replaying leaves the worker assignment alone.</summary>
+  function finish(){
+   theater.seek(true)
+   const scene={theater,line}
+   const actions=[card('🏰','Report to the prince',home,'main'),card('🚲','Stay here',go),card('↻','Watch again',play)]
+   if(s.sound)actions.push(card('🔊','Repeat',()=>scene.voice.play()))
+   show('story',title,line,actions,go,null,0,scene)
+  }
+  play()
  }
  /// <summary>Offer a single attainable objective, including missing lessons and pet pickups.</summary>
  function prepare(){

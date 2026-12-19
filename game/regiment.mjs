@@ -1,3 +1,4 @@
+import {workSite,workerSpots} from './worksites.mjs'
 import {group,part,tube,box,rod,batchParts,pet} from './art.mjs'
 import {surface} from './paths.mjs'
 import {animals} from './rules.mjs'
@@ -125,68 +126,21 @@ export function prison(parent){
  for(let i=-2;i<=2;i++)box(g,steel,i*.716,3.129,1,.194,.197,.178)
  return {root:g,door}
 }
-/// <summary>Place a working sawmill, mine entrance or lookout tower beside the marked trail.</summary>
-export function workSite(parent,index){
- const g=group(parent),machine=group(g)
- if(index===0){
-  for(let i=0;i<6;i++){
-   const y=i<3?.28:i<5?.75:1.22,z=(i<3?i-1:i<5?i-3.5:0)*.53
-   tube(g,wood,0,y,z,.28,1.58,.28).rotation.z=Math.PI/2
-   for(const side of sides)tube(g,'#ffc272',side*1.59,y,z,.214,.024,.214).rotation.z=Math.PI/2
-  }
-  machine.position.set(0,1.54,0)
-  tube(machine,steel,0,0,0,.63,.04,.63).rotation.x=Math.PI/2
-  for(let j=0;j<14;j++)part(machine,'#a9bfd7',.62*Math.cos(j*.449),.62*Math.sin(j*.449),0,.096,.108,.059,'rock')
-  part(machine,gold,0,0,.064,.112)
-  g.userData.run=t=>{machine.rotation.z=t*2.7}
- }else if(index===1){
-  part(g,'#797089',0,.91,-.54,2.46,2.4,1.46,'rock')
-  box(g,ink,0,1,.74,1.1,1.16,.082)
-  for(const side of sides){
-   box(g,wood,side*1.12,1.164,.91,.164,1.28,.165)
-   box(g,steel,side*.46,.064,1.94,.041,.074,1.14)
-   for(let i=0;i<4;i++)part(g,'#aeccde',side*(1.36+.18*i),.24,1.022-.366*i,.37,.35,.46,'rock')
-  }
-  box(g,log,0,2.33,.965,1.52,.19,.18)
-  for(let i=0;i<5;i++)box(g,log,0,.056,1.11+.414*i,.69,.054,.106)
-  box(machine,steel,0,.464,0,.566,.233,.43)
-  for(const side of sides){
-   for(const z of [-.27,.27])tube(machine,ink,side*.461,.2,z,.156,.073,.156).rotation.z=Math.PI/2
-   part(machine,'#aebcd2',side*.23,.713,0,.276,.266,.31,'rock')
-  }
-  g.userData.run=t=>{machine.position.z=1.77+.82*Math.sin(t*1.6)}
- }else{
-  for(const side of sides)for(const z of [-.92,.92]){
-   tube(g,wood,side*.918,1.95,z,.108,2.02,.108)
-   rod(g,log,.076,[side*.918,.26,z],[-side*.918,2.19,z])
-  }
-  box(g,log,0,2.4,0,1.28,.176,1.28)
-  part(g,red,0,4.4,0,2.12,.82,2.12,'cone').rotation.y=.78
-  machine.position.set(.48,3.04,1.03)
-  tube(g,wood,.48,2.81,1.03,.046,.242,.046)
-  tube(machine,gold,0,0,0,.128,.514,.128).rotation.x=1.48
-  tube(machine,ink,0,.044,.52,.109,.019,.109).rotation.x=1.48
-  g.userData.run=t=>{machine.rotation.y=.86*Math.sin(t*1.2)}
- }
- // Keep animated parts out of the static batch.
- g.remove(machine);batchParts(g);batchParts(machine);g.add(machine)
- return g
-}
 /// <summary>Leave physical landmarks in the valley once the quest scenes end.</summary>
 export function campaignSites(parent,s){
  const w=s.siege
- if(!w||w.captured)return
+ if(!w)return
  const stations=[]
  for(const [i,post] of posts.entries()){
   if(w.posts.length<=i&&post!==trip(s))continue
   const g=group(parent,post.x,surface(post.x,post.z),post.z)
   if(w.posts.length>i){
-   const station=workSite(g,i),q=s.pets[w.posts[i]]
-   const helper=q.away||s.carry===w.posts[i]?null:pet(g,animals[q.id],q.rare)
+   const station=workSite(g,i),q=w.captured?null:s.pets[w.posts[i]]
+   const helper=!q||q.away||s.carry===w.posts[i]?null:pet(g,animals[q.id],q.rare)
    if(helper){
-    helper.scale.setScalar(.64)
-    helper.position.set(i===1?-.99:-.54,i===2?2.59:0,i===2?.88:1.86)
-    helper.rotation.y=i===2?0:2.43
+    helper.scale.setScalar(1.14/helper.userData.height)
+    helper.position.set(...workerSpots[i])
+    helper.rotation.y=.37
    }
    stations.push({post,g,station,helper})
   }else{

@@ -206,7 +206,7 @@ export function indexScenery(trees,rocks){
    }
   }
  }
- for(const {x,z,h,type} of trees)add({x,z,r:h*(type===5?.039:type===4?.047:.056)})
+ for(const {x,z,h,type,cleared} of trees)if(!cleared)add({x,z,r:h*(type===5?.039:type===4?.047:.056)})
  for(const {x,z,r} of rocks)add({x,z,r,stone:true})
 }
 const weights=new Float32Array(801*801),passable=new Uint8Array(801*801)

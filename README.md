@@ -114,7 +114,7 @@ Return to the castle with 25 pets after the wedding. If you already have enough 
 
 Talk to the prince or press **H** (controller **Y** in the castle) for your current quest. Outside, **Y** still rides home.
 
-1. Bring a beaver to Fern Forest, a badger to the Snowcap foothills and a bird to Star Hill. The prince helps you find missing pets and the lessons you need first. The guide takes you to each work site.
+1. Bring a beaver to Fern Forest, a badger to the Snowcap foothills and a bird to Star Hill. The prince helps you find missing pets and the lessons you need first. At each marker, watch your passenger hop off and get to work. The beaver fells a tree and sorts rough timber, straight logs and kindling on a dirt clearing. The badger digs an iron mine and lays cart tracks. The bird builds a nest on a raised lookout. The terrain and buildings stay in your save. **Skip** goes straight to the finished site and **Watch again** replays the scene.
 2. Choose a Roman legionary, medieval knight, Napoleonic hussar or 1860s cavalry uniform in the sewing room. Your everyday wardrobe stays intact.
 3. Ride through sword practice and knock down three targets. Enlist a rhino, a tiger and an elephant. Pets you already have count.
 4. When the messenger arrives, defend the castle or consider surrender. You can still choose to defend when the prince objects and again when the animals protest.
@@ -204,7 +204,7 @@ Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits
 
 Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 
-Run `node --test ride-test.mjs player-test.mjs campaign-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+Run `node --test ride-test.mjs player-test.mjs campaign-test.mjs worksite-test.mjs` with Node 24 to check construction, terrain and collision changes across saves, player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
 Run `node picker-browser-test.cjs` with Playwright and Chromium to check the kitchen, outfit carousel, keyboard and gamepad navigation, and retrying a mallard outing in an isolated save.
 

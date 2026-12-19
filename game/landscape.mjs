@@ -5,7 +5,9 @@ import {acacia,forest} from './trees.mjs'
 import {streetShader,buildings,parkTrees,park,rides} from './town.mjs'
 import {sites,clear,indexScenery} from './world.mjs'
 import {southernHabitat,sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
-import {lane,road,height,clamp} from './paths.mjs'
+import {posts} from './campaign.mjs'
+import {timberBase} from './worksites.mjs'
+import {lane,road,height,clamp,gradeSites} from './paths.mjs'
 const {abs}=Math
 // Low swells bend finer cross-ripples. Suppress distant highlights before they alias.
 const waves=`
@@ -39,7 +41,7 @@ export function brushFlowers(clusters,x,z,p,t){
     const plant=plants[k],a=plant.x-x,b=plant.z-z
     const side=a*v-b*u,along=a*u+b*v
     const width=.38+.24*plant.h
-    if(Math.abs(side)>width||along<-.69||along>length+.69)continue
+    if(plant.cleared||Math.abs(side)>width||along<-.69||along>length+.69)continue
     const across=side/width,push=(1-.58*across**2)/Math.hypot(1,across)
     bend.setXYZ(k,(u+v*across)*push,(v-u*across)*push,t)
     bend.needsUpdate=true;hit=true
@@ -115,14 +117,22 @@ export function plantValley(scene,shade){
   const x=36+rnd()*88,z=206+rnd()*178
   if(southernHabitat(x,z)==='jungle'&&road(x,z)>4&&clear(x,z)&&sites.every(a=>Math.hypot(x-a.x,z-a.z)>5))plant(x,z,6+rnd()*5,5)
  }
+ // Keep the original seeded trunk, even if a future change to planting shifts the forest.
+ const treeX=posts[0].x+timberBase.x,treeZ=posts[0].z+timberBase.z
+ let timber=trees.find(a=>Math.hypot(a.x-treeX,a.z-treeZ)<.1)
+ if(!timber){
+  plant(treeX,treeZ,12.53,0)
+  timber=trees.at(-1)
+ }
  const rocks=sandstones()
  indexScenery(trees,rocks)
  buildSandstones(scene,rocks,shade)
  undergrowth(plant,rocks)
- return {trees,rocks,clusters,ripple,rnd}
+ return {trees,rocks,clusters,ripple,rnd,timber}
 }
 /// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
 export function landscape(scene){
+ gradeSites(0)
  let skyMap=texture('sky.png')
  skyMap.wrapS=T.MirroredRepeatWrapping;skyMap.repeat.x=2
  const sky=new T.Mesh(new T.CylinderGeometry(245,245,314,96,1,true),new T.MeshBasicMaterial({side:T.BackSide,map:skyMap,fog:false,depthWrite:false}))
@@ -150,13 +160,13 @@ export function landscape(scene){
   pen.drawImage(shadow,512+(x-w)*1.024,512+(z-h)*1.024,w*2.048,h*2.048)
  }
  let aoMap=new T.CanvasTexture(ao)
- const breeze={value:0}
+ const breeze={value:0},works={value:0}
  let mat=new T.MeshLambertMaterial()
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.breeze=breeze
+  shader.uniforms.breeze=breeze;shader.uniforms.works=works
   shader.uniforms.paving={value:paving};shader.uniforms.paint={value:atlas};shader.uniforms.shadeMap={value:aoMap}
   shader.vertexShader='attribute vec3 field; varying vec3 f; varying vec3 pos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nf=field;pos=position;')
-  shader.fragmentShader=waves+'uniform float breeze;uniform sampler2D paint,shadeMap,paving; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader=waves+'uniform float breeze,works;uniform sampler2D paint,shadeMap,paving; varying vec3 f,pos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    vec2 uv=pos.xz*.124+.064*vec2(sin(pos.z*.74+pos.x*.36),cos(pos.x*.51+pos.z*.43));
    vec2 tileUV=.008+.482*abs(fract(uv)*2.-1.);
    vec3 green=texture2D(paint,tileUV+vec2(0.,.5)).rgb;
@@ -208,7 +218,17 @@ export function landscape(scene){
    }
    if(length(court)<7.4)base=stones;
    if(length(court)<6.35)base=texture2D(paving,.25+court*.0375).rgb;
-   diffuseColor.rgb=base*texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.001,-.001)).rgb;
+   base*=texture2D(shadeMap,vec2(.5)+pos.xz*vec2(.001,-.001)).rgb;
+   ${posts.map(({x,z},i)=>`
+   if(works>${i}.0){
+    vec2 site=pos.xz-vec2(${x}.0,${z}.0);
+    float rad=length(site)+.24*sin(2.8*site.y)+.22*sin(site.x*3.1)+.28*(green.g-.24);
+    float border=7.5*smoothstep(0.,1.,works-${i}.0);
+    vec3 soil=${['sand*vec3(.82,.58,.40)','mix(stones,vec3(.28,.22,.21),.42)','sand*vec3(1.02,.89,.63)'][i]};
+    float tracks=1.-.105*exp(-pow(abs(abs(site.x)-.64)*7.,2.))*smoothstep(-1.,2.,site.y);
+    base=mix(base,soil*tracks,1.-smoothstep(border-1.,border,rad));
+   }`).join('')}
+   diffuseColor.rgb=base;
   `)
  }
  // Keep the dense grid only around the rider. All tiles share the vertex and normal buffers.
@@ -228,7 +248,7 @@ export function landscape(scene){
   scene.add(mesh);terrain.push(mesh)
  }
  const flowerMap=texture('grove.png')
- const {trees,clusters,ripple,rnd}=plantValley(scene,shade)
+ const {trees,rocks,clusters,ripple,rnd,timber}=plantValley(scene,shade)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
  const range={value:44}
@@ -285,8 +305,56 @@ export function landscape(scene){
    mesh.setMatrixAt(i,matrix.makeScale(sign*width,h,1).setPosition(x,y,z))
    mesh.setColorAt(i,tint.setScalar(material===herbs?.55+rnd()*.51:.71+rnd()*.46))
   })
+  plants.mesh=mesh
   mesh.computeBoundingSphere();mesh.boundingSphere.radius+=7
   scene.add(mesh);groups.push(mesh)
+ }
+ // Only retain the small set of plant and ground vertices touched by the three work sites.
+ const patches=posts.map(post=>{
+  /// <summary>Find the local footprint of the clearing.</summary>
+  const distance=a=>Math.hypot(a.x-post.x,a.z-post.z)
+  const soil=[],cover=[]
+  for(let i=0;i<vertices.count;i++){
+   const x=vertices.getX(i),z=vertices.getZ(i)
+   if(Math.hypot(x-post.x,z-post.z)<11)soil.push({i,x,z})
+  }
+  for(const plants of clusters.values())plants.forEach((plant,i)=>{
+   const d=distance(plant)
+   if(d<10)cover.push({plant,d,mesh:plants.mesh,i})
+  })
+  return {soil,cover,trees:trees.filter(p=>distance(p)<10).map(plant=>({plant,d:distance(plant)}))}
+ })
+ let revision=0,cutting=false
+ /// <summary>Update just the disturbed ground, remove foliage and invalidate collision paths on completion or slot change.</summary>
+ function setWorks(value,cut=false){
+  const old=works.value
+  if(old===value&&cutting===cut)return
+  gradeSites(value)
+  const normals=ground.attributes.normal
+  for(const [index,patch] of patches.entries()){
+   const u=clamp(value-index)
+   if(u===clamp(old-index)&&!(index===0&&cutting!==cut))continue
+   const radius=7.5*u*u*(3-2*u)
+   for(const {i,x,z} of patch.soil){
+    vertices.setY(i,height(x,z))
+    const normal=new T.Vector3(height(x-.5,z)-height(x+.5,z),1,height(x,z-.5)-height(x,z+.5)).normalize()
+    normals.setXYZ(i,normal.x,normal.y,normal.z)
+    vertices.addUpdateRange(3*i,3);normals.addUpdateRange(3*i,3)
+   }
+   for(const {plant,d} of patch.trees){
+    const hidden=(cut&&plant===timber)||d<radius*1.18
+    if(!!plant.cleared!==hidden){plant.cleared=hidden;revision++}
+   }
+   for(const {plant,d,mesh,i} of patch.cover){
+    plant.cleared=d<radius
+    mesh.getMatrixAt(i,matrix)
+    matrix.elements[13]=plant.cleared?-50:height(plant.x,plant.z)-.035
+    mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true
+   }
+  }
+  vertices.needsUpdate=normals.needsUpdate=true
+  if(Math.floor(old)!==Math.floor(value))indexScenery(trees,rocks)
+  works.value=value;cutting=cut
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
   uniforms:{t:{value:0},haze:{value:scene.background}},
@@ -310,10 +378,10 @@ export function landscape(scene){
   foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35)
   regional.color.copy(foliage.color);herbs.color.copy(foliage.color)
   for(let m of terrain)m.visible=camera.position.distanceToSquared(m.geometry.boundingSphere.center)<(lite?66564:110224)
-  breeze.value=t;updateForest(camera,lite);ripple(camera,t,dusk,lite)
+  breeze.value=t;updateForest(camera,lite,revision);ripple(camera,t,dusk,lite)
   water.material.uniforms.t.value=t
   range.value=lite?31:46
   for(const mesh of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<(range.value+mesh.boundingSphere.radius-6)**2
  }
- return {update,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
+ return {update,setWorks,timber,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
 }
