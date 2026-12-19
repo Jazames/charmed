@@ -1,3 +1,4 @@
+import {uniforms} from '../campaign.mjs'
 import {bridalSilk} from './bridal.mjs'
 import {colors} from '../clothing/catalog.mjs'
 import {print,tau} from './surface.mjs'
@@ -5,6 +6,7 @@ import {print,tau} from './surface.mjs'
 export const midnight='#241d42',ivory='#fff4de',gold='#ffc657',denim='#294675'
 /// <summary>Choose contrasting piping for the selected dye, preserving every inventory ID.</summary>
 export function palette(s){
+ if(uniforms[s.uniform])return {...uniforms[s.uniform],uniform:s.uniform}
  if(s.ball?.kind==='wedding'||s.style==='bridal')return {style:'bridal',tied:s.cut===0||s.cut===3,main:'#ffffff',trim:'#e9e3f5',metal:'#e5b659'}
  if(s.style==='swim')return {style:'swim',main:'#09798d',trim:'#a6f3de',metal:'#ffac76'}
  const style=s.style,main=colors[s.color],night=s.color===8

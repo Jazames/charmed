@@ -1,3 +1,4 @@
+import {campaignSites} from './regiment.mjs'
 import {buildPlayground} from './playground.mjs'
 import {createSpa} from './spa.mjs'
 import {turnTo} from './cycle.mjs'
@@ -159,6 +160,7 @@ export function rebuild(s,p,person){
   e.adopted=taken.has(e.i)
   if(e.toy&&(e.adopted||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
  }
+ if(!p.inside)campaignSites(yard,s)
  const garden=group(yard)
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
@@ -320,6 +322,11 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
  if(menu||!s.ball)document.getElementById('chatter').hidden=true
  if(interaction){
   bubbleRoot.hidden=true;framing=false
+  if(interaction.theater){
+   moment.leave()
+   interaction.theater.draw(renderer,camera.aspect,dt)
+   return
+  }
   const world=p.inside?hall.scene:scene
   const lens=moment.frame(world,camera.aspect,s,p,interaction,t,reducedMotion.matches)
   actors.visible=false
@@ -437,7 +444,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   if(crossing&&!crossing.out)escort(p,crossing,t,rider)
   else rider.passenger.userData.pose(t+rider.side*.31,.26,0,true)
  }
- yard.visible=!title&&Math.hypot(p.x,p.z-185)<(s.lightMode?28:54)
+ yard.visible=!title&&(!!s.siege||Math.hypot(p.x,p.z-185)<(s.lightMode?28:54))
  bubbleRoot.hidden=!!menu||!!fall||!!crossing
  if(royalRider){
   royalRider.root.visible=!!guidePrince

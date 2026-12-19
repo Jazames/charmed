@@ -7,7 +7,7 @@ export const protest="Please, don't surrender! They'll take me too. We can prote
 export const posts=[
  {name:'Fern Forest',icon:'🪵',x:-220,z:-135,ids:[11],job:'Lumber camp',order:'Take a beaver to Fern Forest. We need logs for the palisade.'},
  {name:'Snowcap foothills',icon:'⛏️',x:-110,z:-245,ids:[45],job:'Iron mine',order:'Take a badger to the foothills. We need iron for your sword.'},
- {name:'Star Hill',icon:'🔭',x:60,z:-160,ids:[1,2,9,12,13,20,26,27,28,31],job:'Lookout post',order:'Bring a bird up Star Hill to keep watch for the enemy.'}
+ {name:'Star Hill',icon:'🔭',x:57,z:-160,ids:[1,2,9,12,13,20,26,27,28,31],job:'Lookout post',order:'Bring a bird up Star Hill to keep watch for the enemy.'}
 ]
 export const recruits=[
  {id:42,job:'Guard the gate',order:'A rhino can hold the gate. Bring one home to lead our defense.'},

@@ -1,5 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
+import {posts} from './game/campaign.mjs'
+import {jail} from './game/regiment.mjs'
 import assert from 'node:assert/strict'
 import {pet} from './game/wildlife.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
@@ -88,6 +90,18 @@ function checkTrip(from,to,bike=city){
  }
  assert.fail('Guide stalled going to '+JSON.stringify(to))
 }
+
+test('the three work sites and the cell behind the castle have clear round trips',()=>{
+ const gate={x:0,z:187.18}
+ for(const to of [...posts,jail]){
+  assert.ok(clear(to.x,to.z,2.5),to.name)
+  assert.ok(!route(gate,to).some(inGate))
+  checkTrip(gate,to)
+  checkTrip(to,home)
+  checkTrip(gate,to,hybrid)
+  checkTrip(to,home,hybrid)
+ }
+})
 
 test('guide reaches every encounter and market in both directions, and uses all five bridges',()=>{
  const gate={x:0,z:180}

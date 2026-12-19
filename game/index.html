@@ -297,12 +297,20 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 #actions>.wishLine :is(strong,.wishItem>span:not(.picture)){display:none}
 #signs.playmates :is([data-room=games],[data-room=catch]){background:#145753;box-shadow:0 0 0 2px #7fdcbc,0 0 .9em #bbffea}
 @media(max-width:590px){#actions>.wishLine{top:19%;left:1%}}
+#hud #orders{position:absolute;right:2%;bottom:calc(3% + 4em);background:linear-gradient(135deg,#275966,#203246);border:2px solid #f2cc78}
+#hud.celebrating #orders,#hud:has(#quickPet:not([hidden])) #orders{display:none}
+#menu[data-screen=story] #actions p{font-size:1.08em;line-height:1.38;max-width:38em}
+#menu[data-screen=combat] #actions .grid button{touch-action:none;user-select:none}
+#menu[data-screen=combat] #actions .grid{justify-content:flex-end}
+#menu[data-screen=combat] #actions header{top:1%}
+@media(max-height:520px){#menu[data-screen=story] #actions p{font-size:.88em}}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
 <div id="signs" hidden></div><div id="veil"></div>
 <div id="hud" hidden>
 <div id="top"><span class="pill" id="stats"></span><div id="wish"></div></div>
+<button id="orders" hidden title="Castle quests"></button>
 <div id="tools"><button id="ball"></button><button id="castleRide" title="Ride home">Y 🏰</button><button id="pet" title="Pets and outings"></button><button id="book" title="Friendship book">K 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
 <div id="quickPet" hidden></div><div id="speed"></div><div id="guide"><svg viewBox="-40 -40 80 80" id="map" aria-label="Royal map">
 <g id="valleyMap"><g transform="scale(4)"><path d="M-110 -110h220v220h-220Z" fill="#a5ba68"/><path d="M-100 -90H32v39h-62v49h-70Z" fill="#61885b"/><path d="M-32 -98H32v39h-64Z" fill="#ecebe0"/><path d="M40 -33h60v126H40Z" fill="#eec882"/><ellipse cx="-20" cy="75" rx="24" ry="21" fill="#e2b65f"/><ellipse cx="20" cy="74" rx="11" ry="23" fill="#267959"/><path d="M-13 4H14V23H-13Z" fill="#cd9778"/><path d="M34 -110V110" stroke="#63c3ce" stroke-width="5"/></g>
@@ -323,7 +331,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
+const modules='orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art behavior bikes controls creatures cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules sculpt snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

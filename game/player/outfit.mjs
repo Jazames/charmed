@@ -223,7 +223,53 @@ export function outfit(hips,body,head,skin,palette){
   for(let s of [-1,1])bead(waist,main,s*.094,.176,-.172,.1,.084,.048,s*.47)
   bead(waist,metal,0,.174,-.197,.044)
  }
+ if(palette.uniform!=null)uniformTrim(neck,accessories,palette)
  fuse(waist);fuse(neck);fuse(accessories)
  return {clearance:({bridal:.144,5:.137,8:.201,11:.102,16:.069,24:.041,17:.035,0:.034,4:.024})[f]||0,
   drape:skirts[f]?skirt(hips,palette):null,train:bridal?bridalVeil(hips,head,palette.tied):f===9?cape(body,palette):null}
+}
+
+/// <summary>Fit four historical silhouettes over the articulated jacket and riding clothes.</summary>
+function uniformTrim(body,hat,{uniform,metal,main,trim}){
+ const dark='#262137'
+ for(const side of [-1,1]){
+  bead(body,metal,side*.224,.593,.008,.103,.066,.143,side*-.26)
+  if(uniform>=2)for(let k=-2;k<=2;k++)
+   cord(body,metal,[[side*.254,.593,k*.034],[side*.308,.569,k*.034],[side*.315,.509,k*.034]],.009)
+ }
+ if(uniform<2){
+  const steel=uniform?'#9bb2cf':'#c78945'
+  loft(hat,steel,[[.079,.267,.275],[.12,.274,.283],[.237,.252,.264],[.304,.184,.186],[.333,.012,.013]])
+  loft(hat,metal,[[.079,.277,.289],[.107,.279,.289]])
+  for(let j=0;j<5;j++){
+   const y=.204+j*.071,w=.17+.016*j
+   loft(body,steel,[[y,w,.157+j*.008,.012],[y+.066,w-.012,.151+j*.008,.012]])
+   loft(body,metal,[[y,w+.002,.16+j*.008,.012],[y+.008,w+.002,.16+j*.008,.012]])
+  }
+  if(!uniform){
+   for(let j=-6;j<=6;j++)bead(hat,main,0,.414-j*j*.004,j*.044,.042,.118,.043)
+   for(const side of [-1,1])bead(hat,metal,.217*side,-.036,.112,.04,.14,.077)
+  }else{
+   bead(hat,main,.048,.396,-.106,.061,.153,.09,-.45)
+   bead(hat,metal,0,.118,.287,.031,.054,.018)
+   cord(body,main,[[0,.226,.188],[0,.386,.215],[0,.534,.213]],.026)
+  }
+ }else if(uniform===2){
+  loft(hat,dark,[[.088,.272,.284],[.403,.32,.31],[.422,.008,.009]])
+  for(const y of [.123,.374])loft(hat,metal,[[y,.265+y*.16,.288+y*.075],[y+.021,.269+y*.16,.288+y*.075]])
+  bead(hat,dark,0,.085,.205,.251,.022,.158)
+  bead(hat,trim,-.196,.493,.162,.068,.171,.07,.34)
+  bead(hat,metal,0,.241,.307,.066,.09,.016)
+  for(let i=0;i<5;i++){
+   const y=.263+.068*i,z=.161+.009*Math.sin(i*.6)
+   cord(body,metal,[[-.15,y,.106],[0,y-.019,z+.018],[.15,y,.106]],.009)
+   for(const side of [-1,1])bead(body,metal,side*.143,y,.114,.016)
+  }
+ }else{
+  bead(hat,main,0,.109,0,.433,.027,.405)
+  loft(hat,main,[[.109,.286,.289],[.306,.24,.252],[.326,.022,.026]])
+  loft(hat,metal,[[.115,.289,.291],[.15,.284,.287]])
+  cord(body,trim,[[-.18,.589,.108],[0,.547,.186],[.18,.589,.108]],.032)
+  cord(body,'#935535',[[.17,.582,.129],[.05,.409,.188],[-.135,.166,.144]],.031)
+ }
 }

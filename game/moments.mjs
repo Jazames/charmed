@@ -241,7 +241,7 @@ export function moments(){
   if(active!==info){
    leave();active=info;start=t
    root=group(world);locate(root,p,info)
-   if(['fit','sew','closet','bikes'].includes(info.id))animate=tryOn(root,s,info)
+   if(['uniform','fit','sew','closet','bikes'].includes(info.id))animate=tryOn(root,s,info)
    else{
     const look=info.bridal?{...s,style:'bridal'}:info.id==='sleep'?{...s,style:2}:s
     const hero=createPlayer(root,look,false)
@@ -252,7 +252,7 @@ export function moments(){
   animate(t,elapsed,reduced)
   const high=['sleep','games','opponents'].includes(info.id)
   const wide=info.kind==='catch'||info.person
-  const d=Math.max(['fit','closet','bikes'].includes(info.id)?5.08:4.5,(wide?5.55:4.68)/aspect)+(reduced?0:.29*(1-ease(elapsed,0,.84)))
+  const d=Math.max(['uniform','fit','closet','bikes'].includes(info.id)?5.08:4.5,(wide?5.55:4.68)/aspect)+(reduced?0:.29*(1-ease(elapsed,0,.84)))
   camera.aspect=aspect
   camera.position.set(0,high?3.48:1.28+.223*d,d)
   camera.position.applyQuaternion(root.quaternion).add(root.position)

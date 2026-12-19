@@ -122,6 +122,10 @@ export function createPlayer(parent,s,bike){
    grasp.lerp(line.set(side*.39,1.952,.204),prone)
    grasp.lerp(line.set(side*.379,.41,.316),crouch)
    pole.set(side*(.246+.53*call),-.86,-1+call*1.71).lerp(line.set(side,.1,-.29),prone)
+   if(side===1&&pose?.sword!=null){
+    const arc=pose.sword
+    grasp.set(.52+.22*Math.cos(arc),1.38+.18*Math.sin(arc),.4-.28*Math.sin(arc))
+   }
    const links=reach(shoulder,grasp,pole,.323,.324)
    arm(links,walk.swish)
    palm.position.copy(links[2])

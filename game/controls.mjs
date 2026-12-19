@@ -72,5 +72,5 @@ export function controller(read,dispatch,status){
   }else repeat=0
   return axis
  }
- return {poll,reset,releaseMotion}
+ return {poll,reset,releaseMotion,slashing:()=>!!previous[0]}
 }
