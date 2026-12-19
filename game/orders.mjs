@@ -55,7 +55,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   let text=a.order
   if(a.teacher){
    const b=a.teacher
-   text+=' First find the '+word(b.label)+' with '+shades[favorite(s,b)]+' and '+word(foods[b.food])+'.'
+   text+=(b.id===a.id||a.post?.ids.includes(b.id)?' Find the ':' First find the ')+word(b.label)+' with '+shades[favorite(s,b)]+' and '+word(foods[b.food])+'.'
    list.push(card(icon(b.label),'Find '+word(b.label),()=>track(b.id),'main'))
   }else if(a.post){
    list.push(card(icon(animals[s.pets[a.i].id].label),'Take '+s.pets[a.i].name+' to '+a.post.name,()=>takeAlong(a),'main'))
@@ -64,11 +64,11 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
     if(muster(s)){sound(523,659,784);story()}
    },'main'))
   }else if(w.uniform==null){
-   list.push(card('🧵','Go to sewing',()=>approachRoom('sewing'),'main'))
+   list.push(card('🧵','Go to sewing',()=>approachRoom('sewing',true),'main'))
   }else{
    list.push(card('⚔️','Start training',()=>fight('training'),'main'))
   }
-  if(w.uniform!=null)list.push(card('🧵','Change uniform',()=>approachRoom('sewing')))
+  if(w.uniform!=null)list.push(card('🧵','Change uniform',()=>approachRoom('sewing',true)))
   list.push(card('💍','Spend time together',chat),back)
   shot('prepare',stops[s.spouse].name+'  ·  '+a.job+'  '+number+'/8',text,list,go)
  }
@@ -96,7 +96,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
    if(practice)list.push(back)
    shot('prepare','Paused',hint,list,()=>fight(kind,field))
   }
-  const slash=()=>{swing=.21}
+  const slash=()=>{swing=.21;allowHold=true}
   /// <summary>Handle continuous steering separately from discrete menu focus.</summary>
   function step(dt,x,z,held){
    if(!held)allowHold=true

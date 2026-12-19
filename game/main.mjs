@@ -690,24 +690,25 @@ function partyHud(){
 }
 /// <summary>Recommend one useful stop without taking control of the player's feet.</summary>
 function suggestedRoom(){
- if(s.shopTrip)return 'exit'
+ if(s.shopTrip||trip(s)||s.siege?.visitJail)return 'exit'
  const next=chosenFriend()
  if(next&&!s.bag[next.food])return 'kitchen'
  if(next&&s.color!==favorite(s,next))return 'sewing'
  return s.goal===-1?'friends':'exit'
 }
 /// <summary>Walk to a selected sign from anywhere on the open floor.</summary>
-function approachRoom(id){
+function approachRoom(id,uniform=false){
  $('quickPet').hidden=true
  if(!p.inside||crossing)return
  if(menu)go()
  if(id!=='exit')outing=null
  const room=id==='spouse'?foyer:rooms.find(r=>r.id===id)
- walkTo={...room,path:hallRoute(p,room)}
+ walkTo={...room,uniform,path:hallRoute(p,room)}
  pad.releaseMotion();keys={};hudAt=0
 }
 /// <summary>Share the same actions between physical stations and the accessible room list.</summary>
 function useRoom(id){
+ const uniform=walkTo?.uniform
  walkTo=null;stop(p)
  const next=chosenFriend()
  switch(id){
@@ -718,7 +719,7 @@ function useRoom(id){
   case 'bedroom':return visits().bedroom()
   case 'exit':return beginGate(true)
   case 'kitchen':return kitchen(next?.food??0)
-  case 'sewing':return s.siege?.stage==='prepare'&&s.siege.posts.length===3?campaign().sew():outfits().sewing(next?favorite(s,next):s.color)
+  case 'sewing':return s.siege?.stage==='prepare'&&s.siege.posts.length===3&&(uniform||s.siege.uniform==null)?campaign().sew():outfits().sewing(next?favorite(s,next):s.color)
   case 'closet':return outfits().closet()
   case 'book':return book(undefined,go)
   case 'friends':return s.pets.length?friends():toast('🐾','Bring a friend home first.')
@@ -986,6 +987,7 @@ function visits(){
 }
 /// <summary>Ride with the prince to the specific wild animal he found, using the normal trail and bike.</summary>
 function startOuting(person,{site,animal}){
+ clearMissionRoute()
  returning=false;delete s.shopTrip
  s.goal=animal.id;s.goalSite=site
  outing={person,site}
@@ -1229,6 +1231,7 @@ function releaseCamera(){
 window.addEventListener('gamepaddisconnected',event=>pad.reset(event.gamepad.index))
 /// <summary>Release held controls on blur while letting the simulation and automatic trips continue.</summary>
 function blurGame(){
+ slashPointer=null
  sayName(null)
  focused=false;releaseCamera();keys={};axis=[0,0,0,0];pad.reset(null,true);save()
 }

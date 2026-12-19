@@ -49,7 +49,7 @@ In the castle, look at the top of the screen for the next friend's face, favorit
 
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
-The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have fifteen animal spots. Ride south past the castle to Sunrise Savanna on the west side of the road. Look for the tiger among the palms in Jade Jungle to the east, before the river. Meeting the same species elsewhere still teaches the same lesson.
+The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have sixteen animal spots, including a badger that likes mint clothing and apple pie. Ride south past the castle to Sunrise Savanna on the west side of the road. Look for the tiger among the palms in Jade Jungle to the east, before the river. Meeting the same species elsewhere still teaches the same lesson.
 
 Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain clicks more often as you speed up. Release the pedals for a lighter freewheel tick.
 
@@ -108,6 +108,21 @@ A gold marker shows the nearest guest. Press **A** or **Space** to serve a plate
 
 The guest list uses daily products, independent of the lesson an animal taught. For example, the bison makes thread and can decorate even though its lesson is an egg salad sandwich. Party choices persist in each flower slot. Reloading in the ballroom returns you to the event on foot.
 
+## The skeleton invasion
+
+Return to the castle with 25 pets after the wedding. If you already have enough pets, the prince warns you the next time you arrive home, open the castle save or finish your wedding. Listen to his warning, then look down the road to see the approaching army.
+
+Talk to the prince or press **H** (controller **Y** in the castle) for your current quest. Outside, **Y** still rides home.
+
+1. Bring a beaver to Fern Forest, a badger to the Snowcap foothills and a bird to Star Hill. The prince helps you find missing pets and the lessons you need first. The guide takes you to each work site.
+2. Choose a Roman legionary, medieval knight, Napoleonic hussar or 1860s cavalry uniform in the sewing room. Your everyday wardrobe stays intact.
+3. Ride through sword practice and knock down three targets. Enlist a rhino, a tiger and an elephant. Pets you already have count.
+4. When the messenger arrives, defend the castle or consider surrender. You can still choose to defend when the prince objects and again when the animals protest.
+
+**Combat.** Ride with the left stick, arrow keys or WASD. Press **A** or **Space** to swing your sword. Hold it without steering to chase the closest enemy. Press **B** or **Escape** to pause. Fallen pets recover after the battle. The rider cannot be hurt. After victory, use the prison shortcut to ride around the castle and see the captured general.
+
+**Surrender.** A third confirmation lets the army take your prince, all but your first pet, and your food. Gather 24 pets in total, including the one who stayed, and choose **Launch rescue**. Winning brings back the prince and the original pets alongside your new friends. Reloading during a fight restarts that fight.
+
 ## Wardrobe
 
 The 30 styles come in 12 colors. Choose the clothing picture during creation or a color in the sewing room. Browse six designs at a time and use Turn to inspect the back. All the thumbnails show the chosen color. Highlight a style to see it on the current rider and press A once to wear it. Go back to cancel. The closet shows each outfit in its saved color.
@@ -122,7 +137,7 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 ## Progression
 
-The intended pace is 45 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
+The intended pace is 46 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
 The castle always has cloth and ingredients. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
 
@@ -177,6 +192,7 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Sunrise Savanna | Rhino | Midnight | Zebra swirl sandwich | Mint cucumber sandwich | Mint |
 | Sunrise Savanna | Lion | Orange | Mint cucumber sandwich | Golden mango sandwich | Amber |
 | Jade Jungle | Tiger | Lilac | Golden mango sandwich | Melon cream sandwich | Melon |
+| Fern Forest | Badger | Mint | Apple pie | Forest mushroom sandwich | Iron |
 
 Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The hall and the Friends menu show the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 
@@ -188,7 +204,9 @@ Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits
 
 Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 
-Run `node --test ride-test.mjs player-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+Run `node --test ride-test.mjs player-test.mjs campaign-test.mjs` with Node 24 to check player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
+
+Run `node campaign-browser-test.cjs` with Playwright and Chromium to test the invasion in an isolated, offline browser. It checks the warning recording, work sites, sewing, practice, combat, surrender, rescue and the ride to the prison. It loads test saves near the work sites to skip long rides. The route tests cover the full trips.
 
 The optional `node browser-test.cjs` expects the local server above and Playwright with Chromium installed. Set PLAYWRIGHT_PATH to an existing Playwright module if necessary. Set CHARMED_URL to test another location, including a trailing slash for a subdirectory. The test uses a fresh browser profile. It checks controller disconnects, a complete friendship trip, indoor saves, camera drag, background guidance, both unsuccessful whistle responses, every species call, individual drivetrain clicks, recovery from a crash with a passenger, ball planning, dancing, a ballroom reload, violin playback, the Game room doorway, both board games, switching outfits, direct pickups and gifts to a prince.
 

@@ -70,7 +70,9 @@ export function answer(s,surrender){
  w.captured={pets:s.pets.splice(1),spouse:s.spouse}
  delete s.pets[0].away
  for(const key of ['spouse','carry','shopTrip','goalSite','lastBall','ball','guest','frontGuest','legacyFoods','legacyColors'])delete s[key]
- s.stock.fill(0);s.bag.fill(0)
+ // Even shelves hold food. Yarn, decorations and metal stay at home.
+ for(let i=0;i<s.stock.length;i+=2)s.stock[i]=0
+ s.bag.fill(0)
  s.successes=[];s.hearts={};s.goal=s.pets[0].id===0?1:0
  w.stage='taken'
 }
@@ -85,10 +87,11 @@ export function victory(s){
  const w=s.siege
  if(!['rescue','battle'].includes(w.stage))return false
  if(w.captured){
+  for(const q of w.captured.pets)delete q.away
   s.pets.splice(1,0,...w.captured.pets)
   s.spouse=w.captured.spouse
   delete w.captured
-  s.successes.push('wedding')
+  s.successes=[...new Set([...(s.successes||[]),'wedding'])]
   w.stage='reunion'
  }else w.stage='capture'
  delete s.carry
@@ -106,7 +109,11 @@ export function validCampaign(s,petOk){
  if(lost&&(!princes.includes(stops[w.captured.spouse])||!Array.isArray(w.captured.pets)||!w.captured.pets.every(petOk)))return false
  if(!Array.isArray(w.posts)||!Array.isArray(w.recruits)||w.posts.length>3||w.recruits.length>3)return false
  if(w.uniform!=null&&(!Number.isInteger(w.uniform)||!uniforms[w.uniform]))return false
- if(w.stage==='prepare'&&w.recruits.length===3)return false
+ if(typeof w.trained!=='boolean'||w.trained&&w.uniform==null||w.uniform!=null&&w.posts.length!==posts.length)return false
+ if(w.recruits.length&&!w.trained)return false
+ if(['warning','march'].includes(w.stage)&&w.posts.length)return false
+ if(['prepare','warning','march'].includes(w.stage)!==(w.recruits.length<recruits.length))return false
+ if(w.stage==='rescue'&&s.pets.length<24||w.visitJail&&w.stage!=='won')return false
  const roster=lost?[s.pets[0],...w.captured.pets]:s.pets
  return w.posts.every((n,i)=>Number.isInteger(n)&&posts[i].ids.includes(roster[n]?.id))&&
   w.recruits.every((n,i)=>Number.isInteger(n)&&recruits[i].id===roster[n]?.id)

@@ -65,6 +65,7 @@ function resize(){
  portrait.left=-3*aspect;portrait.right=3*aspect;portrait.updateProjectionMatrix()
 }
 resize();window.onresize=resize
+let runStations
 const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scene)
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 let hall
@@ -160,7 +161,7 @@ export function rebuild(s,p,person){
   e.adopted=taken.has(e.i)
   if(e.toy&&(e.adopted||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
  }
- if(!p.inside)campaignSites(yard,s)
+ runStations=p.inside?null:campaignSites(yard,s)
  const garden=group(yard)
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
@@ -444,6 +445,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   if(crossing&&!crossing.out)escort(p,crossing,t,rider)
   else rider.passenger.userData.pose(t+rider.side*.31,.26,0,true)
  }
+ runStations?.(t,p)
  yard.visible=!title&&(!!s.siege||Math.hypot(p.x,p.z-185)<(s.lightMode?28:54))
  bubbleRoot.hidden=!!menu||!!fall||!!crossing
  if(royalRider){

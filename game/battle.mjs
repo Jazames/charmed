@@ -43,7 +43,7 @@ function fight(a,targets,dt){
 function space(list){
  for(let i=0;i<list.length;i++)for(let j=0;j<i;j++){
   const a=list[i],b=list[j],d=distance(a,b)
-  if(!a.hp||a.hp<0||b.hp<=0||d>1.25||!d)continue
+  if(a.hp<=0||b.hp<=0||d>1.25||!d)continue
   const x=(b.x-a.x)*(.625/d-.5),z=(b.z-a.z)*(.625/d-.5)
   a.x-=x;a.z-=z;b.x+=x;b.z+=z
  }

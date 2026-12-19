@@ -155,17 +155,19 @@ function dialogue(scene,s,mode){
  const mate=mode==='lost'||jailed?null:prince(scene,king)
  ground(hero.root)
  if(mate)ground(mate.root)
- const visitor=note||taking||capture?soldier(scene,capture?'general':taking?'guard':'herald'):null
+ const visitor=note||taking||capture?soldier(scene,capture?'general':taking?'guard':'herald',capture):null
  if(visitor)ground(visitor.root)
  const cell=capture?prison(scene):null
  if(cell)cell.root.position.set(1.5,0,-.58)
  const post=mode==='work'?w.posts.length-1:-1
- if(post>=0)workSite(scene,post).position.set(-1.17,0,-.64)
+ const site=post>=0?workSite(scene,post):null
+ site?.position.set(-1.17,0,-.64)
  const roster=taking?w.captured.pets:post>=0?[s.pets[w.posts[post]]]:mode==='pets'||mode==='reunion'?s.pets:mode==='lost'?[s.pets[0]]:[]
- const friends=roster.slice(0,6).map(q=>animal(scene,q,post>=0?1.32:.81))
+ const friends=roster.slice(0,6).map(q=>animal(scene,q,post===2?.92:post>=0?1.32:.81))
  const first=taking?animal(scene,s.pets[0],.86):null
  return (t,lens)=>{
   const move=ease(t,0,1.85),turn=ease(t,1.8,2.45),away=ease(t,.7,5.4)
+  site?.userData.run(t)
   const ready=capture||note||taking
   hero.root.position.set(post>=0?1.56:ready?-2:mode==='lost'?0:-.91,0,.44)
   hero.root.rotation.y=ready?1.22:post>=0?-.94:.77
@@ -193,6 +195,7 @@ function dialogue(scene,s,mode){
   friends.forEach((a,i)=>{
    a.root.position.set(post>=0?-.4:taking?-.72+(i%3)*.86:(i-(friends.length-1)/2)*.87,0,
     taking?1.06+Math.floor(i/3)-10*away:1.585)
+   if(post===2)a.root.position.set(-1.64,2.59,.09)
    a.root.rotation.y=taking?PI:post>=0?1.07:.48-.15*i
    a.pose(t+i,taking?1:0)
    if(mode==='pets')a.root.position.y=.196*max(0,sin(t*6+i))
