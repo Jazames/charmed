@@ -451,13 +451,14 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  if(royalRider){
   royalRider.root.visible=!!guidePrince
   if(guidePrince){
-   const {x,z,face,side}=escortPose(p,viewFace,transfer?.beside||p.park,mounted)
+   const solo=s.escort?.ride?.solo
+   const pose=solo||escortPose(p,viewFace,transfer?.beside||p.park,mounted)
+   const {x,z,face,side=1}=pose,riding=solo?1:mounted
    royalRider.root.position.set(x,surface(x,z)+.02,z)
-   royalRider.root.rotation.copy(hero.root.rotation)
-   royalRider.root.rotation.y=face
-   royalRider.frame.position.x=(1-mounted)*side*.87
-   royalRider.crown.position.set(0,2.114-.08*mounted,-.048+.258*mounted)
-   royalRider.animate(t,seat?p:{steps:0},0,seat,0,side)
+   royalRider.root.rotation.set(solo?0:hero.root.rotation.x,face,solo?.lean||0,'YXZ')
+   royalRider.frame.position.x=(1-riding)*side*.87
+   royalRider.crown.position.set(0,2.114-.08*riding,-.048+.258*riding)
+   royalRider.animate(t,solo||(seat?p:{steps:0}),0,solo?1:seat,0,side)
   }
  }
  const spouse=castlePrince(s)

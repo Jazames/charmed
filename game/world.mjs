@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube} from './art.mjs'
 import {frontage,lamps,pennants} from './finery.mjs'
-import {inWater,road,bridges,river,height,lane} from './paths.mjs'
+import {guide} from './cycle.mjs'
+import {inWater,road,offRoad,bridges,river,height,lane} from './paths.mjs'
 import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades,garment} from './rules.mjs'
 import {park,houses,shops,rides,castlePrince,princes,stops} from './town.mjs'
 export const home={x:0,z:192}
@@ -81,9 +82,11 @@ export function animalTrip(s,person){
 /// <summary>Keep the visiting prince with this particular wild animal, including across dismounts and reloads.</summary>
 export function escortPrince(s,p){
  const visit=s.escort
- if(!visit||p.inside||s.guest||s.shopTrip||visit.site!==s.goalSite)return null
+ if(!visit||p.inside)return null
  const a=sites[visit.site],person=stops[visit.key]
- if(!a||a.id!==s.goal||!princes.includes(person)||visit.key===s.siege?.captured?.spouse)return null
+ if(!a||!princes.includes(person)||visit.key===s.siege?.captured?.spouse)return null
+ if(visit.ride)return person
+ if(s.guest||s.shopTrip||visit.site!==s.goalSite||a.id!==s.goal)return null
  return Math.hypot(p.x-a.x,p.z-a.z)<16?person:null
 }
 /// <summary>Ride alongside, then wait across from the parked bicycle with a clear view of the animal.</summary>
@@ -107,10 +110,53 @@ export function escortPose(p,heading,parked,mounted){
  }
  return {x,z,face,side}
 }
+const soloRoutes=new WeakMap()
+/// <summary>Keep the same companion through naming, remounting and the trip back to the gate.</summary>
+export function rideTogether(s,p){
+ if(!s.escort||s.escort.ride||p.inside)return
+ s.escort.ride={closest:Math.hypot(p.x-home.x,p.z-home.z),detour:0}
+}
+/// <summary>Allow a short detour. When the prince says goodbye his own bike follows a collision-checked path.</summary>
+export function rideWithPrince(s,p,dt,guidingHome){
+ const visit=s.escort
+ if(!visit||p.inside)return
+ if(!visit.ride&&!escortPrince(s,p))rideTogether(s,p)
+ const ride=visit.ride
+ if(!ride)return
+ const rider=ride.solo
+ if(rider){
+  const remaining=Math.hypot(rider.x-home.x,rider.z-home.z)
+  if(remaining<.3||inGate(rider)){delete s.escort;return}
+  let path=soloRoutes.get(rider)
+  if(!path){
+   path=route(rider,home)
+   if(!path.length){delete s.escort;return}
+   soloRoutes.set(rider,path)
+  }
+  guide(rider,path,dt,offRoad(rider.x,rider.z),remaining)
+  return
+ }
+ const d=Math.hypot(p.x-home.x,p.z-home.z)
+ if(guidingHome||d<9){
+  ride.closest=d;ride.detour=0
+  return
+ }
+ if(!p.moving)return
+ if(!s.shopTrip&&s.goalSite==null&&d<ride.closest-.75){
+  ride.closest=d;ride.detour=0
+  return
+ }
+ ride.detour+=dt
+ if(ride.detour<4)return
+ const spot=escortPose(p,p.face,p.park,p.bike?1:0)
+ if(!freePosition(spot))Object.assign(spot,{x:p.x,z:p.z})
+ ride.solo={x:spot.x,z:spot.z,face:spot.face,steps:p.steps||0,speed:Math.max(0,p.speed||0),bike:true}
+ return stops[visit.key]
+}
 /// <summary>After a failed whistle give only the missing supplies, once per outing. The snack is a single serving.</summary>
 export function outingGift(s,p,site){
  const person=escortPrince(s,p)
- if(!person||s.escort.site!==site||s.escort.helped)return
+ if(!person||s.escort.ride||s.escort.site!==site||s.escort.helped)return
  const a=sites[site],color=favorite(s,a)
  if(ready(s,a))return
  const present={}

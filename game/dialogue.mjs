@@ -1,6 +1,7 @@
 import {word,foods,shades,zones} from './rules.mjs'
 
 export const greetings={
+ goingHome:"I'm going home.",
  homeRide:'Welcome home! Shall we dance or go for a ride?',
  homeDance:'Welcome home! May I have this dance?',
  dance:'May I have this dance?',

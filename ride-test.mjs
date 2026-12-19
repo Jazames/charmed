@@ -5,7 +5,7 @@ import {jail} from './game/regiment.mjs'
 import assert from 'node:assert/strict'
 import {pet} from './game/wildlife.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {animalTrip,escortPrince,outingGift,escortPose,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPose,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
@@ -686,6 +686,52 @@ test('a prince gives only what is missing and cannot duplicate a gift on the sam
  assert.ok(ready(s,turtle))
  delete s.escort.helped
  assert.equal(outingGift(s,turtle,24),undefined)
+})
+
+test('an outing companion stays through adoption, naming, reload, manual return and the guided trip',()=>{
+ const a=sites[31],p={x:a.x,z:a.z+3,bike:false,face:Math.PI}
+ let s={...fresh(),goal:31,goalSite:31,escort:{key:'amir',site:31}}
+ outingGift(s,p,31)
+ assert.ok(offer(s,a,31))
+ rideTogether(s,p)
+ delete s.goalSite
+ s=structuredClone(s)
+ s.guest.name='Pip'
+ assert.equal(escortPrince(s,p),stops.amir)
+ assert.equal(outingGift(s,p,31),undefined)
+ p.bike=p.moving=true
+ for(let i=0;i<120;i++){p.z+=.12;rideWithPrince(s,p,.05,false)}
+ for(let i=0;i<120;i++){p.z-=.12;rideWithPrince(s,p,.05,true)}
+ assert.equal(s.escort.ride.solo,undefined)
+ assert.equal(escortPrince(s,{...home}),stops.amir)
+ assert.equal(escortPrince(s,{inside:true}),null)
+})
+
+test('a prince follows a detour briefly, says goodbye once, then rides home independently',()=>{
+ let s={...fresh(),goal:1,guest:{id:1,site:1,name:'Pip'},escort:{key:'leo',site:1}}
+ const p={x:16,z:73,face:Math.PI,bike:true,steps:0}
+ rideTogether(s,p)
+ for(let i=0;i<150;i++)rideWithPrince(s,p,.05,false)
+ assert.equal(s.escort.ride.detour,0)
+ p.moving=true
+ const lines=[]
+ for(let i=0;i<100;i++){
+  p.z-=.08
+  const speaker=rideWithPrince(s,p,.05,false)
+  if(speaker)lines.push(speaker)
+  if(i===64)assert.equal(s.escort.ride.solo,undefined)
+ }
+ assert.deepEqual(lines,[stops.leo])
+ s=structuredClone(s)
+ const solo=s.escort.ride.solo
+ p.moving=false
+ for(let i=0;i<2500&&s.escort;i++){
+  assert.equal(rideWithPrince(s,p,.04,false),undefined)
+  assert.ok(clear(solo.x,solo.z))
+ }
+ assert.ok(inGate(solo))
+ assert.equal(s.escort,undefined)
+ assert.equal(s.guest.name,'Pip')
 })
 
 test('the dismounted prince waits by the bikes and leaves the bird visible on either side',()=>{

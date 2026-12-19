@@ -19,7 +19,7 @@ import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,liftPet,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
-import {home,freePosition,route,advance,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
+import {home,freePosition,route,advance,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
@@ -160,6 +160,7 @@ function go(){
  petPrompt()
  $('hud').classList.toggle('indoor',!!p.inside)
  $('hud').classList.toggle('celebrating',!!s.ball)
+ if(s.escort&&!escortPrince(s,p))rideTogether(s,p)
  const companion=escortPrince(s,p)
  if(!companion)delete s.escort
  rebuild(s,p,outing?.person||companion)
@@ -242,7 +243,7 @@ function refreshRoute(){
 }
 /// <summary>Follow the castle trail without losing the selected friend.</summary>
 function returnHome(){
- clearMissionRoute();delete s.escort
+ clearMissionRoute();rideTogether(s,p)
  if(p.inside)return castle()
  if(inGate(p))return beginGate(false)
  auto=false;target=null;progress=0;keys={};pad.releaseMotion()
@@ -354,7 +355,7 @@ function context(){
  if(s.siege?.stage==='won'&&distance(p,jail)<5)return ['🔒 Castle prison',campaign().story]
  if(distance(p,home)<7&&(!p.bike||Math.cos(p.face)>0))return ['🏰 Castle',returnHome,'castle']
  if(target){
-  if(target.escape&&s.escort?.site===target.i&&!s.escort.helped)return ['👑 …',()=>{}]
+  if(target.escape&&s.escort?.site===target.i&&!s.escort.ride&&!s.escort.helped)return ['👑 …',()=>{}]
   if(!target.escape&&(progress<1||target.miss))return ['🎵 …',()=>{}]
   if(!R.hasSeat(s))return ['🏰 Home',ride,'home']
   if(target.escape)return ['🧭 Help',helpFriend]
@@ -364,7 +365,7 @@ function context(){
  const rideHere=nearbyRide(p)
  if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play)]
  const spouse=castlePrince(s)
- const person=princes.find(v=>v!==stops[s.siege?.captured?.spouse]&&v!==spouse&&distance(p,v)<4.4)
+ const person=princes.find(v=>v!==escortPrince(s,p)&&v!==stops[s.siege?.captured?.spouse]&&v!==spouse&&distance(p,v)<4.4)
  if(person)return [person.icon+' Talk to '+person.name,()=>market(person)]
  const friend=nearest()
  if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
@@ -477,10 +478,9 @@ function helpFriend(){
 }
 /// <summary>Offer a snack only after a successful approach.</summary>
 function feed(){
- const a=target.a,guide=escortPrince(s,p)
+ const a=target.a
  if(!R.offer(s,a,target.i))return
- target.guide=guide
- delete s.escort
+ rideTogether(s,p)
  s.goal=a.id;delete s.goalSite;delete s.shopTrip
  // The unnamed guest is already recoverable if the tab closes during the handoff.
  save();stop(p);keys={};target.gift=.001
@@ -493,7 +493,7 @@ function share(dt){
  if(last<.53&&target.gift>=.53)effect('nibble')
  if(last<.68&&target.gift>=.68)effect('friend')
  if(target.gift>=1){
-  target.gift=0;target.guide=null;target=null;progress=0;naming()
+  target.gift=0;target=null;progress=0;naming()
  }
 }
 /// <summary>Page through unused names with stable symbols, even if the game is reloaded mid-adoption.</summary>
@@ -1119,7 +1119,7 @@ $('importer').onchange=async e=>{
    !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,45,goods.length].includes(d.stock.length)||![21,30,35,foods.length].includes(d.bag.length)||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
    ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,animals.length+2)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
-  R.upgrade(d);delete d.ball;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
+  R.upgrade(d);delete d.ball;delete d.escort;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
  }catch{toast('⚠️ Invalid backup')}
 }
 /// <summary>Follow a selected trail until just outside the interaction point.</summary>
@@ -1364,7 +1364,14 @@ function move(dt){
    advance(p,dx/len*d,dz/len*d);measureStep(oldX,oldZ)
   }
  }
- if(s.escort&&!escortPrince(s,p))delete s.escort
+ if(s.escort){
+  const leaving=rideWithPrince(s,p,dt,auto&&goal()===home)
+  if(leaving){
+   toast(leaving.name+' · “'+greetings.goingHome+'”')
+   if(s.sound)sayName(greetings.goingHome,{prince:true})
+   save()
+  }
+ }
  if(p.bike&&p.moving&&brush(oldX,oldZ,p))effect('leaves')
  if(tumble)return dismountOnImpact()
  if(p.bike&&!p.look&&p.moving&&!orbit&&!drag)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
@@ -1378,7 +1385,7 @@ function encounter(dt){
   const u=Math.min(1,Math.max(0,(run.time-.16)/1.14))
   const d=run.distance*u*u*(3-2*u)
   e.dx=run.x+Math.sin(run.angle)*d;e.dz=run.z+Math.cos(run.angle)*d
-  if(u===1&&e.i===s.escort?.site&&!s.escort.helped){
+  if(u===1&&e.i===s.escort?.site&&!s.escort.ride&&!s.escort.helped){
    const gift=outingGift(s,p,e.i)
    if(gift){
     e.escape=null
@@ -1493,7 +1500,7 @@ function advanceTo(t,background){
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
  if(!background)interaction?.voice?.update(Math.min(.25,seconds))
- if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||target?.guide||escortPrince(s,p))
+ if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){
