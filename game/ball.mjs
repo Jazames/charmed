@@ -77,6 +77,7 @@ export function candidates(s,role){
 }
 /// <summary>Validate both appointments on invitation and on reload, without changing any inventory.</summary>
 export function canHost(s,plan){
+ if(s.siege?.captured&&plan?.kind==='wedding')return false
  return s.pets.length>=(celebrations.find(c=>c.kind===(plan?.kind||'luncheon'))?.count??Infinity)&&['chef','decorator'].every(role=>
   Number.isInteger(plan?.[role])&&contribution(s.pets[plan[role]]?.id)?.role===role)
 }

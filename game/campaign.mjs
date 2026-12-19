@@ -1,0 +1,113 @@
+import {animals,firstFriend} from './rules.mjs'
+import {princes,stops} from './town.mjs'
+
+export const warning="There's an invading army of skeletons coming towards us, we need to prepare for war."
+export const demand="The general demands all our pets and all our food. If we refuse, the skeletons will attack!"
+export const protest="Please, don't surrender! They'll take me too. We can protect our friends together."
+export const posts=[
+ {name:'Fern Forest',icon:'🪵',x:-220,z:-135,ids:[11],job:'Lumber camp',order:'Take a beaver to Fern Forest. We need logs for the palisade.'},
+ {name:'Snowcap foothills',icon:'⛏️',x:-110,z:-245,ids:[45],job:'Iron mine',order:'Take a badger to the foothills. We need iron for your sword.'},
+ {name:'Star Hill',icon:'🔭',x:60,z:-160,ids:[1,2,9,12,13,20,26,27,28,31],job:'Lookout post',order:'Bring a bird up Star Hill to keep watch for the enemy.'}
+]
+export const recruits=[
+ {id:42,job:'Guard the gate',order:'A rhino can hold the gate. Bring one home to lead our defense.'},
+ {id:44,job:'Scout the flanks',order:'We need a tiger from Jade Jungle to pounce on the fast scouts.'},
+ {id:40,job:'Protect the pets',order:'An elephant can stand between the skeletons and our little friends.'}
+]
+export const uniforms=[
+ {title:'Roman legionary',icon:'🏛️',style:9,main:'#a22c34',trim:'#eecb80',metal:'#ffcb67'},
+ {title:'Medieval knight',icon:'🛡️',style:6,main:'#42679e',trim:'#ebeaff',metal:'#c7dff5'},
+ {title:'Napoleonic hussar',icon:'🎖️',style:6,main:'#236063',trim:'#ca3542',metal:'#ffd468'},
+ {title:'1860s cavalry',icon:'🤠',style:6,main:'#22345a',trim:'#edb14c',metal:'#ebbf57'}
+]
+/// <summary>Start once at the castle, even if a front basket crossed 25 or the wedding came later.</summary>
+export function beginCampaign(s){
+ if(!s.siege&&s.spouse&&!s.ball&&!s.guest&&s.pets.length>=25)
+  s.siege={stage:'warning',posts:[],uniform:null,trained:false,recruits:[]}
+ return s.siege
+}
+/// <summary>Resolve the current task against the live household. A pet visiting town can be called home.</summary>
+export function assignment(s){
+ const w=s.siege
+ if(w?.stage!=='prepare')return null
+ const post=posts[w.posts.length],recruit=recruits[w.recruits.length]
+ if(!post&&w.uniform==null)return {job:'Sew a uniform',icon:'🧵',order:'Visit the sewing room and choose your field uniform.'}
+ if(!post&&!w.trained)return {job:'Sword practice',icon:'⚔️',order:'Take your bike to the training field and knock down three straw targets.'}
+ const ids=post?.ids||[recruit.id]
+ const i=s.pets.findIndex(q=>ids.includes(q.id))
+ return {...(post||recruit),post,i,icon:post?.icon||animals[recruit.id].label.split(' ')[0],
+  teacher:i<0?firstFriend(s,animals[ids[0]]):null}
+}
+/// <summary>Keep a ride tied to the actual passenger, including across a reload.</summary>
+export function trip(s){
+ const w=s.siege,post=posts[w?.posts.length]
+ if(w?.stage==='prepare'&&w.riding&&post?.ids.includes(s.pets[s.carry]?.id))return post
+}
+/// <summary>Finish a work site only in reach of its marker with the right pet.</summary>
+export function buildPost(s,p){
+ const post=trip(s)
+ if(!post||p.inside||Math.hypot(p.x-post.x,p.z-post.z)>5)return false
+ s.siege.posts.push(s.carry)
+ delete s.siege.riding
+ delete s.carry
+ return true
+}
+/// <summary>Dispatch a returning animal to the front line, then admit the messenger.</summary>
+export function muster(s){
+ const a=assignment(s)
+ if(!a||a.id==null||a.i<0)return false
+ delete s.pets[a.i].away
+ s.siege.recruits.push(a.i)
+ if(s.siege.recruits.length===recruits.length)s.siege.stage='messenger'
+ return true
+}
+/// <summary>Only the third explicit confirmation can separate a household.</summary>
+export function answer(s,surrender){
+ const w=s.siege
+ if(!['messenger','prince','pets'].includes(w.stage))return
+ if(!surrender){w.stage='battle';return}
+ if(w.stage!=='pets'){w.stage=w.stage==='messenger'?'prince':'pets';return}
+ w.captured={pets:s.pets.splice(1),spouse:s.spouse}
+ delete s.pets[0].away
+ for(const key of ['spouse','carry','shopTrip','goalSite','lastBall','ball','guest','frontGuest','legacyFoods','legacyColors'])delete s[key]
+ s.stock.fill(0);s.bag.fill(0)
+ s.successes=[];s.hearts={};s.goal=s.pets[0].id===0?1:0
+ w.stage='taken'
+}
+/// <summary>Launch a counterattack only when the player chooses to ride out with a new team.</summary>
+export function rescue(s){
+ if(s.siege?.stage!=='lost'||s.pets.length<24||s.guest)return false
+ s.siege.stage='rescue'
+ return true
+}
+/// <summary>Free every captive once, retaining the new friends and the original order of adoption.</summary>
+export function victory(s){
+ const w=s.siege
+ if(!['rescue','battle'].includes(w.stage))return false
+ if(w.captured){
+  s.pets.splice(1,0,...w.captured.pets)
+  s.spouse=w.captured.spouse
+  delete w.captured
+  s.successes.push('wedding')
+  w.stage='reunion'
+ }else w.stage='capture'
+ delete s.carry
+ s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
+ delete s.goalSite
+ return true
+}
+/// <summary>Reject incomplete story checkpoints and invalid identities in imported backups.</summary>
+export function validCampaign(s,petOk){
+ const w=s.siege
+ if(w==null)return true
+ if(!['warning','march','prepare','messenger','prince','pets','battle','capture','taken','lost','rescue','reunion','won'].includes(w.stage))return false
+ const lost=['taken','lost','rescue'].includes(w.stage)
+ if(lost!==!!w.captured||lost===!!s.spouse||!s.pets.length)return false
+ if(lost&&(!princes.includes(stops[w.captured.spouse])||!Array.isArray(w.captured.pets)||!w.captured.pets.every(petOk)))return false
+ if(!Array.isArray(w.posts)||!Array.isArray(w.recruits)||w.posts.length>3||w.recruits.length>3)return false
+ if(w.uniform!=null&&(!Number.isInteger(w.uniform)||!uniforms[w.uniform]))return false
+ if(w.stage==='prepare'&&w.recruits.length===3)return false
+ const roster=lost?[s.pets[0],...w.captured.pets]:s.pets
+ return w.posts.every((n,i)=>Number.isInteger(n)&&posts[i].ids.includes(roster[n]?.id))&&
+  w.recruits.every((n,i)=>Number.isInteger(n)&&recruits[i].id===roster[n]?.id)
+}

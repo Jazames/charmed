@@ -43,12 +43,14 @@ export function walkHall(p,dx,dz){
   if(onFloor(p.x,p.z+dz/steps))p.z+=dz/steps
  }
 }
-/// <summary>Distribute pets along the edges of eight rooms, leaving the paths to their counters open.</summary>
+/// <summary>Distribute pets along the edges of the rooms, leaving the paths to their counters open.</summary>
 export function beds(pets){
+ const capacity=pets.length>64?10:8
+ const gap=Math.min(1.38,4.54/Math.max(1,Math.floor((pets.length-1)/(capacity*2))))
  return pets.flatMap((q,i)=>{
   if(q.away)return []
-  const row=rows[Math.floor((i%8)/2)],n=Math.floor(i/8)
-  return [{q,i,x:(i%2?1:-1)*(3.8+1.38*Math.floor(n/2)),z:row+(n%2?1:-1)*1.97}]
+  const row=rows[Math.floor((i%capacity)/2)],n=Math.floor(i/capacity)
+  return [{q,i,x:(i%2?1:-1)*(3.8+gap*Math.floor(n/2)),z:row+(n%2?1:-1)*1.97}]
  })
 }
 /// <summary>Line up with each doorway before crossing the hallway.</summary>

@@ -1,3 +1,4 @@
+import {validCampaign} from './campaign.mjs'
 import {tabletop} from './tabletop.mjs'
 import {beatLength} from './waltz.mjs'
 import {sayName,enableNames,retryName} from './names.mjs'
@@ -332,7 +333,7 @@ function context(){
  const rideHere=nearbyRide(p)
  if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play)]
  const spouse=castlePrince(s)
- const person=princes.find(v=>v!==spouse&&distance(p,v)<4.4)
+ const person=princes.find(v=>v!==stops[s.siege?.captured?.spouse]&&v!==spouse&&distance(p,v)<4.4)
  if(person)return [person.icon+' Talk to '+person.name,()=>market(person)]
  const friend=nearest()
  if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
@@ -541,7 +542,7 @@ function welcome([q,...rest],lessons){
 function planBall(){
  if(!p.inside||s.ball)return
  walkTo=null;stop(p)
- const options=celebrations.map(({kind,count,icon})=>{
+ const options=celebrations.filter(c=>c.kind!=='wedding'||!s.siege?.captured).map(({kind,count,icon})=>{
   const unlocked=s.pets.length>=count
   const title=kind[0].toUpperCase()+kind.slice(1)
   const detail=unlocked?(s.successes?.includes(kind)?'★ Success!':'Invite the town'):s.pets.length+' / '+count+' pets'
@@ -550,7 +551,7 @@ function planBall(){
    invitations(s,{show,card,closeCard,go:planBall,begin:beginBall},kind)
   })
  })
- show('events','The ballroom','Choose a celebration.',[...options,closeCard(go)],go,null,Math.max(0,celebrations.findLastIndex(c=>c.count<=s.pets.length)))
+ show('events','The ballroom','Choose a celebration.',[...options,closeCard(go)],go,null,Math.min(options.length-1,Math.max(0,celebrations.findLastIndex(c=>c.count<=s.pets.length))))
 }
 /// <summary>Keep appointments separate from the guests greeted at each celebration.</summary>
 function beginBall(plan){
@@ -993,7 +994,7 @@ $('importer').onchange=async e=>{
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
   let petOk=q=>valid(q.id,animals.length)&&petNames.includes(q.name)
   const riding=R.passengers(d)
-  if(d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
+  if(!validCampaign(d,petOk)||d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
    d.spouse!=null&&!princes.includes(stops[d.spouse])||!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
    d.frontGuest&&(!d.garage?.basket||!d.guest?.name)||
    riding.some(q=>!valid(q.id,animals.length)||q.name&&!petOk(q)||q.site!=null&&(!valid(q.site,sites.length)||sites[q.site].id!==q.id))||

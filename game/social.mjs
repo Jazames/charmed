@@ -8,7 +8,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
  let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
-  const list=Object.entries(stops).map(([key,stop])=>{
+  const list=Object.entries(stops).filter(([key])=>key!==s.siege?.captured?.spouse).map(([key,stop])=>{
    const home=stop===castlePrince(s)
    const tile=card(home?'🏰':stop.icon,stop.name+(home?'<small>Castle</small>':''),()=>visitStore(key))
    if(princes.includes(stop))tile.say=stop.name

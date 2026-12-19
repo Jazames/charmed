@@ -12,7 +12,7 @@ import {sites,valley,openStretch,occupiedSites,clear} from './world.mjs'
 import {createHall,rooms,princeSpot} from './hall.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
-import {shops,princes,park,castlePrince} from './town.mjs'
+import {shops,princes,park,castlePrince,stops} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
@@ -454,7 +454,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  for(const {m,b,person} of courtiers){
   b.hidden=true
   const dist=Math.hypot(p.x-person.x,p.z-person.z)
-  m.root.visible=person!==spouse&&person!==guidePrince&&dist<48
+  m.root.visible=person!==stops[s.siege?.captured?.spouse]&&person!==spouse&&person!==guidePrince&&dist<48
   if(!m.root.visible)continue
   m.root.rotation.y=dist<10?Math.atan2(p.x-person.x,p.z-person.z):0
   m.animate(t,{steps:0},dist<5?.36:0,0)

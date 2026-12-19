@@ -26,7 +26,7 @@ moreNames.forEach((name,i)=>{nameSymbols[name]=badgeColors[(i*5+name.length)%bad
 export const petNames=Object.keys(nameSymbols)
 /// <summary>Offer every unused name before recycling one, with a different starting page for each adoption.</summary>
 export function nameChoices(s){
- const taken=new Set(s.pets.map(p=>p.name))
+ const taken=new Set([...s.pets,...(s.siege?.captured?.pets||[])].map(p=>p.name))
  if(s.frontGuest)taken.add(s.guest.name)
  const start=(s.pets.length*11+newest(s).id*7)%petNames.length
  const rotated=petNames.slice(start).concat(petNames.slice(0,start))
