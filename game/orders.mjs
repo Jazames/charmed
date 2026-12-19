@@ -4,18 +4,17 @@ import {icon} from './pictures.mjs'
 import {warning,demand,protest,uniforms,assignment,buildPost,trip,muster,answer,rescue,victory} from './campaign.mjs'
 import {battlefield,advanceBattle} from './battle.mjs'
 import {siegeView} from './siegeView.mjs'
-import {sayName} from './names.mjs'
 
 /// <summary>Bind the current flower and its controls to one resumable story sequence.</summary>
 export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad}){
  const w=s.siege
  const back=card('↩','Later',go,'back')
  /// <summary>Save decisions before presenting the next shot. Voice lines do not depend on name narration.</summary>
- function shot(mode,title,message,list,exit=null,line=null){
+ function shot(mode,title,message,list,exit=null,line=null,advance=null){
   save()
-  if(line&&s.sound)list.push(card('🔊','Repeat',()=>sayName(line)))
-  show('story',title,message,list,exit,null,0,{theater:siegeView(s,mode),line})
-  if(line&&s.sound)sayName(line)
+  const scene={theater:siegeView(s,mode),line,advance}
+  if(line&&s.sound)list.push(card('🔊','Repeat',()=>scene.voice.play()))
+  show('story',title,message,list,exit,null,0,scene)
  }
  /// <summary>Open the next scene and keep the safe option highlighted.</summary>
  function next(stage){
@@ -129,8 +128,10 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
    return home()
   }
   switch(w.stage){
-   case 'warning':return shot('warning',spouse,warning,[card('🔭','Look into the distance',()=>next('march'),'main')],null,warning)
-   case 'march':return shot('march','The approaching army','Two columns are marching toward the castle.',[card('🏰','Prepare for war',()=>next('prepare'),'main')])
+   case 'warning':return shot('warning',spouse,warning,[card('🔭','Watch now',()=>next('march'),'main')],null,warning,()=>next('march'))
+   case 'march':return shot('march','Four columns march toward the castle','',[
+    card('🏰','Prepare for war',()=>next('prepare'),'main'),card('↻','Replay warning',()=>next('warning'))
+   ])
    case 'prepare':return prepare()
    case 'messenger':case 'prince':case 'pets':return parley()
    case 'battle':case 'rescue':return fight(w.stage)

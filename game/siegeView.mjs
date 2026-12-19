@@ -27,31 +27,46 @@ function valley(scene,mode){
  const g=group(scene),stone=dusk?'#89728c':'#c3a5a0',roof=dusk?'#523757':'#896596'
  box(g,'#94bb68',0,-.21,0,60,.2,80)
  box(g,'#e3b77d',0,-.069,0,march?4.1:2.35,.07,64)
+ const walls=group(g)
+ if(march){
+  // The army travels toward +Z. Turn the gate to face the soldiers on the same road.
+  walls.rotation.y=PI
+  walls.position.z=-3.1
+  walls.scale.x=1.32
+ }
  for(let j=-8;j<=8;j++){
   const x=j*5,z=-38+sin(j*72)*6
   part(g,j%2?'#568b86':'#789b99',x,-2,z,10,7+5*Math.abs(cos(j*3.6)),12)
  }
  for(const side of [-1,1]){
   for(let j=0;j<34;j++){
-   const z=12-j*1.4,x=side*((march?5.7:13)+sin(j*43)*1.12+(j%4)*1.72)
+   const z=(march?1.4:12)-j*1.4,x=side*((march?6.23:13)+sin(j*43)*1.12+(j%4)*1.72)
    const h=2.4+1.1*cos(j*423)
    tube(g,'#81513c',x,.67,z,.155,.71,.155)
    for(let k=0;k<3;k++)part(g,['#377761','#43855e','#5fa168'][k],x,1.46+h*(.34*k),z,1.63-.34*k,h*.58,1.63-.34*k,'cone')
   }
   for(let j=0;j<124;j++){
-   const x=side*(2.7+9.3*Math.abs(sin(j*361))),z=cos(j*387)*14
+   const x=side*((march?4.3:2.7)+9.3*Math.abs(sin(j*361))),z=cos(j*387)*14
    part(g,j%5?'#739b51':'#ffdf86',x,.018,z,.11,.099,.09,'rock')
   }
-  if(march)continue
   const x=side*5.22,z=-13.7
-  box(g,stone,side*11.2,1.71,z,8.6,1.71,.69)
-  for(let i=0;i<15;i++)box(g,stone,side*(3.5+i*1.18),3.72,z,.405,.51,.61)
-  tube(g,stone,x,2.75,z,1.84,2.75,1.84)
-  tube(g,'#ffdfa7',x,5.48,z,2,.196,2)
-  part(g,roof,x,7.72,z,2.12,2.38,2.12,'cone')
-  box(g,'#534263',x,4.24,z+1.8,.199,.485,.06)
-  box(g,'#743d36',side*1.343,2.14,z,1.32,2.14,.61)
-  for(let h of [1,3.2])box(g,'#b57839',side*1.37,h,z+.64,1.24,.106,.092)
+  box(walls,stone,side*11.2,1.71,z,8.6,1.71,.69)
+  for(let i=0;i<15;i++)box(walls,stone,side*(3.5+i*1.18),3.72,z,.405,.51,.61)
+  tube(walls,stone,x,2.75,z,1.84,2.75,1.84)
+  tube(walls,'#ffdfa7',x,5.48,z,2,.196,2)
+  part(walls,roof,x,7.72,z,2.12,2.38,2.12,'cone')
+  box(walls,'#534263',x,4.24,z+1.8,.199,.485,.06)
+  box(walls,'#743d36',side*1.343,2.14,z,1.32,2.14,.61)
+  for(let h of [1,3.2])box(walls,'#b57839',side*1.37,h,z+.64,1.24,.106,.092)
+  if(march){
+   box(walls,stone,side*3.05,2.25,z+.69,.32,2.25,.31)
+   box(walls,'#ffdf95',side*3.05,4.57,z+.69,.36,.12,.35)
+   for(const h of [1,3.2])for(let i=0;i<4;i++)part(walls,'#f6cb7b',side*(.42+.59*i),h,z+.75,.067)
+   part(walls,'#e7be60',side*.35,2.1,z+.72,.15,.19,.06,'ring')
+   for(const h of [1.72,3.91])box(walls,'#432949',x,h,z+1.83,.17,.46,.045)
+   for(let j=0;j<4;j++)box(walls,stone,side*(3.94+j*.87),5.82,z+.72,.26,.43,.4)
+   continue
+  }
   for(let j=0;j<9;j++){
    const bx=side*11.76,bz=j*2.1-10
    tube(g,'#ae6d41',bx,.671,bz,.33,.69,.33)
@@ -132,18 +147,67 @@ function combat(scene,s,field){
  }
 }
 
-/// <summary>Advance the two files at the same cadence, with a small offset between ranks.</summary>
+/// <summary>Repeat each moving part of one synchronized soldier across the ranks in a single draw call.</summary>
+function marchingRanks(formation){
+ const guard=soldier(new T.Group())
+ ground(guard.root,.51)
+ const columns=4,rows=9
+ const parts=[],local=new T.Matrix4(),world=new T.Matrix4()
+ guard.root.traverse(mesh=>{
+  if(!mesh.isMesh)return
+  const count=mesh.isInstancedMesh?mesh.count:1
+  const copies=new T.InstancedMesh(mesh.geometry,mesh.material,count*columns*rows)
+  copies.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  copies.frustumCulled=false
+  if(mesh.instanceColor){
+   const color=new T.Color()
+   for(let i=0;i<copies.count;i++){
+    mesh.getColorAt(i%count,color)
+    copies.setColorAt(i,color)
+   }
+  }
+  formation.add(copies)
+  parts.push({mesh,copies,count})
+ })
+ return (t,walk)=>{
+  guard.pose(t,walk)
+  guard.root.updateMatrixWorld(true)
+  for(const {mesh,copies,count} of parts){
+   for(let i=0;i<count;i++){
+    if(mesh.isInstancedMesh){
+     mesh.getMatrixAt(i,local)
+     world.multiplyMatrices(mesh.matrixWorld,local)
+    }else world.copy(mesh.matrixWorld)
+    const dx=world.elements[12],dz=world.elements[14]
+    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+     world.elements[12]=dx+(col-(columns-1)/2)*1.76
+     world.elements[14]=dz-row*2.14
+     copies.setMatrixAt((row*columns+col)*count+i,world)
+    }
+   }
+   copies.instanceMatrix.needsUpdate=true
+  }
+ }
+}
+/// <summary>Meet the four columns head on, then cut behind them to reveal the castle they are approaching.</summary>
 function procession(scene){
- const ranks=Array.from({length:9},()=>[soldier(scene),soldier(scene)])
- for(const row of ranks)for(const guard of row)ground(guard.root,.51)
+ const formation=group(scene),march=marchingRanks(formation)
+ formation.name='Marching army'
  return (t,lens)=>{
-  const lead=-17.7+17*ease(t,-1.6,9.4)
-  ranks.forEach((row,j)=>row.forEach((guard,i)=>{
-   guard.root.position.set((i?1:-1)*1.65,0,lead-j*2.22)
-   guard.pose(t*.94+j*.022+i*.42,1)
-  }))
-  lens.position.set(0,2.76,6.2)
-  lens.lookAt(0,1,-7.5)
+  const stop=ease(t,10,11),wide=max(1,1.54/lens.aspect)
+  const lead=-14+1.78*(min(t,10)+.5*stop)
+  formation.position.z=lead
+  march(t*.94,1-stop)
+  if(t<5.6){
+   const u=ease(t,0,5.6)
+   lens.position.set(1.25*(1-u),4.3-1.68*u,6.35+(wide-1)*6)
+   lens.lookAt(0,1.03,lead-2.4)
+  }else{
+   const u=ease(t,5.6,11)
+   lens.fov=48;lens.updateProjectionMatrix()
+   lens.position.set(3.5-2*u,9.6-1.3*u,lead-17*wide)
+   lens.lookAt(0,3.16-.15*u,lead+3)
+  }
  }
 }
 /// <summary>Show the royal family and the messenger together, then follow either choice.</summary>

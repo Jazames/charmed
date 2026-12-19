@@ -4,7 +4,7 @@ import {jail} from './regiment.mjs'
 import {validCampaign,beginCampaign,trip,assignment} from './campaign.mjs'
 import {tabletop} from './tabletop.mjs'
 import {beatLength} from './waltz.mjs'
-import {sayName,enableNames,retryName} from './names.mjs'
+import {sayName,enableNames,retryName,princeDialogue} from './names.mjs'
 import {social} from './social.mjs'
 import {celebrations,guestName,nearestGuest,guestPosition,greet,minimumGuests,invitations,restoreBall,canHost,contribution} from './ball.mjs'
 import {wardrobe,garmentPicture} from './clothing/wardrobe.mjs'
@@ -142,6 +142,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  })
  if(!interaction&&!['park','parkRide','spaDay'].includes(id)&&!list[idx].friend&&!list[idx].outfit)preview(s,q)
  select(idx,false)
+ if(interaction?.line)interaction.voice=princeDialogue(interaction.line,s.sound,interaction.advance)
 }
 /// <summary>Activate one menu card.</summary>
 function choose(i){effect(menu==='book'?'page':'choose');buttons[i]?.fn()}
@@ -1489,6 +1490,7 @@ function advanceTo(t,background){
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
  mix?.update(s,p,menu)
+ if(!background)interaction?.voice?.update(Math.min(.25,seconds))
  if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||target?.guide||escortPrince(s,p))
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>

@@ -5,6 +5,10 @@ import {petNames} from './game/pictures.mjs'
 import {beds} from './game/hall.mjs'
 import {occupiedSites,route,freePosition} from './game/world.mjs'
 import {beginCampaign,assignment,posts,trip,buildPost,muster,answer,rescue,victory,validCampaign} from './game/campaign.mjs'
+import {siegeView} from './game/siegeView.mjs'
+import {Matrix4,Vector3} from './game/vendor/three.module.js'
+import {princeDialogue} from './game/names.mjs'
+import {warning} from './game/campaign.mjs'
 import {battlefield,advanceBattle} from './game/battle.mjs'
 
 /// <summary>Give each pet an identity and simulate a reload at any checkpoint.</summary>
@@ -47,6 +51,51 @@ test('the prince warns once at 25, including a two-basket arrival and a late wed
  s.siege.stage='march'
  assert.equal(beginCampaign(s).stage,'march')
 })
+test('the muted warning advances automatically once, with time to read',()=>{
+ let transitions=0
+ const voice=princeDialogue(warning,false,()=>transitions++)
+ voice.update(4)
+ assert.equal(transitions,0)
+ voice.update(1)
+ voice.update(5)
+ assert.equal(transitions,1)
+})
+
+test('four columns approach the camera and the reverse shot follows them to the gate',()=>{
+ const shot=siegeView(household(),'march')
+ let z,camera
+ const renderer={clear(){},render(scene,lens){
+  const army=scene.getObjectByName('Marching army'),mesh=army.children.find(m=>m.count===36)
+  assert.ok(army.children.length<50)
+  const part=new Matrix4(),files=new Set(),rows=new Set()
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,part)
+   files.add(part.elements[12])
+   rows.add(part.elements[14])
+  }
+  assert.equal(files.size,4)
+  assert.equal(rows.size,9)
+  camera=lens;z=army.position.z
+ }}
+ shot.draw(renderer,1.6,0)
+ assert.ok(camera.position.z>z)
+ const first=z
+ shot.draw(renderer,1.6,5)
+ assert.ok(z>first&&z<camera.position.z)
+ shot.draw(renderer,1.6,1)
+ assert.ok(camera.position.z<z)
+ const middle=z
+ shot.draw(renderer,1.6,5)
+ assert.ok(z>middle&&z<10)
+ camera.updateMatrixWorld()
+ const gate=new Vector3(0,2,10.6).project(camera)
+ assert.ok(Math.abs(gate.x)<.6&&Math.abs(gate.y)<.6&&gate.z<1)
+ const final=z
+ shot.draw(renderer,1.6,30)
+ assert.equal(z,final)
+ shot.dispose()
+})
+
 test('all work sites have a usable trail and badger prerequisites can be followed',()=>{
  const s=household(25)
  s.siege.stage='prepare';s.siege.posts=[11]

@@ -110,7 +110,7 @@ The guest list uses daily products, independent of the lesson an animal taught. 
 
 ## The skeleton invasion
 
-Return to the castle with 25 pets after the wedding. If you already have enough pets, the prince warns you the next time you arrive home, open the castle save or finish your wedding. Listen to his warning, then look down the road to see the approaching army.
+Return to the castle with 25 pets after the wedding. If you already have enough pets, the prince warns you the next time you arrive home, open the castle save or finish your wedding. His warning automatically cuts to four columns of skeletons marching down the road. The camera turns to show them approaching the castle gates. Choose **Replay warning** to watch again or **Prepare for war** to start your first quest.
 
 Talk to the prince or press **H** (controller **Y** in the castle) for your current quest. Outside, **Y** still rides home.
 
