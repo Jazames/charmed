@@ -72,7 +72,7 @@ export function tabletop(kind,q,{exit,restart,effect,nearby}){
  for(const [y,r,c] of [[-.433,1.64,ink],[-.346,1.59,gold],[-.262,1.53,wine]])tube(wood,c,6.35,y,.94,r,.056,r)
  batchParts(wood)
  const friend=pet(root,animals[q.id],q.rare)
- friend.scale.setScalar(Math.min(1.25,2.29/friend.userData.height))
+ friend.scale.setScalar(friend.userData.fit(2.29,2.64,1.25))
  const menu=document.getElementById('menu')
  menu.innerHTML='<section class="tableInfo"><h2>'+(chess?'Chess':'Checkers')+'</h2><strong></strong><p role="status"></p><small></small></section><div class="squares"></div><div class="tableButtons"><button id="endJumps">B · End turn</button><button id="rematch">Play again</button><button id="leaveTable">B · Leave</button></div>'
  menu.querySelector('strong').textContent='You vs. '+q.name

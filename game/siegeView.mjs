@@ -79,7 +79,7 @@ function valley(scene,mode){
 /// <summary>Put a pet on its own pivot so the walking rig can roll onto its side.</summary>
 function animal(scene,q,h=1.21){
  const root=group(scene),model=pet(root,animals[q.id],q.rare)
- model.scale.setScalar(h/model.userData.height)
+ model.scale.setScalar(model.userData.fit(h,1.83*h))
  const shade=ground(root,h*.48)
  /// <summary>Blend a pounce or stagger into a resting pose on the grass.</summary>
  function pose(t,walk=0,down=0,hit=0){

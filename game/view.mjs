@@ -152,8 +152,8 @@ export function rebuild(s,p,person){
  dish=null;reaching=0
  riders=passengers(s).map((q,i)=>{
   const passenger=pet(hero.frame,animals[q.id],q.rare)
-  const size=Math.min(.43,.76/passenger.userData.height)
-  const seat=Math.max(.958,1.59-size*passenger.userData.height)+(i?.154:0)
+  const size=passenger.userData.fit(.76,.95,.43)
+  const seat=T.MathUtils.clamp(1.59-size*passenger.userData.height,.958,1.14)+(i?.154:0)
   const z=i?.88:-.782,angle=i?.4:-Math.PI*.86
   passenger.scale.setScalar(size);passenger.rotation.y=angle
   passenger.position.set(0,seat,z)
@@ -183,7 +183,7 @@ export function preview(s,q=null){
  for(let i=0;i<16;i++)part(model,'#ffe3a2',Math.sin(i*Math.PI/8)*1.31,-.114,Math.cos(i*Math.PI/8)*1.038,.038,.047,.038,'rock')
  if(q){
   showPet=pet(model,animals[q.id],q.rare)
-  showPet.scale.setScalar(Math.min(1.48,3.31/showPet.userData.height))
+  showPet.scale.setScalar(showPet.userData.fit(3.31,3.46,1.48))
  }else{showRider=createPlayer(model,s,false);showRider.root.scale.setScalar(1.32)}
 }
 /// <summary>Project a bubble above a visible friend.</summary>

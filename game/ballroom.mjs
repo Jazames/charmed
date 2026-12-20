@@ -71,7 +71,7 @@ export function ballroom(scene,s){
  const bow=violin(cast[11].root)
  const pets=[chef,decorator,...s.pets.filter(q=>q!==chef&&q!==decorator).slice(0,4)].map((q,i)=>{
   const m=pet(root,animals[q.id],q.rare)
-  m.scale.setScalar(Math.min(1.08,(i<2?1.94:1.18)/m.userData.height))
+  m.scale.setScalar(m.userData.fit(i<2?1.94:1.18,i<2?2.26:1.83,1.08))
   const side=i%2?1:-1
   m.position.set(side*(i<2?3.43:6.11),i<2?.609:.027,i<2?-5.61:i<4?-3.59:-.39)
   m.rotation.y=-side*.395

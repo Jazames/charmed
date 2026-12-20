@@ -126,7 +126,7 @@ export function buildPlayground(scene){
   leave()
   const q=s.pets[s.carry]
   const friend=q?pet(guests,animals[q.id],q.rare):null
-  if(friend)friend.scale.setScalar(Math.min(.68,1.24/friend.userData.height))
+  if(friend)friend.scale.setScalar(friend.userData.fit(1.24,1.34,.68))
   const player=createPlayer(guests,s,false)
   guests.traverse(m=>{if(m.isMesh)m.castShadow=true})
   current={player,friend,kind,petOnly:petOnly&&!!q&&kind!=='seesaw',start:performance.now()/1000}

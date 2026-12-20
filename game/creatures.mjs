@@ -1,253 +1,199 @@
-import * as T from './vendor/three.module.js'
+import {anatomy} from './anatomy.mjs'
 
-const {sin,cos,abs,max,min,PI}=Math
-const ivory='#fff3da',peach='#f79b83',ink='#261d30',white='#fffaff',amber='#ffac3c'
-const tip=new T.CylinderGeometry(.015,1,2,14)
-const sides=[-1,1]
-const irises=new Map()
-export const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.26})
-/// <summary>Bake the pupil, translucent iris and dark outer rim into one continuous eye surface.</summary>
-export function irisSurface(tone){
- if(irises.has(tone))return irises.get(tone)
- const geo=new T.SphereGeometry(1,36,30),pos=geo.attributes.position
- const colors=[],iris=new T.Color(tone),edge=new T.Color('#200f24'),pupil=new T.Color('#150f20')
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),y=pos.getY(i),r=Math.hypot(x,y-.087)
-  let col=iris.clone().multiplyScalar(.47-.45*y)
-  col.lerp(pupil,1-ease((r-.571)/.14))
-  col.lerp(edge,ease((Math.hypot(x,y)-.807)/.116))
-  colors.push(col.r,col.g,col.b)
- }
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));irises.set(tone,geo)
- return geo
+const {sin,cos,min,max,abs,PI}=Math
+const sides=[-1,1],fine={sides:6,steps:2}
+/// <summary>Break up continuous tones with a stable scattering of pigment cells.</summary>
+function patch(a,b){
+ const i=Math.floor(a),j=Math.floor(b)
+ const x=a-i-.5+.21*sin(i*5+j*53),y=b-j-.5+.18*sin(j*13-i*61)
+ return x*x+y*y+.055*cos(i*17-j*23)
 }
-/// <summary>Bend a tapered mesh along a cubic curve from the breast to the head.</summary>
-function longNeck(parent,c,base,shape){
- const geo=new T.CylinderGeometry(1,1,2,16,20,true)
- const pos=geo.attributes.position,normal=geo.attributes.normal
- pos.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage)
- const center=new T.Vector3(),x=new T.Vector3(),z=new T.Vector3(),axis=new T.Vector3(1,0,0)
- const tangent=new T.Vector3(),d1=new T.Vector3(),d2=new T.Vector3(),d3=new T.Vector3()
- shape(parent,c,0,base+.55,.31,.66,.66,.66,0,0,geo)
- geo.userData.dynamicNeck=true
- return (a,b,d,e)=>{
-  d1.subVectors(b,a);d2.subVectors(d,b);d3.subVectors(e,d)
-  for(let i=0;i<=20;i++){
-   const p=i/20,q=1-p,r=.109+.089*p**5
-   center.copy(a).multiplyScalar(p*p*p).addScaledVector(b,3*p*p*q).addScaledVector(d,3*p*q*q).addScaledVector(e,q*q*q)
-   tangent.copy(d1).multiplyScalar(p*p).addScaledVector(d2,2*p*q).addScaledVector(d3,q*q).normalize()
-   z.crossVectors(axis,tangent).normalize();x.crossVectors(tangent,z)
-   for(let j=0;j<=16;j++){
-    let angle=j*PI/8,u=sin(angle),v=cos(angle),n=i*17+j
-    let nx=x.x*u+z.x*v,ny=x.y*u+z.y*v,nz=x.z*u+z.z*v
-    pos.setXYZ(n,(center.x+nx*r)/.66,(center.y+ny*r-base-.55)/.66,(center.z+nz*r-.31)/.66)
-    normal.setXYZ(n,nx,ny,nz)
-   }
+/// <summary>Give the spotted pond frog a broad jaw and the arboreal frog a black lateral stripe and toe pads.</summary>
+export function frog(parent,a,rare){
+ const {rig,joint,loft,eye,tube,oval,finish}=anatomy(parent,a,rare)
+ const tree=a.id===29
+ const back=tree?0x589732:0x777134,side=tree?0x85af45:0x999558,belly=tree?0xeee7b5:0xe2d9b2
+ const shadow=tree?0x382c21:0x3f4325
+ const head=joint(rig,0,.456,.33),hips=[]
+ /// <summary>Stripe through the eye and along the flank, with dorsolateral lines on the spotted frog.</summary>
+ function skin(u,v,x,y,z,s,h){
+  if(h<-.41)return belly
+  if(tree){
+   if(h<.1&&h>-.22)return shadow
+   if(h<.17&&h>=.1)return 0xdbd779
+  }else{
+   if(h>.62&&h<.73)return 0xcebd68
+   const spot=patch(z*4.5,v*16)
+   if(spot<.102)return shadow
+   if(spot<.143)return 0xd0b963
   }
-  pos.needsUpdate=normal.needsUpdate=true
+  return h>.5?back:side
  }
+ const trunk=loft(rig,skin,[
+  [-.791,.364,.034,.052],[-.66,.351,.214,.14],[-.391,.369,.344,.243],
+  [-.122,.366,.413,.302],[.162,.39,.367,.267],[.354,.423,.302,.161],[.45,.417,.084,.066]
+ ],{texture:192,sides:22})
+ const cheek=loft(head,skin,[
+  [-.29,-.034,.204,.122],[-.134,.021,.391,.21],[.022,.018,.437,.231],
+  [.213,.003,.375,.178],[.396,-.011,.236,.116],[.45,-.023,.016,.049]
+ ],{texture:128,sides:22})
+ const throat=joint(head,0,-.107,.042)
+ loft(throat,belly,[[-.246,0,.11,.04],[-.106,-.054,.334,.09],[.104,-.041,.366,.12],[.318,.016,.203,.067],[.404,.056,.026,.023]])
+ const jaw=joint(head,0,-.049,0)
+ for(const s of sides){
+  // The bony ridge carries the eye above the water line.
+  tube(head,back,[[s*.304,.08,-.156,.094],[s*.273,.158,-.031,.148],[s*.255,.19,.1,.143],[s*.247,.115,.247,.076],[s*.201,.06,.318,.007]])
+  eye(head,s,.32,.218,.177,.098,tree?0xc88d29:0xc2a44e,1.04,true)
+  oval(head,shadow,s*.087,.062,.402,.023,.012,.017)
+  tube(jaw,0x59442a,[[0,-.011,.453,.007],[s*.161,-.011,.43,.009],[s*.294,-.011,.331,.008],[s*.372,-.008,.217,.009],[s*.426,.005,.081,.002]],fine)
+  const thigh=joint(rig,s*.251,.334,-.474)
+  hips.push({thigh,s})
+  // Fold the tibia back against the thigh, then spread the long toes beyond the ankle.
+  tube(thigh,tree?back:skin,[[0,.016,-.091,.087],[s*.121,.091,.107,.214],[s*.206,.052,.363,.186],[s*.231,-.074,.489,.11],[s*.227,-.091,.54,.059],[s*.222,-.094,.561,.003]])
+  tube(thigh,back,[[s*.216,-.084,.506,.084],[s*.272,-.113,.383,.117],[s*.268,-.168,.132,.117],[s*.207,-.177,-.158,.059],[s*.207,-.177,-.19,.002]])
+  tube(thigh,side,[[s*.207,-.177,-.158,.066],[s*.322,-.272,-.021,.063],[s*.39,-.287,.184,.051]])
+  const arm=joint(rig,s*.232,.382,.186)
+  tube(arm,side,[[0,.018,.021,.116],[s*.124,-.111,-.117,.082],[s*.155,-.18,-.136,.084],[s*.185,-.221,-.024,.089],[s*.2,-.329,.214,.067],[s*.204,-.333,.27,.017]])
+  for(let i=0;i<2;i++)for(let j=-1;j<=2;j++){
+   const base=i?thigh:arm,x=s*(i?.39:.2),y=i?-.29:-.33,z=i?.184:.214
+   const aim=(j-.5)*.52+(i?.47:-.09),length=(i?.31:.219)-.048*abs(j-.5)
+   const dx=s*length*sin(aim),dz=length*cos(aim)
+   const pad=tree?0xd69b4f:side
+   tube(base,pad,[[x,y,z,.037],[x+dx*.6,y-.012,z+dz*.57,.021],[x+dx,y-.023,z+dz,.011]],fine)
+   if(tree)oval(base,pad,x+dx,y-.023,z+dz,.043,.019,.04)
+  }
+ }
+ /// <summary>Compress the hind limbs on landing and inflate the throat in time with the call.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const free=quiet?0:(1-attention)*max(0,1-stride),u=t%8.42
+  const call=free*max(0,1-min(abs(u-1.22),abs(u-2.08))/.46)**2
+  const leap=free*max(0,1-abs(u-4.68)/.55)
+  const jump=min(1,leap+stride*abs(sin(6.8*t)))
+  const breath=.018*sin(t*3.2)
+  rig.position.set(0,jump*.43,leap*.14)
+  trunk.scale.y=1+breath
+  head.position.y=.456+breath+.065*call
+  head.rotation.set(.12*jump-.19*call-.071*attention+.19*bite,.42*free*sin(t*1.65),.032*sin(2*t))
+  cheek.scale.x=1+.045*call
+  jaw.rotation.x=.22*bite
+  throat.scale.set(1+.14*call,1+1.31*call+breath,1+.45*call)
+  for(const {thigh} of hips)thigh.rotation.x=jump*1.56
+  return call>.48?'croak':jump>.14&&jump<.36?'hop':''
+ }
+ return finish(head,1.04,[0,-.071,.452],pose,.26)
 }
-const ease=v=>{v=min(1,max(0,v));return v*v*(3-2*v)}
-const pulse=(t,start,width)=>ease(1-abs(t-start)/width)
-const hold=(t,start,end)=>ease((t-start)*2)*ease((end-t)*2)
-/// <summary>Rig the species with long necks, webbed toes or highly mobile ears on the existing instance batches.</summary>
-export function creature(parent,a,rare,skeleton,joint){
- const {id}=a
- const {root,rig,shape,finish}=skeleton(parent)
- const c=rare?'#ffa1c2':a.tint
- const light=new T.Color(c).lerp(new T.Color(ivory),.34)
- const dark=new T.Color(c).multiplyScalar(.525)
- const body=joint(rig),head=joint(body),eyes=[]
- /// <summary>Keep both highlights attached to the eyelid during a blink.</summary>
- function eye(s,x,y,z,r,iris){
-  let e=joint(head,s*x,y,z)
-  e.rotation.y=s*.41;e.scale.setScalar(r);eyes.push([e,r])
-  shape(e,'#ffffff',0,0,0,1,1.11,.759,0,0,irisSurface(iris),enamel)
-  shape(e,white,-.251,.426,.695,.201,.225,.115)
-  shape(e,ivory,.421,-.319,.654,.093,.107,.069)
+
+/// <summary>Shape the harbor seal from a narrowing torso, paired hind flippers and a short whiskered face.</summary>
+export function seal(parent,a,rare){
+ const {rig,joint,loft,tube,oval,eye,finish}=anatomy(parent,a,rare)
+ const flippers=[],rear=joint(rig,0,.161,-.912),head=joint(rig,0,.737,.68)
+ /// <summary>Scatter dark freckles over the slate back and pale rings on the cheeks.</summary>
+ function hide(u,v,x,y,z,s,h){
+  const d=patch(7*z,v*25)
+  if(h<-.48)return d<.057?0xaaa398:0xd9d1be
+  if(d<.041)return 0x504e4c
+  if(d<.068)return 0xb6b3a8
+  return h>.13?0x807f7b:0x9d9c95
  }
- /// <summary>Give a jumping frog muscular folded haunches, a vocal sac and wide toe pads.</summary>
- function frog(){
-  const tree=id===29,belly=joint(body,0,.328,-.07)
-  shape(belly,c,0,.026,0,.462,.321,.508)
-  shape(belly,ivory,0,-.061,.063,.42,.251,.481)
-  shape(head,c,0,0,0,.61,.337,.424)
-  shape(head,light,0,-.086,.118,.555,.226,.354)
-  const throat=shape(head,ivory,0,-.222,.123,.423,.147,.31)
-  throat.userData.flex=true
-  const knees=[]
-  for(let s of sides){
-   shape(head,c,s*.318,.216,.092,.236,.235,.243)
-   eye(s,.332,.247,.274,.14,tree?'#ee6e23':'#95652e')
-   shape(head,tree?'#f7cd55':'#ffaf77',s*.387,-.028,.327,.103,.045,.031,s*.22)
-   shape(head,dark,s*.077,.057,.44,.019,.025,.015)
-   for(let k=0;k<3;k++){
-    const x=.129+.114*k
-    shape(head,tree?amber:light,s*x,.314-.064*k,.108+.057*k,.032,.021,.04)
-    shape(head,ivory,s*(.333+.046*k),-.018-.017*(k%2),.369-.008*k,.012)
-   }
-   let knee=joint(body,s*.391,.276,-.193);knees.push(knee)
-   shape(knee,c,0,.014,-.052,.212,.255,.345,s*.37,.38)
-   shape(knee,dark,s*.073,-.106,.034,.144,.11,.302)
-   for(let front of [false,true]){
-    let x=s*(front?.285:.473),z=front?.416:.074
-    if(front)shape(body,c,x,.252,.239,.109,.262,.112,s*.14,-.47)
-    shape(body,light,x,.077,z,.124,.068,.144)
-    for(let k=-1;k<=1;k++){
-     let color=tree?amber:light
-     shape(body,color,x+.082*k,.04,z+.126,.039,.032,.126).rotation.y=k*.44
-     shape(body,color,x+.139*k,.039,z+.226-.039*abs(k),.049,.037,.052)
-    }
-   }
-   for(let j=0;j<4;j++)shape(knee,light,s*.192,.02+.068*sin(j*1.94),.106-j*.089,.029,.041,.052)
+ const body=loft(rig,hide,[
+  [-1.084,.144,.115,.075],[-.858,.192,.213,.149],[-.581,.287,.323,.254],[-.259,.357,.417,.333],
+  [.067,.37,.435,.37],[.372,.395,.376,.379],[.581,.47,.299,.337],[.724,.585,.23,.26],[.77,.68,.179,.126]
+ ],{texture:192,sides:22})
+ loft(head,hide,[[-.276,-.021,.111,.13],[-.141,.004,.246,.24],[.074,.021,.263,.254],[.205,-.001,.208,.195],[.298,-.033,.141,.124],[.361,-.061,.082,.067]],{texture:128})
+ const jaw=joint(head,0,-.137,.134)
+ loft(jaw,0xd9cdb8,[[-.123,0,.099,.05],[.07,-.017,.174,.073],[.171,-.018,.094,.048],[.204,-.003,.027,.013]])
+ oval(head,0x292523,0,.008,.344,.073,.04,.039)
+ for(const s of sides){
+  eye(head,s,.187,.063,.189,.048,0x493524,.81)
+  oval(head,0xd7cbb8,s*.072,-.069,.274,.099,.073,.092)
+  oval(head,0x100e0f,s*.035,.012,.376,.015,.022,.009).rotation.z=-s*.31
+  for(let j=0;j<6;j++){
+   const y=-.094+j*.011
+   tube(head,0xe6dfd5,[[s*.087,y,.346,.005],[s*.207,y+.024,.39,.004],[s*(.312+.018*cos(j)),y+.028*j-.115,.37+j*.014,.001]],fine)
   }
-  for(let i=-6;i<=6;i++){
-   let q=i/6
-   shape(head,'#61332a',q*.295,-.075+q*q*.04,.467-q*q*.041,.031,.011,.012,q*.21)
+  const fin=joint(rig,s*.315,.319,.24)
+  flippers.push({fin,s})
+  tube(fin,hide,[[-s*.087,.043,.017,.056,.037],[0,0,0,.124,.153],[.13*s,-.134,-.093,.122,.083],[.216*s,-.221,-.258,.139,.06],[.271*s,-.249,-.418,.122,.039],[.302*s,-.25,-.491,.006,.014]])
+  for(let j=-2;j<=2;j++){
+   const x=s*(.091+.028*j),z=-.519+.048*abs(j)
+   tube(rear,j%2?0x706c67:0x797571,[[s*.06,0,0,.093,.082],[x,-.041,-.19,.074,.058],[x*1.74,-.067,z,.045,.029],[x*1.83,-.065,z-.046,.001]],fine)
   }
-  for(let i=0;i<8;i++)shape(belly,light,.184*sin(i*2.39),.31,-.116-.146*cos(i*2.39),.052,.032,.044)
-  return [1.22,(t,u,free,attention,stride)=>{
-   let call=free*(pulse(u,1.18,.48)+pulse(u,2.05,.47))
-   let jump=free*pulse(u,4.69,.453)+stride*abs(sin(t*6.8))
-   let crouch=free*(pulse(u,4.12,.22)+pulse(u,5.19,.18))
-   let breath=.017*sin(t*3.28)
-   body.position.set(0,.351*jump-.029*crouch,.161*jump)
-   for(let q of knees)q.rotation.x=-jump*.67
-   head.position.set(0,.548+breath+.078*call-.056*crouch,.206)
-   head.rotation.set(.143*jump-.17*call-.126*attention,free*.49*sin(t*1.76)*hold(u,5.75,7.43),.073*sin(t*2.07))
-   throat.scale.set(.423+.052*call,.147+.162*call+breath,.31+.174*call)
-   belly.scale.y=1+breath*1.8
-   if(call>.65)return 'croak'
-   return jump>.074&&jump<.42&&(stride>0||u>4.7)?'hop':''
-  }]
  }
- /// <summary>Curve an S-shaped neck between the breast and head, then fold it onto a lifted wing.</summary>
- function wader(){
-  const pink=id===26,base=pink?1.078:.633,top=pink?2.213:1.783
-  const wingTint=pink?'#f8668f':'#e0dfe3'
-  const beak=pink?'#ffb5a3':'#ff8732',legTint=pink?'#ee7771':'#9a5640'
-  const neck=longNeck(body,c,base,shape),wings=[],legs=[]
-  shape(body,c,0,base,-.112,.455,.395,.742,0,-.062)
-  shape(body,light,0,base-.09,-.058,.436,.328,.637)
-  shape(head,c,0,0,0,.303,.283,.361)
-  shape(head,beak,0,-.039,.358,.119,.084,.212,0,.181)
-  const jaw=joint(head,0,-.091,.296)
-  shape(jaw,pink?ink:'#be4c2d',0,-.025,.147,.106,.044,.188,0,.119)
-  if(pink)shape(head,ink,0,-.144,.555,.096,.147,.094,0,-.34)
-  else shape(head,ink,0,.061,.307,.1,.114,.076)
-  for(let s of sides){
-   if(!pink)shape(head,ink,s*.126,.028,.282,.09,.076,.036,-s*.28)
-   eye(s,.147,.034,pink?.265:.292,.071,pink?'#d6ae51':'#655471')
-   shape(head,peach,s*.201,-.063,.237,.053,.021,.023)
-   let w=joint(body,s*.297,base+.115,-.03);wings.push(w)
-   shape(w,wingTint,s*.054,-.046,-.223,.147,.265,.594,0,.247)
-   for(let k=0;k<7;k++){
-    let q=k/6
-    shape(w,pink&&k>4?'#6d3563':k%2?c:light,s*(.125+.018*sin(k)),-.038+.141*q,-.016-.476*q,.082,.174,.316,0,.51-q*.31)
-    shape(w,c,s*.178,.006+.097*q,-.045-.35*q,.071,.093,.167,0,.4)
-   }
-   let leg=joint(body,.153*s,base-.162,-.074)
-   let mid=joint(leg,0,-(base-.219)*.51,0)
-   legs.push({leg,mid,s})
-   for(let bone of [leg,mid])shape(bone,legTint,0,-(base-.219)*.25,0,.039,(base-.219)*.269,.038)
-   shape(mid,legTint,0,0,0,.056)
-   for(let k=-1;k<=1;k++)shape(mid,legTint,k*.054,-(base-.219)*.49,.098,.045,.047,.151).rotation.y=k*.343
-  }
-  for(let i=-2;i<=2;i++)shape(body,light,i*.048,base+.114,-.781,.083,.081,.338,0,.297).rotation.y=-i*.137
-  const a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),e=new T.Vector3()
-  return [top+.375,(t,u,free,attention,stride)=>{
-   let tuck=hold(u,.53,4.69)*free,glance=hold(u,5.34,7.98)*free,step=sin(t*9)*stride
-   let groom=tuck*(.5+.5*sin(t*8)),wave=sin(t*2.1)*.028
-   body.position.y=abs(step)*.049
-   head.position.set(.361*tuck+.084*glance,top+wave-.668*tuck+.059*step,.399-.553*tuck)
-   head.rotation.set(.854*tuck+.151*groom-.128*attention,2.74*tuck+.561*glance*sin(t*1.8),.18*tuck+.062*sin(t*1.32),'YXZ')
-   jaw.rotation.x=.263*groom
-   a.set(0,base+.049,.351);b.set(-.14*tuck,base+.47,.705)
-   d.set(head.position.x,top-.38*tuck,-.04-.13*tuck);e.copy(head.position);e.y-=.059
-   neck(a,b,d,e)
-   const flap=Math.max(0,stride-1)*(.87+.82*sin(t*15))
-   wings[0].rotation.z=-.254*glance-flap
-   wings[1].rotation.z=.43*tuck+.132*groom+.254*glance+flap
-   for(let {leg,mid,s} of legs){
-    let lift=pink&&s===-1?tuck:0
-    leg.rotation.x=step*.32*s+1.32*lift
-    mid.rotation.x=-2.49*lift
-   }
-   if(groom>.91)return 'rustle'
-   return abs(step)>.86?'step':''
-  }]
+ /// <summary>Bob from the chest and flex each flipper in sequence.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const roll=(1-attention)*(quiet?0:1)*max(0,sin(t*.85)),step=sin(t*7)
+  body.scale.y=1+.023*sin(t*3)
+  rig.position.y=.062*abs(stride*step)
+  rig.rotation.z=.044*step*stride
+  head.rotation.set(.134*bite-.14*attention+.13*step*stride,.46*roll*sin(t*1.43),.13*roll)
+  jaw.rotation.x=.37*bite+.12*roll
+  rear.rotation.x=.14*step+.18*stride
+  for(const {fin,s} of flippers)fin.rotation.x=.19*stride+.39*roll*(.5+.5*s*step)
+  return step>.91&&roll>.5?'step':''
  }
- /// <summary>Give canids a long soft tail, alert ears and a nose that follows a scent.</summary>
- function fox(){
-  const desert=id===17,wolf=id===23
-  const feet=[],ears=[],tail=joint(body,0,.554,-.498)
-  const sock=wolf?'#867391':desert?'#d68b56':'#703a32'
-  shape(body,c,0,.636,-.045,.347,.385,.632)
-  shape(body,c,0,.744,.244,.309,.409,.294)
-  shape(body,c,0,.595,-.356,.323,.352,.333)
-  shape(body,ivory,0,.567,.319,.312,.371,.27)
-  for(let i=0;i<11;i++){
-   let q=i/10,r=.094+.113*sin(q*PI)-.073*q**9
-   shape(tail,i>=8?ivory:c,.491*q,.719*q*q,-.89*q,r,r*1.17,r,0,.67)
-  }
-  shape(head,c,0,.048,-.042,.487,.443,.455)
-  shape(head,c,0,-.063,.093,.49,.336,.413)
-  shape(head,c,0,-.04,.297,.235,.224,.288)
-  shape(head,ivory,0,-.152,.392,.221,.159,.241)
-  shape(head,ink,0,-.087,.62,.084,.059,.064)
-  for(const s of sides){
-   shape(head,'#643639',s*.053,-.203,.627,.062,.011,.011,s*.29)
-   for(let k=0;k<3;k++)shape(head,'#714834',s*(.104+.029*k),-.16+.019*(k%2),.605-.017*k,.009)
-  }
-  for(let s of sides){
-   for(let i=0;i<3;i++){
-    const tuft=shape(head,ivory,s*(.23+i*.05),-.174+i*.046,.35-.045*i,.243,.116,.128,s*(.118+i*.13))
-    tuft.rotation.y=s*.31
-   }
-   let ear=joint(head,s*.304,.292,-.066);ears.push(ear)
-   let r=desert?.286:.201,h=desert?.424:.276
-   shape(ear,c,0,h*.57,0,r,h,.172,0,0,tip)
-   shape(ear,desert?'#ef9f86':sock,0,h*.59,.083,r*.72,h*.752,.102,0,0,tip)
-   shape(ear,ivory,0,h*.29,.137,.076,.115,.047,s*.27)
-   eye(s,.212,.028,.415,.112,wolf?'#5bb7c9':'#cf7f32')
-   shape(head,ivory,s*.219,.187,.387,.073,.021,.033,s*.19)
-   for(let j=0;j<2;j++){
-    let foot=joint(body,s*.189,.579,j?.321:-.412);feet.push({s,j,foot})
-    shape(foot,c,0,-.126,0,.134,.251,.145)
-    shape(foot,sock,0,-.369,0,.093,.177,.099)
-    shape(foot,ivory,0,-.501,.043,.112,.083,.158)
-   }
-  }
-  return [desert?2.218:1.995,(t,u,free,attention,stride)=>{
-   let sniff=free*hold(u,.61,3.49),watch=free*hold(u,4.07,7.68)
-   let step=sin(t*11.42)*stride,twitch=pulse(u,4.75,.168)+pulse(u,5.16,.14)
-   head.position.set(.073*sniff*sin(t*4),1.078-.433*sniff+.019*sin(t*2.67),.394+.274*sniff)
-   head.rotation.set(.745*sniff+.061*sniff*sin(t*14)-.087*attention,sniff*.29*sin(t*3)+watch*.71*sin(t*1.59),.046*sin(t*1.21)-.181*watch+.115*attention)
-   body.position.y=.047*abs(step)
-   tail.rotation.set(.104*sin(t*1.7),-.42+.44*sin(t*1.84)+.19*step,0)
-   for(let i=0;i<2;i++){
-    let s=i*2-1
-    ears[i].rotation.set(s*twitch*.36,.093*sin(t*2+i),-s*(.327-.169*attention+.261*sniff+.252*twitch))
-   }
-   for(let {s,j,foot} of feet)foot.rotation.x=step*(j?1:-1)*s*.49
-   if(sniff>.8&&sin(t*14)>.78)return 'sniff'
-   return abs(step)>.85?'step':''
-  }]
+ return finish(head,1.06,[0,-.129,.342],pose,.253)
+}
+
+/// <summary>Build a rock crab with a serrated carapace, hinged pincers and four walking legs on each side.</summary>
+export function crab(parent,a,rare){
+ const {rig,joint,loft,tube,oval,eye,finish}=anatomy(parent,a,rare)
+ const shell=joint(rig,0,.426,0),claws=[],legs=[]
+ const red=0xa83b22,orange=0xc35029,light=0xe79151,dark=0x612215,ivory=0xf5dba6
+ /// <summary>Distinguish the dappled dorsal shield from the pale underside.</summary>
+ function armor(u,v,x,y,z,s,h){
+  if(h<-.46)return ivory
+  if(h<-.22)return light
+  const d=patch(x*13,z*15)
+  if(d<.023)return 0xf4b674
+  if(d<.102)return 0x8a2f1e
+  return cos(16*x+3*cos(z*6))>.34?red:orange
  }
- const [height,pose]=id===8||id===29?frog():id===28||id===26?wader():fox()
- if(rare)for(let i=-1;i<=1;i++)shape(head,amber,i*.083,id===8||id===29?.375:id===26||id===28?.324:.499,.038,.068,.113,.069,0,0,tip)
- const frogFace=id===8||id===29
- const upload=finish(head,frogFace?.075:.16,frogFace?.47:.59)
- for(let mesh of root.children)if(mesh.geometry.userData.dynamicNeck)mesh.addEventListener('dispose',()=>mesh.geometry.dispose())
- root.userData.height=height
- root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0)=>{
-  const u=t%8.423
-  const blink=pulse(t%3.719,1.82,.124)+pulse(u,5.271,.101)
-  for(let [e,r] of eyes)e.scale.y=r*max(.052,1-blink)
-  const cue=pose(t,u,(1-attention)*(quiet?.19:1),attention,stride)
-  upload(bite)
-  return quiet?'':cue
+ loft(shell,armor,[[-.553,0,.238,.063],[-.473,.01,.46,.148],[-.222,.013,.634,.19],[.052,.014,.712,.205],[.211,.016,.683,.181],[.389,.005,.449,.149],[.465,.01,.273,.081],[.487,.019,.147,.042]],{sides:28,texture:192})
+ for(const s of sides){
+  for(let j=0;j<6;j++){
+   const x=s*(.618-.032*j+.08*sin(j*.75)),z=-.104+j*.087
+   tube(shell,red,[[x,.037,z,.077],[x+.136*s,.067,z+.056,.001]],fine)
+  }
+  const stalk=joint(shell,s*.267,.047,.334)
+  tube(stalk,light,[[0,0,0,.047],[s*.062,.126,.079,.037]])
+  eye(stalk,s,.078,.139,.078,.063,0x362015,.58)
+  tube(shell,dark,[[.069*s,0,.462,.015],[.106*s,.139,.564,.01],[.191*s,.194,.583,.002]],fine)
+  for(let j=0;j<4;j++){
+   const z=-.354+.163*j,reach=.936+sin(.3+j)*.259
+   const hip=joint(shell,.47*s,-.051,z)
+   const knee=joint(hip,(reach-.47)*s,.133,z*.685)
+   tube(hip,j%2?red:orange,[[0,0,0,.071],[.18*s,.051,z*.32,.098],[knee.position.x,.133,knee.position.z,.056]])
+   tube(knee,light,[[0,.027,0,.05],[.107*s,-.095,z*.25,.061],[.184*s,-.282,z*.366,.036]])
+   tube(knee,red,[[.174*s,-.261,z*.357,.041],[.235*s,-.429,z*.454,.032],[.22*s,-.504,z*.549,.002]])
+   legs.push({hip,knee,j,s})
+  }
+  const shoulder=joint(shell,s*.416,-.055,.266)
+  tube(shoulder,red,[[0,0,0,.098],[s*.22,-.071,.049,.14],[s*.433,-.034,.137,.117],[s*.471,.034,.309,.109],[s*.434,.076,.427,.109]])
+  const palm=joint(shoulder,s*.434,.076,.427)
+  palm.rotation.y=-s*.807
+  const finger=joint(palm,0,.111,.199)
+  loft(palm,armor,[[-.138,0,.081,.074],[-.06,.026,.137,.151],[.08,.053,.173,.204],[.22,.037,.151,.164],[.308,-.046,.097,.079],[.483,-.069,.061,.042],[.546,-.019,.001,.001]],{texture:96})
+  tube(finger,u=>u>.77?dark:orange,[[0,0,0,.104],[0,.046,.119,.086],[0,.024,.244,.063],[0,-.061,.332,.018],[0,-.088,.332,.003]])
+  for(let k=0;k<3;k++)tube(palm,ivory,[[0,-.046,.328+.064*k,.026],[0,.052-.013*k,.346+.064*k,.001]],fine)
+  claws.push({shoulder,finger,stalk,s})
  }
- root.userData.pose(0,1)
- return root
+ /// <summary>Ripple opposing legs, snap the larger claw and retract the eyes briefly.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const free=(quiet?0:1)*(1-attention)
+  const step=sin(t*7),walk=stride+.43*free*max(0,sin(t*1.25))
+  shell.position.x=free*.146*step
+  shell.position.y=.426+.02*walk*abs(step)
+  shell.rotation.y=walk*.56
+  for(const {hip,knee,j,s} of legs){
+   hip.rotation.z=s*.205*walk*max(0,cos(t*7+j*PI+s*.87))
+   knee.rotation.z=.32*walk*sin(t*7+j*PI+s*.87)
+  }
+  for(const {shoulder,finger,stalk,s} of claws){
+   shoulder.rotation.x=-.16*attention-.33*free*max(0,s*sin(t*2.45))-.14*bite
+   finger.rotation.x=-.33+.28*sin(t*5.34+s)+.27*bite
+   stalk.rotation.x=.73*max(0,cos(t*1.6))**28
+  }
+  return abs(step)*walk>.8?'step':''
+ }
+ return finish(shell,1.01,[0,0,.484],pose,.192)
 }

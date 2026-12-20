@@ -29,7 +29,7 @@ function flowers(g){
 /// <summary>Keep a visiting animal in scale with the player, including large species.</summary>
 function visitor(root,q,height){
  const model=pet(root,animals[q.id],q.rare)
- model.scale.setScalar(Math.min(.93,height/model.userData.height))
+ model.scale.setScalar(model.userData.fit(height,1.72*height,.93))
  return model
 }
 /// <summary>Anchor the encounter to the counter, guest or doorway where it began.</summary>
@@ -125,6 +125,7 @@ function play(root,hero,info){
  const friend=visitor(root,q,1.38)
  const ball=catching?group(root):null
  const meal=catching?null:serve(root,food)
+ const mouth=new T.Vector3(),hand=new T.Vector3(-.39,1.23,.23)
  if(ball){
   part(ball,'#d94673',0,0,0,.146)
   tube(ball,'#fff6df',0,0,0,.15,.038,.15)
@@ -141,11 +142,17 @@ function play(root,hero,info){
   hero.animate(t,{steps:0},meal?1:1-.52*u,0)
   friend.position.y=ball?hop:.025
   friend.userData.pose(t,.8,0,false,bite)
+  friend.updateMatrix()
+  mouth.copy(friend.userData.mouth).applyMatrix4(friend.matrix)
   if(ball){
-   ball.position.set(-reach+.44+(2*reach-.89)*u,1.27+u*(friend.scale.x*friend.userData.height*.7+hop-1.27)+(reduced?1:4.4)*u*(1-u),.19)
+   mouth.x-=.09
+   ball.position.set(-reach+.44,1.27,.19).lerp(mouth,u)
+   ball.position.y+=(reduced?1:4.4)*u*(1-u)
    ball.rotation.z=-phase*6
   }else{
-   meal.plate.position.set(-.39+.51*ease(elapsed,0,.72),1.23-.6*ease(elapsed,0,.72),.23)
+   mouth.x-=.105
+   mouth.y=Math.max(.045,mouth.y-.147)
+   meal.plate.position.lerpVectors(hand,mouth,ease(elapsed,0,.72))
    meal.plate.scale.setScalar(1.22)
    meal.food.scale.setScalar(1-.96*ease(elapsed,.56,2.65))
   }

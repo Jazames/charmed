@@ -132,7 +132,7 @@ export function createSpa(){
   const hero=petOnly?null:createPlayer(guests,{...s,style:'swim'},false)
   const friend=q?pet(guests,animals[q.id],q.rare):null
   const offset=hero&&friend?1.07:0
-  if(friend)friend.scale.setScalar(Math.min(.69,1.26/friend.userData.height))
+  if(friend)friend.scale.setScalar(friend.userData.fit(1.26,1.49,.69))
   const tools=[]
   if(hero)tools.push(station(guests,-offset,false,0))
   if(friend)tools.push(station(guests,offset,true,friend.userData.height*friend.scale.x))

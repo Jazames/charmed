@@ -66,6 +66,8 @@ export function batchParts(parent){
 export function release(g){
  g.traverse(m=>{
   if(m.isInstancedMesh){m.dispose();return}
+  // Wildlife shares its coat and geometry. Only the bone texture belongs to this animal.
+  if(m.isSkinnedMesh){m.skeleton.dispose();return}
   if(!m.isMesh||shared.has(m.geometry))return
   m.geometry.dispose();m.material.dispose()
  })

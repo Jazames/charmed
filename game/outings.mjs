@@ -8,7 +8,7 @@ export function companion(hero,q){
  if(!q)return
  const bag=group(hero.root)
  const friend=pet(bag,animals[q.id],q.rare)
- friend.scale.setScalar(Math.min(.38,.59/friend.userData.height))
+ friend.scale.setScalar(friend.userData.fit(.59,.81,.38))
  const sling=group(bag)
  part(sling,teal,0,.06,0,.316,.174,.238)
  part(sling,gold,0,.127,0,.319,.06,.24)

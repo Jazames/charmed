@@ -776,6 +776,40 @@ test('the expanded world preserves old saves and appends six new sites after the
  assert.ok(occupiedSites(s).has(40)&&occupiedSites(s).has(53))
 })
 
+test('every species has a textured, grounded rig that fits in a basket and moves independently',()=>{
+ const scene=new Scene()
+ for(const a of animals){
+  const resident=pet(scene,a),guest=pet(scene,a,true)
+  const [mesh]=resident.children,[other]=guest.children
+  assert.equal(resident.children.length,1,a.label)
+  assert.ok(mesh.isSkinnedMesh,a.label)
+  assert.equal(mesh.geometry,other.geometry,a.label)
+  assert.notEqual(mesh.skeleton,other.skeleton,a.label)
+  assert.equal(mesh.material.map,other.material.map,a.label)
+  assert.notEqual(mesh.material,other.material,a.label)
+  const {data,width}=mesh.material.map.image
+  assert.ok(width<=512&&data.some(n=>n<160),a.label)
+  assert.ok(mesh.geometry.index.count/3<20000,a.label)
+  const {mouth,fit,pose,height}=resident.userData
+  const size=fit(.76,.95,.43)
+  mesh.computeBoundingBox()
+  const {min,max}=mesh.boundingBox
+  assert.ok(Math.abs(min.y)<.05,a.label)
+  assert.ok(size>0&&size*height<=.761&&size*Math.max(max.x-min.x,max.z-min.z)<=.951,a.label)
+  const rest=guest.userData.mouth.clone()
+  let travel=0
+  for(const args of [[.3,0,0],[1.76,.1,1.54],[2.43,.9,0,false,1],[4.2,.4,0,true]]){
+   pose(...args)
+   travel=Math.max(travel,mouth.distanceTo(rest))
+   mesh.computeBoundingBox()
+   assert.ok([...mouth.toArray(),...min.toArray(),...max.toArray()].every(Number.isFinite),a.label)
+   assert.ok(min.y>-.1&&max.y>.2,a.label)
+  }
+  assert.ok(rest.equals(guest.userData.mouth),a.label)
+  assert.ok(travel>.001,a.label)
+ }
+})
+
 test('the southern mammals and badger animate in the wild, while carried and during feeding',()=>{
  for(const a of animals.slice(40)){
   const model=pet(new Scene(),a)
@@ -787,7 +821,11 @@ test('the southern mammals and badger animate in the wild, while carried and dur
   assert.equal(pose(4,0,0,true),'')
   pose(5,1,0,false,1)
   assert.ok(mouth.toArray().every(Number.isFinite))
-  for(const batch of model.children)assert.ok(batch.instanceMatrix.array.every(Number.isFinite))
+  for(const mesh of model.children){
+   assert.ok(mesh.isSkinnedMesh)
+   mesh.skeleton.update()
+   assert.ok(mesh.skeleton.boneMatrices.every(Number.isFinite))
+  }
  }
 })
 

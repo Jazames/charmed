@@ -56,7 +56,7 @@ function sandwich(filling){
 }
 foods.forEach((label,i)=>illustrations.set(label,i<21?tile('pantry',i):sandwich(fillings[i-21])))
 goods.forEach((label,i)=>illustrations.set(label,i>=40?fallback(label):tile(i<20?'harvest':'treasures',i%20)))
-animals.forEach(a=>illustrations.set(a.label,'<img class="friend" alt="" src="./friends/'+a.id+'.webp?coat=2">'))
+animals.forEach(a=>illustrations.set(a.label,'<img class="friend" alt="" src="./friends/'+a.id+'.webp?coat=3">'))
 const symbols={'📖':tile('pantry',21),'💰':tile('pantry',22),'💕':tile('pantry',23),'🥪':tile('pantry',0)}
 for(let [sheet,keys] of [['harvest',['🚲','🍳','🧵','👗','🌷']],['treasures',['🏰','🛍️','🦋','🐾','🌱']]]){
  keys.forEach((key,i)=>symbols[key]=tile(sheet,20+i))

@@ -18,7 +18,7 @@ export function workerPose(index,t){
  const bite=task*(.5-.5*cos((t-3)*PI*6))
  const back=phase(t,5.16,7.43)
  const [ax,ay,az]=workerSpots[index]
- const [bx,bz]=[[timberBase.x-1.14,timberBase.z+.22],[0,.75],[-2.02,.06]][index]
+ const [bx,bz]=[[timberBase.x-1.14,timberBase.z+.22],[0,1.2],[-2.02,.06]][index]
  const startX=mix(-4.57,-3.14,hop),startZ=mix(2.04,1.76,hop)
  let x=mix(mix(startX,bx,walk),ax,back),z=mix(mix(startZ,bz,walk),az,back)
  let y=1.36*(1-hop)+1.06*sin(PI*hop)
@@ -81,8 +81,8 @@ function debris(root,index){
  })
 }
 /// <summary>Let the bird carry a forked stick on its circuit and drop it into the nest.</summary>
-function branch(root,id){
- const wader=id===26||id===28
+function branch(root,helper){
+ const nest=new T.Vector3(0,3,.42)
  const twig=group(root)
  rod(twig,'#754326',.042,[-.53,0,0],[.5,.02,0])
  rod(twig,'#905330',.034,[.19,.02,0],[.49,.16,.075])
@@ -90,8 +90,8 @@ function branch(root,id){
  return (t,pose)=>{
   const drop=phase(t,7.45,8.22)
   twig.visible=t>=1.41&&drop<1
-  const lift=wader?.93:.75+.32*max(0,pose.stride-1)
-  twig.position.set(mix(pose.x+.46*sin(pose.facing),0,drop),mix(pose.y+lift,3,drop),mix(pose.z+.46*cos(pose.facing),.42,drop))
+  helper.updateMatrix()
+  twig.position.copy(helper.userData.mouth).applyMatrix4(helper.matrix).lerp(nest,drop)
   twig.rotation.y=pose.facing
  }
 }
@@ -126,7 +126,7 @@ export function construction(parent,s,index,environment,drawBackdrop,effect){
  const station=workSite(root,index)
  const fell=index===0?getTimber(root,environment.timber,post):null
  const scatter=index===2?null:debris(root,index)
- const carry=index===2?branch(root,q.id):null
+ const carry=index===2?branch(root,helper):null
  const shadow=part(root,'#6d543b',0,0,0,.43,.014,.29)
  let time=0,clock=0
  /// <summary>Match the riding and walking models to the moving ground throughout excavation.</summary>

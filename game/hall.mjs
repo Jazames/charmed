@@ -357,7 +357,7 @@ export function createHall(){
   const q=s.pets.find(q=>q.away===s.spouse)
   if(q){
    companion=pet(pets,animals[q.id],q.rare)
-   companion.scale.setScalar(Math.min(.55,.89/companion.userData.height))
+   companion.scale.setScalar(companion.userData.fit(.89,1.26,.55))
    companion.position.set(princeSpot.x,.04,princeSpot.z-1.04)
   }
  }
@@ -394,7 +394,7 @@ export function createHall(){
   const mats=group(pets)
   members=beds(roster).filter(b=>!away[b.i]).map(bed=>{
    const {q,x,z}=bed,m=pet(pets,animals[q.id],q.rare)
-   const size=Math.min(.67,1.29/m.userData.height)
+   const size=m.userData.fit(1.29,1.34,.67)
    m.scale.setScalar(size);m.rotation.y=x>0?-.81:.81
    part(mats,'#753949',x,.023,z,.63,.032,.56)
    part(mats,['#6aa554','#9765a3','#ca7547','#448d99'][q.id%4],x,.057,z,.573,.04,.497)

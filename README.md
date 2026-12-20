@@ -200,7 +200,9 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 The [playable character and animation notes](CHARACTER.md) cover the new rig, outfits and research sources. The catalog and save key conversion live in `game/clothing/catalog.mjs`. The wardrobe menus still use those garment numbers. Player garments live in `game/player`, and town guests retain the original tailoring in `game/clothing`.
 
-Run `node render-icons.cjs --wardrobe-only` to refresh only the player portraits. Run `node render-icons.cjs` with the game server running after model changes. It produces one transparent sheet per style with all twelve fabric colors, plus the animal portraits.
+The [wildlife guide](docs/wildlife-lineup.jpg) shows all 46 species. In `game/wildlife.mjs`, each animal has its own skeleton and shares a mesh and a procedurally painted texture atlas with others of its species. Each model uses cross sections for body shape and tapered curves for limbs, tails and feathers. Snacks, balls and nesting twigs follow each animal’s mouth.
+
+Run `node render-icons.cjs --friends-only` for animal portraits and the guide or `node render-icons.cjs --wardrobe-only` for the player. Without a flag it refreshes both sets. The script renders the actual models in an offline Chromium page using Playwright.
 
 Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 
