@@ -1,7 +1,7 @@
 import {smallMammal} from './smallMammals.mjs'
 import {bird} from './birds.mjs'
 import {grazer} from './grazers.mjs'
-import {frog,seal,crab} from './creatures.mjs'
+import {frog,seal,crab,platypus} from './creatures.mjs'
 import {waterbird} from './waterbirds.mjs'
 import {carnivore} from './carnivores.mjs'
 import {reptile} from './reptiles.mjs'
@@ -15,12 +15,16 @@ for(const [build,ids] of [
  [grazer,[5,6,7,16,32,36,39]],
  [frog,[8,29]],[seal,[22]],[crab,[25]],
  [waterbird,[9,20,26,28,31]],
- [carnivore,[14,17,21,23,34,35,37,45]],
- [reptile,[18,19,24,30]],
+ [carnivore,[14,17,21,23,34,35,37,45,47]],
+ [reptile,[18,19,24,30,46,49]],[platypus,[48]],
  [safari,[40,41,42,43,44]]
 ])for(const id of ids)builders.set(id,build)
 
 /// <summary>Use one articulated model for every encounter, portrait, passenger and castle resident.</summary>
 export function pet(parent,a,rare=false){
- return builders.get(a.id)(parent,a,rare)
+ const model=builders.get(a.id)(parent,a,rare)
+ const size=[5,7,16,20,21,30,32,36,39,40,41,42,43,44,47].includes(a.id)?1.09:.79
+ model.userData.wildScale=size
+ model.userData.feedingDistance=Math.max(1.75,.86+size*model.userData.reach)
+ return model
 }

@@ -19,7 +19,7 @@ import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,rebuild,restoreTerrain,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
-import {home,freePosition,route,advance,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
+import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
@@ -455,6 +455,7 @@ function whistle(friend=nearest()){
  stop(p);pad.releaseMotion();keys={};auto=false;progress=0
  const a=target.a,from={x:a.x+target.dx,z:a.z+target.dz}
  target.from=from;target.escape=null
+ target.meeting=feedingSpot(p,from,target.toy?.userData.feedingDistance??1.75)
  target.miss=s.color!==favorite(s,a)?'color':!s.bag[a.food]?'food':null
  p.face=Math.atan2(from.x-p.x,from.z-p.z)
  p.yaw=meetingAngle(from,.94);target.time=-.17;target.replied=false
@@ -1116,7 +1117,7 @@ $('importer').onchange=async e=>{
    d.carry!=null&&!valid(d.carry,d.pets.length)||
    d.hearts!=null&&(typeof d.hearts!=='object'||Array.isArray(d.hearts)||Object.values(d.hearts).some(n=>!valid(n,4)))||
    d.successes!=null&&(!Array.isArray(d.successes)||d.successes.some(k=>!celebrations.some(c=>c.kind===k)))||
-   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,45,goods.length].includes(d.stock.length)||![21,30,35,foods.length].includes(d.bag.length)||
+   !d.closet.length||!d.closet.every(n=>valid(n,styles.length*colors.length))||![40,45,46,goods.length].includes(d.stock.length)||![21,30,35,36,foods.length].includes(d.bag.length)||
    ![...d.stock,...d.bag,d.coins].every(n=>valid(n,1e9))||!d.decor.every(n=>valid(n,12))||
    ![.5,1,1.5].includes(d.sensitivity)||!valid(d.goal+2,animals.length+2)||!Number.isFinite(d.time)||!Array.isArray(d.rare))throw Error()
   R.upgrade(d);delete d.ball;delete d.escort;d.position=initial();localStorage.setItem(key(i),JSON.stringify(d));slots()
@@ -1403,8 +1404,8 @@ function encounter(dt){
  e.time+=dt/(a.id===5?3.4:2.3)
  const u=miss==='color'?0:Math.max(0,Math.min(1,e.time))
  progress=u*u*(3-2*u)
- const k=progress*Math.max(0,1-1.75/Math.max(.1,distance(p,from)))
- e.dx=from.x-a.x+(p.x-from.x)*k;e.dz=from.z-a.z+(p.z-from.z)*k
+ e.dx=from.x-a.x+(e.meeting.x-from.x)*progress
+ e.dz=from.z-a.z+(e.meeting.z-from.z)*progress
  if(miss==='color'?e.time>=.03:miss==='food'&&e.time>=1.16){
   e.escape=escapeRun(e,p)
   effect('scurry')

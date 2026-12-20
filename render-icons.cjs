@@ -52,24 +52,24 @@ async function renderIcons(){
    sheet.width=sheet.height=168
    const guide=document.createElement('canvas'),page=guide.getContext('2d')
    const order=[
-    0,3,4,33,32,14,
-    1,2,13,12,27,9,31,28,
-    26,20,22,21,23,10,11,15,
-    8,29,18,19,24,25,30,45,
-    5,6,7,36,35,37,38,39,
-    17,16,34,40,41,42,43,44
+    0,3,4,33,32,14,15,45,47,34,
+    1,2,13,12,27,9,31,28,26,20,
+    8,29,10,11,48,22,21,23,24,25,
+    18,49,46,19,30,17,16,40,41,42,
+    5,6,7,36,35,37,38,39,43,44
    ]
    if(animals.length!==order.length||animals.some(a=>!order.includes(a.id)))throw Error('Update the wildlife lineup')
-   guide.width=8*240;guide.height=6*256
+   const columns=10,header=118
+   guide.width=columns*240;guide.height=header+Math.ceil(order.length/columns)*256
    page.fillStyle='#ddd7c7';page.fillRect(0,0,guide.width,guide.height)
-   page.fillStyle='#19443e';page.fillRect(0,0,479,255)
+   page.fillStyle='#19443e';page.fillRect(0,0,guide.width,header)
    page.textAlign='center'
-   page.fillStyle='#f3c877';page.font='bold 22px Arial';page.fillText('C H A R M E D',240,72)
-   page.fillStyle='#fff6de';page.font='bold 54px Georgia';page.fillText('Wildlife guide',240,141)
-   page.font='24px Georgia';page.fillText(animals.length+' species',240,194)
+   page.fillStyle='#f3c877';page.font='bold 22px Arial';page.fillText('C H A R M E D',142,68)
+   page.fillStyle='#fff6de';page.font='bold 54px Georgia';page.fillText('Wildlife guide',guide.width/2,74)
+   page.font='24px Georgia';page.fillText(animals.length+' species',guide.width-130,68)
    /// <summary>Place the same WebGL frame in the field guide at print resolution.</summary>
    function illustrate(a){
-    const cell=order.indexOf(a.id)+2,x=cell%8*240,y=Math.floor(cell/8)*256
+    const cell=order.indexOf(a.id),x=cell%columns*240,y=header+Math.floor(cell/columns)*256
     page.fillStyle='#faf6ed';page.fillRect(x,y,239,255)
     page.drawImage(renderer.domElement,x+12,y+3,216,216)
     page.fillStyle='#25423b';page.font='bold 21px Arial'
@@ -79,9 +79,9 @@ async function renderIcons(){
     const friend=pet(model,a)
     friend.userData.pose(.21,.65)
     const h=friend.userData.height
-    const low=[8,18,19,22,24,25,29,30].includes(a.id)
+    const low=[8,18,19,22,24,25,29,30,46,48].includes(a.id)
     const showTail=[10,14,15,17,23,43,44].includes(a.id)
-    const angle=showTail?6.6:a.id===25?-2.5:low?-6.2:-5.1
+    const angle=a.id===49?-10:showTail?6.6:a.id===25?-2.5:low?-6.2:-5.1
     key.position.x=showTail?4:-4
     camera.position.set(angle,h*.48+(low?5.25:1.56),7)
     camera.lookAt(0,h*.48,0)

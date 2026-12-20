@@ -40,14 +40,25 @@ def record(text):
     return encoder.encode((samples*32767).astype('<i2').tobytes()) + encoder.flush()
 
 
+# Keep the existing takes when expanding the cast. Omit --reuse to change voices.
+reuse = '--reuse' in sys.argv[2:]
+prior = json.loads(Path('game/prince.json').read_text(encoding='utf8')) if reuse else {}
+audio = Path('game/prince.mp3').read_bytes() if reuse else b''
+if reuse:
+    wanted = set(script)
+    script = [line for line in prior if line in wanted] + [line for line in script if line not in prior]
 index = {}
 data = bytearray()
 for i, text in enumerate(script):
     start = len(data)
-    data.extend(record(text))
+    if text in prior:
+        first, last = prior[text]
+        data.extend(audio[first:last])
+    else:
+        data.extend(record(text))
     index[text] = [start, len(data)]
     if i % 25 == 0:
         print(i, 'of', len(script), flush=True)
 Path('game/prince.mp3').write_bytes(data)
-Path('game/prince.json').write_text(json.dumps(index, ensure_ascii=False, indent=None).replace('], ', '],\n')+'\n', encoding='utf8')
+Path('game/prince.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')).replace('],', '],\n')+'\n', encoding='utf8')
 print(len(index), 'sentences recorded')

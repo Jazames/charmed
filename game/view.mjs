@@ -490,7 +490,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    e.rare=!!s.rare?.includes(a.id);e.toy=pet(scene,a,e.rare);e.toy.traverse(m=>{if(m.isMesh)m.castShadow=true});shadow(e.toy,.69)
   }
   let m=e.toy,called=e===target
-  let scale=[5,7,16,20,21,30,32,36,39,40,41,42,43,44].includes(a.id)?1.09:.79
+  const scale=m.userData.wildScale
   let idleAngle=e.i===0?.7:Math.sin(e.i*23)*2.4
   let angle=idleAngle+.18*Math.sin(t*.56+e.i)
   let stride=0
@@ -499,8 +499,8 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    angle=time<1.48?away:away+Math.PI
    stride=1.54*T.MathUtils.smoothstep(time,.06,.35)*(1-T.MathUtils.smoothstep(time,1.09,1.34))
   }else if(called){
-   angle=Math.atan2(p.x-e.from.x,p.z-e.from.z)
-   stride=Math.min(1,progress*14,(1-progress)*12,Math.max(0,Math.hypot(p.x-e.from.x,p.z-e.from.z)-1.75))
+   angle=Math.atan2(p.x-e.meeting.x,p.z-e.meeting.z)
+   stride=Math.min(1,progress*14,(1-progress)*12,Math.hypot(e.meeting.x-e.from.x,e.meeting.z-e.from.z))
   }else{
    let offset=Math.hypot(e.dx,e.dz)
    if(offset>.001){

@@ -336,6 +336,14 @@ function smoothRoute(from,path){
  points.push(path.at(-1))
  return points
 }
+/// <summary>Leave room for an outstretched plate and the approaching animal's snout or tusks.</summary>
+export function feedingSpot(p,from,gap){
+ const dx=from.x-p.x,dz=from.z-p.z,distance=Math.hypot(dx,dz)
+ const x=p.x+(distance?gap*dx/distance:0),z=p.z+(distance?gap*dz/distance:gap)
+ // A player can whistle while standing beside a pet. Only back up on clear ground.
+ if(distance<gap&&!openStretch(from,{x,z}))return from
+ return {x,z}
+}
 /// <summary>Pick a clear stretch of ground away from the rider, veering along a bank or around scenery.</summary>
 export function escapeRun(e,p){
  const x=e.a.x+e.dx,z=e.a.z+e.dz

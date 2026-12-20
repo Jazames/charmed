@@ -14,7 +14,8 @@ const frames={
  34:[.892,.758,.459,.467,1.227,.754,.375,.356,.222,.139,.147],
  35:[.725,.641,.218,.267,1.065,.631,.232,.265,.249,.111,.076],
  37:[.77,.66,.276,.304,1.08,.684,.252,.346,.172,.13,.094],
- 45:[.56,.757,.343,.358,.743,.748,.241,.381,.124,.084,.113]
+ 45:[.56,.757,.343,.358,.743,.748,.241,.381,.124,.084,.113],
+ 47:[1.03,.96,.497,.532,1.249,1.031,.355,.503,.178,.109,.151]
 }
 // Flank, spine, belly, sock, guard hairs, iris.
 const palettes={
@@ -25,7 +26,8 @@ const palettes={
  34:[0xfffae7,0xe9e4d8,0xe5decf,black,0x36343b,'#804823'],
  35:[0xdc8c40,0xb65e29,0xffedcd,ivory,0x8d421d,'#77934d'],
  37:[0xb7642d,0x332923,0xfff8ed,0xfff4e1,0x723c28,'#854626'],
- 45:[0x797775,0xbab7ad,0x323034,0x27252a,0x413c3b,'#5e3d23']
+ 45:[0x797775,0xbab7ad,0x323034,0x27252a,0x413c3b,'#5e3d23'],
+ 47:[0x71422b,0x9a6441,0x482c20,0x39251f,0xdca472,'#8d542c']
 }
 /// <summary>Interpolate packed sRGB pigments when baking fur patterns.</summary>
 function blend(a,b,t){
@@ -44,7 +46,7 @@ export function carnivore(parent,a,rare){
  const {rig,joint,loft,tube,oval,eye,finish}=anatomy(parent,a,rare)
  const fox=a.id===14,fennec=a.id===17,polar=a.id===21,wolf=a.id===23,panda=a.id===34
  const kitten=a.id===35,puppy=a.id===37,badger=a.id===45
- const bear=polar||panda,stout=bear||badger
+ const grizzly=a.id===47,bear=polar||panda||grizzly,stout=bear||badger
  const [shoulder,length,width,depth,headY,headZ,w,muzzle,earH,earW,paw]=frames[a.id]
  const [coat,back,cream,sock,shading,iris]=palettes[a.id]
  const body=joint(rig,0,shoulder,0),chest=joint(body)
@@ -52,7 +54,7 @@ export function carnivore(parent,a,rare){
  const base=.446*length,neck=joint(body,0,0,base)
  const head=joint(neck,0,headY-shoulder,headZ-base)
  const legs=[],ears=[]
- const scale=polar?1.218:badger?1.131:1
+ const scale=polar?1.218:grizzly?1.157:badger?1.131:1
  rig.scale.setScalar(scale)
  /// <summary>Draw a black shoulder band, a grizzled cape, a tricolor saddle or tabby mackerel bars.</summary>
  function flanks(u,v,x,y,z,s,h){
@@ -67,13 +69,18 @@ export function carnivore(parent,a,rare){
    c=blend(c,shading,(stripe-.55+.21*rise)*5*max(0,min(1,1.64*rise+.77)))
   }
   if(badger)c=blend(c,shading,.29*sin(173*s+5*z)+.11*cos(97*s+17*z))
+  if(grizzly){
+   const grizzle=.12*sin(174*s+13*along+3*cos(74*h+17*along))+.09*cos(87*h+58*along)
+   c=blend(c,shading,(grizzle+.22)*max(0,rise+.34)*max(0,1-abs(along-.48)))
+  }
   if(wolf)c=blend(c,shading,.24*max(0,cos(16*s+6*along))*rise)
   return blend(c,cream,(-rise-(badger?.16:.58)+.24*along)*4)
  }
  const tuck=stout?.015:wolf?.093:.17
  loft(chest,flanks,[
   [-1.09,-.045,.06,.105],[-1,-.014,.61,.59],[-.78,.035,.94,.902],[-.54,.069,.903,.866],
-  [-.24,tuck,.812,.84-tuck],[.17,-.012,.95,.966],[.45,.01,1,1.119],[.688,.055,.88,.977],
+  [-.24,tuck,.812,.84-tuck],[.17,grizzly?.074:-.012,.95,grizzly?1.126:.966],[.45,grizzly?.094:.01,1,grizzly?1.22:1.119],
+  [.688,grizzly?.076:.055,.88,grizzly?1.085:.977],
   [.86,.044,.59,.666],[.951,.085,.111,.177]
  ].map(([z,y,x,r])=>[z*length,y*depth,x*width,r*depth]),{texture:192})
  /// <summary>Carry light belly fur up under the jaw to form the throat bib.</summary>
@@ -98,6 +105,10 @@ export function carnivore(parent,a,rare){
   if(badger){
    const stripe=abs(h-.29+.227*q)
    return blend(ivory,black,(.476-.08*q-stripe)*14)
+  }
+  if(grizzly){
+   const mask=blend(coat,cream,(side-.48-b*.42)*1.33)
+   return blend(mask,0xc79061,(q-.57+.16*h+.075*cos(s*11))*3.37)
   }
   if(puppy&&(side<.16+max(0,q-.236)*.203||q>1.013+.28*h))return ivory
   let c=blend(coat,back,(h-.54)*.94)
@@ -127,7 +138,7 @@ export function carnivore(parent,a,rare){
  ],{texture:192,sides:22})
  const jaw=joint(head,0,-.496*w,.28*w)
  const chin=muzzle-.28*w
- loft(jaw,polar||puppy||kitten||panda||badger?ivory:cream,[
+ loft(jaw,grizzly?0x9b6848:polar||puppy||kitten||panda||badger?ivory:cream,[
   [0,0,.549*w,.229*w],[chin*.53,-.048*w,.44*w,.19*w],
   [chin*.878,-.094*w,noseWidth*w,.145*w],[chin,-.074*w,.128*w,.058*w]
  ],{sides:10})
@@ -163,7 +174,7 @@ export function carnivore(parent,a,rare){
     [-.06,0,.071,.126,side*.039],[.052,-.015,.061,.082],[.082,-.02,.01,.01]
    ],vertical)
   }else{
-   const rim=fox||badger?black:coat,lining=bear||badger?shading:0xa86d58
+   const rim=fox||badger?black:coat,lining=grizzly?cream:bear||badger?shading:0xa86d58
    /// <summary>Fold a pale rim around the shaded inner face of each ear.</summary>
    function earFur(u,v,x,y,z,s,h){
     if(panda)return h<.625?black:shading
@@ -179,6 +190,7 @@ export function carnivore(parent,a,rare){
  }
  /// <summary>Change from shoulder fur to stockings and the shorter hairs on the paw.</summary>
  function stocking(u,v,x,y,z,s,h){
+  if(grizzly)return blend(sock,coat,u*.87)
   if(panda||badger)return sock
   if(fox)return blend(ink,coat,(u-.235-.041*sin(h*8))*7)
   if(fennec||wolf||polar)return blend(coat,cream,.421*u)
@@ -207,7 +219,7 @@ export function carnivore(parent,a,rare){
   ],vertical)
   const ankle=front?0:(stout?-.045:-.091)*length
   const slim=stout?1:.789
-  const boot=fox?ink:panda||badger?sock:puppy||kitten?ivory:coat
+  const boot=fox?ink:panda||badger||grizzly?sock:puppy||kitten?ivory:coat
   /// <summary>Blend small variations in coat color into the short hair above each cuff.</summary>
   function cuff(u,v,x,y,z,s,h){
    if(fox||panda||badger||puppy||kitten)return boot
@@ -227,10 +239,10 @@ export function carnivore(parent,a,rare){
   for(let j=-1;j<=1;j++){
    const tip=(1.423-.185*abs(j))*paw
    oval(foot,boot,j*.559*paw,-.418*paw,tip,paw*.436,paw*.408,paw*.518)
-   if(stout)tube(foot,badger?0xb6a18a:ink,[
+   if(stout)tube(foot,grizzly?0xd4b484:badger?0xb6a18a:ink,[
     [j*.559*paw,-.39*paw,tip+.222*paw,.018],
     [j*.59*paw,-.31*paw,tip+.552*paw,.014],
-    [j*.61*paw,-.556*paw,tip+(badger&&front?1.009:.74)*paw,.002]
+    [j*.61*paw,-.556*paw,tip+((badger||grizzly)&&front?1.009:.74)*paw,.002]
    ],{sides:6,steps:2})
   }
   legs.push({upper,lower,foot,side,front})
@@ -276,7 +288,7 @@ export function carnivore(parent,a,rare){
    tube(bamboo,j%2?0x9da541:0x617931,[[x,.091,.01,.009],[x-.042,.196,.04,.035,.015],[x+.028,.31,.014,.001]])
   }
  }
- const height=scale*max(headY+max(w,earH+.55*w),shoulder+(kitten?.863:puppy?.673:0))
+ const height=scale*max(headY+max(w,earH+.55*w),shoulder+(grizzly?.727:kitten?.863:puppy?.673:0))
  /// <summary>Fade out the idle routine before approaching, then plant feet, sniff, groom, gnaw or dig.</summary>
  function pose(t,attention=0,stride=0,quiet=false,bite=0,dig=0){
   if(!badger)dig=0
@@ -284,15 +296,16 @@ export function carnivore(parent,a,rare){
   const free=quiet?0:max(0,1-attention)*max(0,1-stride)*(1-bite)
   const work=free*ramp((clock-.43)*1.61)*ramp((4.39-clock)*1.51)
   const listen=free*ramp(clock-4.67)*ramp(8.41-clock)
+  if(grizzly)stride=min(1,stride)
   const phase=t*(bear?7.4:badger?11.6:10.7)
   const step=sin(phase)*stride
-  const sniff=fox||polar||badger?work:0
+  const sniff=fox||polar||badger||grizzly?work:0
   const alert=fennec||wolf?work:0
   const groom=kitten?work:0,bow=puppy?work:0
   const nibble=panda?work:0,chew=.5+.5*sin(t*14.33)
-  const down=badger?.526:polar?.971:1.074
+  const down=badger?.526:grizzly?.814:polar?.971:1.074
   const rock=.384*bow
-  body.position.y=shoulder+.044*abs(step)-.082*bow
+  body.position.y=shoulder+(grizzly?-.087*step*step:.044*abs(step))-.082*bow
   body.rotation.set(rock,0,.037*step)
   chest.scale.y=1+.023*sin(3.19*t)
   neck.rotation.x=down*sniff+.58*groom+.171*nibble-.041*attention+.09*bite
@@ -316,7 +329,7 @@ export function carnivore(parent,a,rare){
    const sign=side*(front?1:-1)
    const lift=max(0,cos(phase)*sign)*stride
    const groomPaw=front&&side<0?groom:0
-   const excavate=front?dig:0
+   const excavate=front?dig+(grizzly&&side===1?.42*sniff:0):0
    const reach=excavate*(.817+.641*side*sin(16*t))
    const flex=excavate*(.131+.447*side*cos(16*t))
    upper.rotation.x=step*sign*.437+lift*(front?.265:-.497)-.716*groomPaw-reach-rock*(front?3.064:1)

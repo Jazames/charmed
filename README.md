@@ -49,7 +49,7 @@ In the castle, look at the top of the screen for the next friend's face, favorit
 
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
-The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have sixteen animal spots, including a badger that likes mint clothing and apple pie. Ride south past the castle to Sunrise Savanna on the west side of the road. Look for the tiger among the palms in Jade Jungle to the east, before the river. Meeting the same species elsewhere still teaches the same lesson.
+The pigeon and raven live in town. Look for the first squirrel on the castle road and the chipmunk at the entrance to Fern Forest. The woods have seventeen animal spots, including a badger that likes mint clothing and apple pie. Ride south past the castle to Sunrise Savanna on the west side of the road. Look for the tiger among the palms in Jade Jungle to the east, before the river. Meeting the same species elsewhere still teaches the same lesson.
 
 Click and drag on the game to turn or tilt the camera. Resume steering or pedaling to bring it back behind the rider. The chain clicks more often as you speed up. Release the pedals for a lighter freewheel tick.
 
@@ -137,7 +137,7 @@ Saves belong to one browser profile and origin. Use Settings → Export before c
 
 ## Progression
 
-The intended pace is 46 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
+The intended pace is 50 trips of roughly 90 seconds each, including exploration, naming, dressing and cooking. The guided ride can shorten this. Actual play time with children has yet to be measured.
 
 The castle always has cloth and ingredients. If a wild friend needs a recipe you have yet to learn, the guide points you to its teacher and remembers your destination. The Arctic wolf teaches Berry ice for the sea turtle. The kitchen starts with PB and J. You can sew all 30 styles in your starting color. When a new species arrives, its first gift includes a permanent recipe or color pattern. No waiting for a harvest is required. The kitchen and sewing room offer only learned recipes and colors. New choices appear as friends arrive.
 
@@ -193,6 +193,10 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Sunrise Savanna | Lion | Orange | Mint cucumber sandwich | Golden mango sandwich | Amber |
 | Jade Jungle | Tiger | Lilac | Golden mango sandwich | Melon cream sandwich | Melon |
 | Fern Forest | Badger | Mint | Apple pie | Forest mushroom sandwich | Iron |
+| Sunny Sands | Snake | Orange | Egg salad sandwich | Pepper and cheese sandwich | Pepper |
+| Fern Forest | Brown bear | Cocoa | Honey apple | Blackberry honey sandwich | Cinnamon yarn |
+| Ripple River | Platypus | Turquoise | Rice ball | Watercress sandwich | Watercress |
+| Jade Jungle | Chameleon | Lime | Fruit salad | Kiwi mango sandwich | Shimmer dye |
 
 Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The hall and the Friends menu show the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 
@@ -200,7 +204,7 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 The [playable character and animation notes](CHARACTER.md) cover the new rig, outfits and research sources. The catalog and save key conversion live in `game/clothing/catalog.mjs`. The wardrobe menus still use those garment numbers. Player garments live in `game/player`, and town guests retain the original tailoring in `game/clothing`.
 
-The [wildlife guide](docs/wildlife-lineup.jpg) shows all 46 species. In `game/wildlife.mjs`, each animal has its own skeleton and shares a mesh and a procedurally painted texture atlas with others of its species. Each model uses cross sections for body shape and tapered curves for limbs, tails and feathers. Snacks, balls and nesting twigs follow each animal’s mouth.
+The [wildlife guide](docs/wildlife-lineup.jpg) shows all 50 species. In `game/wildlife.mjs`, each animal has its own skeleton and shares a mesh and a procedurally painted texture atlas with others of its species. Each model uses cross sections for body shape and tapered curves for limbs, tails and feathers. Snacks, balls and nesting twigs follow each animal’s mouth.
 
 Run `node render-icons.cjs --friends-only` for animal portraits and the guide or `node render-icons.cjs --wardrobe-only` for the player. Without a flag it refreshes both sets. The script renders the actual models in an offline Chromium page using Playwright.
 

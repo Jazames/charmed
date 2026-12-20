@@ -285,9 +285,199 @@ function lizard(api,croc){
  }
  return finish(head,croc?1.05:1.01,[0,-.093,croc?.922:.408],pose,croc?.203:.241)
 }
-/// <summary>Build the four reptiles using the same pose, mouth and height contract as other residents.</summary>
+/// <summary>Build the reptiles using the same pose, mouth and height contract as other residents.</summary>
 export function reptile(parent,a,rare){
  const api=anatomy(parent,a,rare)
+ if(a.id===46)return snake(api)
+ if(a.id===49)return chameleon(api)
  if(a.id===24||a.id===19)return turtle(api,a.id===24)
  return lizard(api,a.id===30)
+}
+
+/// <summary>Paint dark-edged saddles, staggered flank spots and a checkered belly on a corn snake.</summary>
+function saddles(u,v,x,y,z,s,h){
+ const row=u*14+.1*cos(13*u),side=abs(s)
+ if(h<-.63)return (floor(u*52)+floor(v*18))%3===1?0x493330:0xffe8bc
+ const mark=h>.19?abs(row-Math.round(row))+.27*side**3:
+  abs(row-floor(row)-.5)+.55*abs(h+.17)
+ if(mark<.294)return h>.1?0xad331d:0x9a321d
+ if(mark<.355)return 0x4c211a
+ if(scale(u*64,v*24)>.445)return 0xb75424
+ return h<-.28?0xffc87e:0xef8e3d
+}
+/// <summary>Use a continuous skin over a traveling wave. The neck can rise while the belly stays on the ground.</summary>
+function snake({rig,joint,loft,tube,oval,finish}){
+ const n=32,length=3.83,step=length/n
+ const spine=Array.from({length:n+1},()=>joint(rig))
+ const radius=[.005,.047,.081,.112,.134,.151,.157,.159,.159,.156,.15,.144,.128,.112,.107,.106,.117]
+ loft(rig,saddles,radius.map((r,i)=>[i*length/16,0,r,r*.91]),{spine,sides:20,steps:6,texture:256})
+ const head=joint(rig),jaw=joint(head,0,-.067,.05)
+ /// <summary>Carry the eye stripe towards the jaws and leave the labial scales pale.</summary>
+ function mask(u,v,x,y,z,s,h){
+  if(h<-.21)return cos(z*94)>.925?0x875737:0xffdc9d
+  if(z<.18&&abs(y-.042-.29*(z-.165))<.021)return 0x4d2419
+  if(h>.45&&abs(abs(x)-.076+.33*(z-.05))<.03)return 0x8d2818
+  return 0xd7682b
+ }
+ loft(head,mask,[[-.124,.008,.07,.074],[-.049,.011,.135,.105],[.065,.008,.178,.121],
+  [.161,.014,.161,.117],[.277,.008,.119,.074],[.346,-.006,.087,.049],[.374,-.011,.047,.029]],{texture:112})
+ loft(jaw,0xffdb96,[[-.106,.008,.075,.04],[.046,-.011,.142,.045],[.193,-.016,.114,.036],[.305,.002,.061,.018]])
+ const tongue=joint(head,0,-.053,.318)
+ tube(tongue,0x921d36,[[0,0,0,.017],[0,0,.178,.013],[0,-.018,.252,.01]],narrow)
+ for(const side of sides){
+  // Snakes have a transparent spectacle over the eye instead of a moving eyelid.
+  const eye=joint(head,.144*side,.048,.169)
+  eye.rotation.y=side*1.18
+  oval(eye,0x482219,0,0,0,.059,.057,.039)
+  oval(eye,0xeb9531,0,0,.015,.049,.046,.031)
+  oval(eye,ink,0,0,.031,.035,.036,.022)
+  oval(eye,0xfff8e0,-.011,.016,.049,.008)
+  oval(head,0x592c22,side*.09,.029,.302,.013,.009,.017)
+  tube(tongue,0x54192e,[[0,-.018,.24,.011],[side*.023,-.027,.312,.008],[side*.069,-.024,.385,.001]],narrow)
+ }
+ let phase=0,previous=0
+ /// <summary>Integrate the spine from the head to the taper with equal lengths between vertebrae.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const move=min(1,stride)
+  phase+=min(.18,max(0,t-previous))*move*6.7
+  previous=t
+  const wave=.24*sin(t*1.7)-phase
+  const lift=max(.221,.49+.131*attention+.042*sin(t*2.18)-.259*move-.21*bite)
+  let x=.103*sin(t*2.13)+.121*move*sin(wave),y=lift+.126,z=.795+.12*move
+  head.position.set(x,y,z)
+  head.rotation.set(.027*sin(3*t)-.05*attention+.21*bite,.21*sin(t*1.87)+.29*move*sin(wave),.062*sin(t*2.22))
+  jaw.rotation.x=.41*bite
+  const flick=quiet?0:max(0,sin(t*3.85))**5*(1-bite)
+  tongue.scale.z=max(.001,flick)
+  tongue.rotation.x=.156*sin(34*t)
+  for(let i=n;i>=0;i--){
+   const u=i/n,k=max(0,(i-24)/9)
+   const j=max(0,i-1),r=(radius[floor(j/2)]+radius[Math.ceil(j/2)])*.5
+   const nextY=i>23?.126+lift*k*k*(3-2*k):r*.91+.003
+   const pitch=Math.asin(max(-.94,min(.94,(y-nextY)/step)))
+   const yaw=(1.39-.18*move)*sin((1-u)*13.75+wave)*min(1,(1-u)*4.8)
+   const dx=sin(yaw)*cos(pitch),dy=sin(pitch),dz=cos(yaw)*cos(pitch)
+   const bone=spine[i]
+   bone.rotation.set(-pitch,yaw,0,'YXZ')
+   bone.position.set(x-dx*i*step,y-dy*i*step,z-dz*i*step)
+   x-=step*dx;y=nextY;z-=step*dz
+  }
+  return flick>.93?'rustle':''
+ }
+ return finish(head,1.01,[0,-.056,.356],pose,.133)
+}
+
+/// <summary>Break the green flank into turquoise bands, a yellow stripe and individual granular scales.</summary>
+function chameleonSkin(u,v,x,y,z,s,h){
+ const dots=scale(49*u,37*v),band=sin(z*21+1.91*h+.47*cos(h*12))
+ if(h<-.64)return 0xd1d877
+ if(abs(h+.205+.061*cos(z*8))<.083)return 0xffdf56
+ if(dots<.105&&sin(z*58+h*6)>.58)return 0xfcc751
+ if(dots>.465)return 0x397b47
+ if(band>.35)return h>.48?0x20885d:0x28b999
+ return h>.53?0x56a140:0x8fc338
+}
+/// <summary>Build a veiled chameleon with independently swiveling eyes, split grasping feet and a spiral tail.</summary>
+function chameleon({rig,joint,loft,tube,oval,finish}){
+ const body=joint(rig,0,.538,0),head=joint(body,0,.155,.557)
+ loft(body,chameleonSkin,[
+  [-.778,-.036,.092,.124],[-.634,-.019,.16,.219],[-.466,.014,.197,.319],
+  [-.191,.055,.226,.402],[.062,.063,.229,.422],[.31,.069,.209,.358],
+  [.484,.075,.177,.278],[.637,.092,.128,.196]
+ ],{sides:22,texture:224})
+ for(let i=0;i<19;i++){
+  const z=-.54+.056*i,y=.486-.521*(z-.035)**2
+  tube(body,i%3?0x5e9e37:0xa1c43a,[[0,y-.066,z,.036],[0,y+.046,z-.027,.003]],narrow)
+ }
+ const tail=joint(body,0,-.022,-.715)
+ const coil=[[0,0,.103,.098],[0,-.022,-.077,.087],[0,-.11,-.152,.081]]
+ for(let i=0;i<=42;i++){
+  const angle=.52+i*.237,r=.389-.00765*i
+  coil.push([0,-.013-r*sin(angle),-.536+r*cos(angle),.072-.00157*i])
+ }
+ tube(tail,(u,v)=>cos(69*u+.49*sin(6.283*v))>.33?0x328c5e:0x88bc3f,coil,{sides:12,steps:2,texture:112})
+ /// <summary>A light jaw rim separates the head from its cheek stripe and high casque.</summary>
+ function face(u,v,x,y,z,s,h){
+  if(h<-.52)return 0xded963
+  if(abs(y+.069+.112*z)<.021)return 0x247c6b
+  if(scale(24*u,26*v)>.453)return 0x568931
+  return 0x98bc34
+ }
+ loft(head,face,[
+  [-.202,.041,.109,.136],[-.104,.044,.193,.226],[.056,.028,.206,.236],
+  [.207,-.007,.184,.195],[.346,-.066,.122,.131],[.432,-.097,.071,.072],[.459,-.118,.024,.039]
+ ],{texture:136})
+ loft(head,(u,v,x,y,z,s,h)=>u>.84||h<-.52?0x467c36:abs(h-.16)<.24?0x45a983:0x89af35,[
+  [.106,.026,.172,.199],[.215,-.014,.136,.166],[.343,-.081,.084,.122],
+  [.471,-.15,.035,.074],[.51,-.162,.009,.023]
+ ],{axis:'y',texture:96})
+ const chin=joint(head,0,-.147,.082)
+ loft(chin,0xe2ce56,[[-.113,.019,.134,.073],[.04,-.029,.159,.075],[.211,-.045,.098,.047],[.343,-.018,.044,.019]])
+ const tongue=joint(head,0,-.155,.389)
+ tube(tongue,0xda6868,[[0,0,0,.027],[0,.019,.31,.019],[0,.015,.709,.023]])
+ oval(tongue,0xc55759,0,.014,.732,.042,.042,.073)
+ const legs=[],eyes=[]
+ for(const side of sides){
+  const turret=joint(head,side*.168,.064,.139)
+  eyes.push({turret,side})
+  loft(turret,(u,v)=>u>.74?0xd9ae2b:cos(43*v)>0?0x75982a:0x9fbf37,
+   [[-.069,0,.084,.084],[.029,0,.123,.122],[.093,0,.101,.105],[.147,0,.053,.052],[.156,0,.034,.034]],{texture:72})
+  oval(turret,ink,0,0,.151,.039,.039,.024)
+  oval(turret,0xfffae4,-.014,.015,.17,.009)
+  oval(head,0x47601c,side*.087,-.053,.387,.014,.012,.016)
+  tube(head,0x5f4f22,[[side*.164,-.133,.162,.008],[side*.125,-.154,.309,.007],[side*.042,-.144,.449,.004]],narrow)
+  for(const front of [true,false]){
+   const dir=front?1:-1
+   const leg=joint(body,side*.136,-.043,dir*.386)
+   const elbow=joint(leg,side*.215,-.162,-.126*dir)
+   tube(leg,chameleonSkin,[[0,0,0,.096],[side*.136,-.064,-.093*dir,.074],[side*.218,-.162,-.126*dir,.073]],{texture:56})
+   tube(elbow,0x87b535,[[0,.029,0,.065],[side*.046,-.143,.131*dir,.054],[side*.088,-.301,.223*dir,.037]])
+   for(let j=-2;j<=2;j++){
+    const grasp=(j<0?-1:1)*dir
+    tube(elbow,j===-1||j===1?0xecce53:0xa5bf43,[
+     [side*.087,-.287,.217*dir,.029],[side*(.133+j*.012),-.311,.223*dir+.063*grasp,.021],
+     [side*(.15+.019*j),-.327,.223*dir+.128*grasp,.007]
+    ],narrow)
+   }
+   legs.push({leg,elbow,dir,side})
+  }
+ }
+ let coat,base
+ /// <summary>Rock forward between careful steps, watch two directions, then flick the tongue out.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const sway=sin(4.13*t),walk=min(1,stride)
+  const dart=quiet?0:max(0,sin(t*1.88))**62*(1-attention)*(1-walk)*(1-bite)
+  body.position.z=.041*sway
+  body.position.y=.538+.021*abs(sway)*walk
+  body.rotation.y=.063*sway*walk
+  tail.rotation.set(.057*sin(t*2.8),.164*sin(3*t),.077*cos(t*2))
+  head.rotation.set(.062*sin(4*t)+.216*bite-.129*attention,.167*sin(1.62*t),.082*cos(t*1.71))
+  chin.rotation.x=.36*bite+.43*dart
+  tongue.scale.z=max(.001,dart)
+  for(const {turret,side} of eyes){
+   const scan=(1-attention)*(1-dart)
+   turret.rotation.set(.34*cos(t*(2.36+side*.52))*scan,side*(.886+.53*scan*sin(t*(1.49+side*.45)+side)),0,'YXZ')
+  }
+  for(const {leg,elbow,dir,side} of legs){
+   const lift=walk*max(0,side*dir*cos(t*8.26))
+   leg.rotation.x=side*dir*sin(8.26*t)*walk*.42
+   leg.rotation.z=side*lift*.37
+   elbow.rotation.x=-.72*leg.rotation.x
+  }
+  if(coat){
+   const tint=.5+.5*sin(t*.91)
+   coat.copy(base)
+   coat.r*=.51+.62*tint
+   coat.b*=1.69-1.15*tint
+  }
+  return dart>.65?'tap':''
+ }
+ const model=finish(head,1.24,[0,-.154,.421],pose,.473)
+ // Leave the shared atlas intact when two chameleons cycle through different colors.
+ const mesh=model.children[0]
+ mesh.material=mesh.material.clone()
+ mesh.userData.privateCoat=true
+ coat=mesh.material.color
+ base=coat.clone()
+ return model
 }

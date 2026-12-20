@@ -1,4 +1,5 @@
 import {sentences} from './dialogue.mjs'
+const revision=new URL(import.meta.url).search
 const pronunciations={Niamh:'Neev',Saoirse:'Seer sha',Róisín:'Ro sheen',Júlio:'Zhoo lee oh',Inés:'Ee ness',Mei:'May',Aiko:'Eye ko',Koa:'Koh ah',Luz:'Loos',Téo:'Teh oh'}
 let timer,context,clips,dialogueBank,line,pending,sequence=0
 const playing=new Set()
@@ -19,8 +20,8 @@ export function enableNames(audio){
  if(!audio||context)return
  context=audio
  clips=Promise.all([
-  fetch('./names.json').then(r=>r.json()),
-  fetch('./names.mp3').then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
+  fetch('./names.json'+revision).then(r=>r.json()),
+  fetch('./names.mp3'+revision).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
  ]).catch(()=>null)
  context.addEventListener('statechange',()=>{
   if(context.state==='running')retryName()
@@ -41,7 +42,6 @@ async function recordings(name,prince){
  const range=original?.[0][name]
  if(range)return [{buffer:original[1],offset:range[0],duration:range[1]}]
  if(!prince||!context)return
- const revision=new URL(import.meta.url).search
  dialogueBank??=Promise.all([
   fetch('./prince.json'+revision).then(r=>r.json()),
   fetch('./prince.mp3'+revision).then(r=>r.arrayBuffer())

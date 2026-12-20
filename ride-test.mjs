@@ -4,8 +4,9 @@ import {posts} from './game/campaign.mjs'
 import {jail} from './game/regiment.mjs'
 import assert from 'node:assert/strict'
 import {pet} from './game/wildlife.mjs'
+import {reply} from './game/animal-voices.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
-import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPose,valley,sites,home,route,clear,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPose,valley,sites,home,route,clear,feedingSpot,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
@@ -291,8 +292,8 @@ test('only flowers swept by a moving tire bend, including across a patch boundar
  assert.deepEqual([...plants.bend.array.slice(3)],[0,0,0])
 })
 
-test('16 forest sites, two town birds, and all 46 lessons remain reachable from every starting shade',()=>{
- assert.equal(sites.filter(a=>a.x< -110&&a.z< -55&&a.z> -250).length,16)
+test('17 forest sites, two town birds, and all 50 lessons remain reachable from every starting shade',()=>{
+ assert.equal(sites.filter(a=>a.x< -110&&a.z< -55&&a.z> -250).length,17)
  assert.deepEqual(sites.filter(a=>Math.abs(a.x)<57&&Math.abs(a.z-52)<42).map(a=>a.id),[1,2])
  for(let start=0;start<12;start++){
   const s=fresh()
@@ -748,21 +749,23 @@ test('the dismounted prince waits by the bikes and leaves the bird visible on ei
  }
 })
 
-test('the expanded world preserves old saves and appends six new sites after the old regional encounters',()=>{
+test('the expanded world preserves old saves and keeps regional encounters before later species',()=>{
  const s={...fresh(),goal:-1,stock:Array(40).fill(4),bag:Array(30).fill(2)}
  s.pets=animals.slice(0,40).map(a=>({id:a.id,name:petNames[a.id],site:a.id}))
  s.pets.push({id:0,name:'Pip',site:40},{id:32,name:'Bean',site:53})
  upgrade(s)
  assert.equal(s.goal,40)
- assert.deepEqual(s.stock,[...Array(40).fill(4),0,0,0,0,0,0])
- assert.deepEqual(s.bag,[...Array(30).fill(2),0,0,0,0,0,0])
+ assert.deepEqual(s.stock,[...Array(40).fill(4),...Array(10).fill(0)])
+ assert.deepEqual(s.bag,[...Array(30).fill(2),...Array(10).fill(0)])
  assert.equal(goods.length,animals.length)
  assert.equal(occupiedSites(s).size,42)
- assert.equal(sites.length,60)
+ assert.equal(sites.length,64)
  for(const a of animals.slice(40)){
   assert.equal(destination(s),a)
-  if(a.id===45)assert.equal(a.tier,3)
-  else assert.equal(southernHabitat(a.x,a.z),a.id===44?'jungle':'savanna')
+  if(a.id===45||a.id===47)assert.equal(a.tier,3)
+  else if(a.id===46)assert.equal(a.tier,4)
+  else if(a.id===48)assert.equal(a.tier,2)
+  else assert.equal(southernHabitat(a.x,a.z),a.id===44||a.id===49?'jungle':'savanna')
   s.color=favorite(s,a)
   assert.ok(make(s,'food',a.food))
   assert.ok(offer(s,a))
@@ -774,6 +777,33 @@ test('the expanded world preserves old saves and appends six new sites after the
  }
  assert.equal(s.goal,-1)
  assert.ok(occupiedSites(s).has(40)&&occupiedSites(s).has(53))
+})
+
+test('an old complete collection keeps its pets and pantry and can welcome all four new species',()=>{
+ const pets=animals.slice(0,46).map(({id})=>({id,name:petNames[id],site:homeSite(id)}))
+ const s={...fresh(),pets,goal:-1,stock:Array(46).fill(3),bag:Array(36).fill(2)}
+ upgrade(s)
+ assert.equal(s.goal,46)
+ assert.deepEqual(s.stock,[...Array(46).fill(3),0,0,0,0])
+ assert.deepEqual(s.bag,[...Array(36).fill(2),0,0,0,0])
+ assert.equal(destination(s),sites[60])
+ assert.deepEqual(animals.slice(46).map(a=>word(a.label)),['Snake','Brown bear','Platypus','Chameleon'])
+ for(const a of animals.slice(46)){
+  const calls=[]
+  reply(a.id,(...sample)=>calls.push(sample))
+  assert.ok(calls.length>=2&&calls.every(([from,to,amp,duration])=>from>0&&to>0&&amp>0&&duration>0))
+  assert.ok(clear(a.x,a.z,1.5))
+  assert.equal(teacher(s,'food',a.lesson),a)
+  assert.ok(make(s,'cloth',favorite(s,a)))
+  assert.ok(offer(s,a))
+  s.guest.name=petNames[a.id]
+  assert.deepEqual(deliver(s),[foods[a.lesson]])
+  assert.ok(make(s,'food',a.lesson))
+  assert.equal(s.bag[a.lesson],1)
+ }
+ assert.equal(s.goal,-1)
+ assert.equal(s.pets.length,50)
+ assert.equal(occupiedSites(s).size,50)
 })
 
 test('every species has a textured, grounded rig that fits in a basket and moves independently',()=>{
@@ -810,7 +840,24 @@ test('every species has a textured, grounded rig that fits in a basket and moves
  }
 })
 
-test('the southern mammals and badger animate in the wild, while carried and during feeding',()=>{
+test('the bear stops at the plate even if the princess whistles from right beside it',()=>{
+ const bear=pet(new Scene(),animals[47])
+ const {wildScale,feedingDistance,pose}=bear.userData
+ const p={x:0,z:180}
+ for(const z of [174,179]){
+  const spot=feedingSpot(p,{x:0,z},feedingDistance)
+  assert.equal(spot.x,0)
+  assert.ok(spot.z<180)
+  for(let frame=0;frame<=8;frame++){
+   pose(frame*.17,1,0,false,frame/8)
+   bear.children[0].computeBoundingBox()
+   const nose=spot.z+wildScale*bear.children[0].boundingBox.max.z
+   assert.ok(p.z-nose>.7&&p.z-nose<1.25)
+  }
+ }
+})
+
+test('the newer species animate in the wild, while carried and during feeding',()=>{
  for(const a of animals.slice(40)){
   const model=pet(new Scene(),a)
   const {pose,height,mouth}=model.userData

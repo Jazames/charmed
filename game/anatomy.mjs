@@ -51,7 +51,7 @@ function frames(rows,axis){
 function paintTile(tile,pixels,size,id){
  const {paint,rows,axis,x,y,n}=tile
  const next=frames(rows,axis)
- const smooth=[8,18,19,24,25,29,30,40,42].includes(id)
+ const smooth=[8,18,19,24,25,29,30,40,42,46,49].includes(id)
  const feather=[1,2,9,12,13,20,26,27,28,31].includes(id)
  let seed=98764+id
  for(let i=0;i<n;i++){
@@ -107,8 +107,8 @@ function bake(surfaces,id){
  const {map,blank,size}=atlas(surfaces,id)
  const points=[],triangles=[],colors=[],uv=[],joints=[],weights=[],seams=[]
  const color=new T.Color(),pos=new T.Vector3()
- for(const [bone,surface] of surfaces.entries()){
-  const {rows,paint,axis,sides,steps}=surface
+ for(const surface of surfaces){
+  const {rows,paint,axis,sides,steps,bone,count}=surface
   const painted=typeof paint==='function',tile=painted?surface:blank
   const start=points.length/3,next=frames(rows,axis),segments=(rows.length-1)*steps
   color.setHex(painted?white:pigment(paint))
@@ -117,7 +117,9 @@ function bake(surfaces,id){
    points.push(pos.x,pos.y,pos.z)
    colors.push(color.r,color.g,color.b)
    uv.push((tile.x+.5+(painted?u:.5)*(tile.n-1))/size,(tile.y+.5+(painted?v:.5)*(tile.n-1))/size)
-   joints.push(bone,0,0,0);weights.push(1,0,0,0)
+   // A flexible surface blends adjacent vertebrae along its length.
+   const index=u*(count-1),lower=Math.floor(index),mix=index-lower
+   joints.push(bone+lower,mix?bone+lower+1:0,0,0);weights.push(1-mix,mix,0,0)
   }
   /// <summary>Keep outward winding when the section axes are swapped.</summary>
   function face(a,b,c){if(axis==='y')triangles.push(a,c,b);else triangles.push(a,b,c)}
@@ -171,11 +173,12 @@ export function anatomy(parent,a,rare=false){
   return node
  }
  /// <summary>Follow a sequence of transverse slices, either noseward or upward.</summary>
- function loft(parent,paint,rows,{axis='z',sides=16,steps=3,texture=96}={}){
-  const bone=joint(parent)
-  bones.push(bone)
-  if(!cached)surfaces.push({paint,rows,axis,sides,steps,n:texture})
-  return bone
+ function loft(parent,paint,rows,{axis='z',sides=16,steps=3,texture=96,spine=null}={}){
+  const bone=bones.length
+  if(spine)bones.push(...spine)
+  else bones.push(joint(parent))
+  if(!cached)surfaces.push({paint,rows,axis,sides,steps,n:texture,bone,count:bones.length-bone})
+  return bones[bone]
  }
  /// <summary>Sweep a taper along a three-dimensional path.</summary>
  function tube(parent,paint,points,options={}){
@@ -234,7 +237,9 @@ export function anatomy(parent,a,rare=false){
    mesh.computeBoundingBox()
    const size=mesh.boundingBox.getSize(new T.Vector3())
    asset.span=max(size.x,size.z)
+   asset.reach=mesh.boundingBox.max.z
   }
+  root.userData.reach=asset.reach
   /// <summary>Fit both the standing height and the longer horizontal dimension without stretching the animal.</summary>
   root.userData.fit=(maxHeight,maxSpan,limit=Infinity)=>min(maxHeight/height,maxSpan/asset.span,limit)
   return root

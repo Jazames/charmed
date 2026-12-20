@@ -48,7 +48,7 @@ export function wetlands(scene,sites,plant,rnd){
   }else if(i%3)plant(x,z,.92+rnd()*1.48,7)
   else rocks(x,z,.46+rnd()*2.35,true)
  }
- for(let [cx,cz,side] of [[124,60,1],[148,116,-1],[124,-88,1],[148,-180,-1]]){
+ for(let [cx,cz,side] of [[124,60,1],[148,116,-1],[124,-88,1],[148,-180,-1],[148,-32,-1]]){
   for(let i=0;i<14;i++){
    let x=cx+side*(4.24+rnd()*2.94),z=cz+rnd()*9-4.5
    lotus(x,z,-.137,i%3===0)

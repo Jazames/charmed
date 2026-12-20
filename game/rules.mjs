@@ -12,10 +12,12 @@ export const goods=[
 '🍄 Mushroom','🪷 Silk','🍚 Rice','🍃 Leaf',
 '🍑 Peach','🧸 Velvet','🍫 Chocolate','🌹 Rose',
 '🍒 Cherry','🌟 Starlight','🍋 Lemon','🌈 Rainbow',
-'🌴 Dates','🧶 Striped yarn','🌿 Mint','🟠 Amber','🍈 Melon','⛏️ Iron']
+'🌴 Dates','🧶 Striped yarn','🌿 Mint','🟠 Amber','🍈 Melon','⛏️ Iron',
+'🌶️ Pepper','🧶 Cinnamon yarn','🌱 Watercress','🎨 Shimmer dye']
 export const foods=['🥪 PB and J','🥞 Berry pancakes','🍞 Berry bread','🥣 Carrot soup','🧁 Milk muffin','🥧 Apple pie','🍯 Honey apple','🍹 Mango shake','🍌 Banana split','🌮 Corn taco','🍿 Popcorn','🍧 Snow cone','🧊 Berry ice','🍨 Coconut sundae','🍍 Fruit salad','🍙 Rice ball','🍲 Mushroom stew','🍰 Peach cake','🍪 Cookie','🍭 Cherry pop','🍋 Lemonade']
 foods.push('🥪 Strawberry sandwich','🥪 Egg salad sandwich','🥪 Apple cheddar sandwich','🥪 Cucumber tea sandwich','🥪 Blueberry cream sandwich','🥪 Pineapple sandwich','🥪 Mushroom melt','🥪 Chocolate banana sandwich','🥪 Rainbow sandwich')
 foods.push('🥪 Date and honey sandwich','🥪 Zebra swirl sandwich','🥪 Mint cucumber sandwich','🥪 Golden mango sandwich','🥪 Melon cream sandwich','🥪 Forest mushroom sandwich')
+foods.push('🥪 Pepper and cheese sandwich','🥪 Blackberry honey sandwich','🥪 Watercress sandwich','🥪 Kiwi mango sandwich')
 // Each filling carries the same colors in the book and on the 3D plate.
 export const fillings=[
  ['#e63454','#fff6d6'],['#ffc437','#fff7ca','#5a9e40'],['#accc41','#ff952e'],
@@ -23,7 +25,8 @@ export const fillings=[
  ['#93513a','#ffb930','#925238'],['#723521','#ffe06a','#723521'],
  ['#e83464','#ffb528','#5cbf63','#4d95ed','#a575cb'],
  ['#8a4237','#ffbf45','#8a4237'],['#402435','#fff4e8','#402435','#fff4e8'],
- ['#368652','#caf69a','#fcf7da'],['#ffa42b','#ffde4b','#f38627'],['#a4d461','#fff3dc','#ff9d65'],['#884526','#efe1c3','#70ab46']
+ ['#368652','#caf69a','#fcf7da'],['#ffa42b','#ffde4b','#f38627'],['#a4d461','#fff3dc','#ff9d65'],['#884526','#efe1c3','#70ab46'],
+ ['#ffd056','#cb3122','#ffe4a5'],['#552650','#eead2e','#662248'],['#f7f0d3','#387638','#7abb42'],['#7fbe35','#ffd147','#339a61']
 ]
 const rows=[
 ['🐿️ Squirrel',-3,25,'bb582b'],['🐦 Pigeon',4,19,'8394c2'],['🐦 Raven',-9,10,'343052'],['🐿️ Chipmunk',-38,-19,'df883e'],
@@ -37,9 +40,11 @@ const rows=[
 ['🦌 Deer',-48,61,'cc8450'],['🦔 Hedgehog',-72,53,'985530'],['🐼 Panda',-85,79,'fff5de'],['🐈 Kitten',-56,86,'f39a47'],
 ['🐴 Pony',-13,-29,'b97552'],['🐕 Puppy',10,-37,'cd7540'],['🐇 Moon bunny',-6,-49,'d4b7fb'],['🦄 Unicorn',20,-52,'fff6fc'],
 ['🐘 Elephant',-31,65,'92a2bb'],['🦓 Zebra',-12,63,'fff7e7'],['🦏 Rhino',-32,82,'9d96ae'],['🦁 Lion',-9,87,'efaf49'],
-['🐅 Tiger',20,80,'f8892a'],['🦡 Badger',-60,-38,'737784']]
+['🐅 Tiger',20,80,'f8892a'],['🦡 Badger',-60,-38,'737784',3],
+['🐍 Snake',82,-22,'bf5125',4],['🐻 Brown bear',-67,-49,'774629',3],
+['🐾 Platypus',37,-8,'623e2d',2],['🦎 Chameleon',21,62,'75aa36',11]]
 // Each row pairs a color and a food with one lesson. Negative lessons teach colors.
-// All teachers come before their pupils. The book groups four neighbors per spread.
+// All teachers come before their pupils. The book groups neighbors by habitat.
 const lessons=[
  [0,0,21],[0,0,-1],[1,0,-8],[8,21,1],
  [1,1,-3],[8,21,22],[3,1,2],[1,22,4],
@@ -51,11 +56,12 @@ const lessons=[
  [7,13,-9],[9,14,15],[3,26,16],[6,15,27],
  [9,27,-10],[10,16,17],[7,15,18],[4,17,28],
  [10,28,-11],[11,18,19],[4,19,20],[11,20,29],
- [1,1,30],[3,30,31],[8,31,32],[5,32,33],[4,33,34],[3,5,35]
+ [1,1,30],[3,30,31],[8,31,32],[5,32,33],[4,33,34],[3,5,35],
+ [5,22,36],[10,6,37],[6,15,38],[9,14,39]
 ]
-export const animals=rows.map(([label,x,z,tint],id)=>{
+export const animals=rows.map(([label,x,z,tint,habitat],id)=>{
  const [shade,food,lesson]=lessons[id]
- return {id,label,x:x*4,z:z*4,tint:'#'+tint,tier:id===45?3:Math.floor(id/4),shade,food,lesson}
+ return {id,label,x:x*4,z:z*4,tint:'#'+tint,tier:habitat??Math.floor(id/4),shade,food,lesson}
 })
 /// <summary>Preserve regional squirrel and forest slots 40–53 in existing households.</summary>
 export function homeSite(id){return id>=40?id+14:id}

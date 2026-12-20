@@ -197,3 +197,85 @@ export function crab(parent,a,rare){
  }
  return finish(shell,1.01,[0,0,.484],pose,.192)
 }
+
+/// <summary>Sculpt a platypus with a flattened leathery bill, broad tail and webbed forefeet.</summary>
+export function platypus(parent,a,rare){
+ const {rig,joint,loft,tube,oval,eye,finish}=anatomy(parent,a,rare)
+ const body=joint(rig,0,.362,0),head=joint(body,0,.115,.605)
+ const dark=0x40271e,coffee=0x603923,belly=0xd6ab77,web=0x564237
+ /// <summary>Blend the pale underside into a rough line of dark guard hairs.</summary>
+ function pelt(u,v,x,y,z,s,h){
+  if(h<-.47+.044*sin(z*58)+.037*sin(z*95))return belly
+  if(h>.51+.08*sin(7*z+8*h))return 0x71482d
+  return h<-.215?dark:coffee
+ }
+ loft(body,pelt,[[-.783,-.065,.167,.124],[-.603,-.012,.313,.226],[-.342,.009,.365,.287],
+  [.05,.035,.354,.308],[.332,.044,.302,.259],[.538,.078,.234,.214],[.693,.092,.134,.133]],{texture:192})
+ const tail=joint(body,0,-.08,-.639)
+ loft(tail,(u,v,x,y,z,s,h)=>h<-.43?web:u<.17?dark:coffee,[
+  [-.939,-.151,.052,.019],[-.898,-.149,.181,.046],[-.755,-.143,.248,.075],
+  [-.5,-.124,.265,.102],[-.218,-.064,.212,.126],[.076,.032,.18,.126]
+ ],{texture:112})
+ /// <summary>Paint a small cream patch just behind each eye.</summary>
+ function cheeks(u,v,x,y,z,s,h){
+  if(((z-.038)/.098)**2+((y-.026)/.066)**2<1)return 0xf1d39a
+  if(h<-.48)return belly
+  return h>.5?coffee:dark
+ }
+ loft(head,cheeks,[[-.292,-.018,.178,.169],[-.102,.012,.252,.231],[.064,.012,.262,.227],
+  [.167,.003,.235,.193],[.247,-.043,.161,.091],[.273,-.052,.106,.031]],{texture:144})
+ const bill=joint(head,0,-.033,.219),jaw=joint(bill,0,-.034,0)
+ /// <summary>The blue-gray shield flares upwards at the base and widens again at the tip.</summary>
+ function leather(u,v,x,y,z,s,h){
+  if(u<.24)return 0x41403d
+  if(h<-.16)return 0x302d2c
+  if(abs(s)>.94)return 0x716c62
+  return u>.81?0x4c4e51:0x5c6064
+ }
+ loft(bill,leather,[[-.043,.009,.102,.046],[.014,.037,.218,.126],[.072,.022,.198,.091],
+  [.144,.002,.167,.049],[.307,-.017,.201,.046],[.438,-.021,.211,.045],
+  [.526,-.028,.166,.042],[.57,-.03,.057,.028]],{sides:20,texture:112})
+ loft(jaw,0x87715b,[[0,-.016,.122,.034],[.176,-.013,.148,.032],[.394,-.031,.193,.039],
+  [.518,-.036,.145,.029],[.559,-.028,.057,.017]])
+ const legs=[]
+ for(const side of sides){
+  eye(head,side,.216,.063,.16,.045,0x593621,1.085)
+  oval(head,0xf1d39a,side*.247,.022,.046,.02,.031,.063)
+  oval(bill,0x232129,side*.108,.012,.462,.021,.011,.029)
+  for(const front of [true,false]){
+   const dir=front?1:-1
+   const arm=joint(body,side*.244,-.043,dir*.382)
+   tube(arm,(u,v,x,y,z,s,h)=>h>.19?coffee:dark,[[0,0,0,.116],[side*.141,-.063,-dir*.109,.103],[side*.192,-.145,-dir*.094,.082],
+    [side*.201,-.27,dir*.024,.052]],{texture:64})
+   const foot=joint(arm,.204*side,-.271,.018*dir)
+   foot.rotation.y=side*(front?.62:2.08)
+   if(!front)foot.scale.set(.86,1,.78)
+   loft(foot,web,[[-.061,0,.043,.039],[.039,-.002,.067,.038],[.158,-.016,.144,.018],
+    [.233,-.019,.162,.016],[.289,-.022,.127,.011],[.307,-.022,.042,.009]],{sides:12})
+   for(let j=-2;j<=2;j++){
+    const tip=.331-.019*j*j
+    tube(foot,0x85624c,[[.018*j,.006,.026,.016],[.046*j,.001,.128,.016],
+     [.082*j,-.017,tip-.032,.012],[.089*j,-.034,tip,.004]],fine)
+   }
+   legs.push({arm,foot,phase:side*dir})
+  }
+ }
+ /// <summary>Paddle on alternating diagonals, swish the tail and sweep the bill for food.</summary>
+ function pose(t,attention,stride,quiet,bite){
+  const step=sin(t*9.6),walk=min(1,stride),forage=quiet?0:(1-attention)*(1-walk)*(1-bite)*max(0,sin(t*1.45))
+  body.position.y=.362+.034*walk*abs(step)+.008*(1+sin(t*3.63))
+  body.rotation.y=.107*step*walk
+  head.rotation.set(.437*forage-.12*attention+.27*bite,.19*sin(t*1.88)+.38*forage*sin(6.77*t),.055*sin(t*2))
+  jaw.rotation.x=.157*bite+.056*forage*abs(sin(12*t))
+  tail.rotation.y=.173*sin(t*2.91)+.249*step*walk
+  tail.rotation.x=.046*cos(3*t)+.086*walk
+  for(const {arm,foot,phase} of legs){
+   const lift=max(0,cos(t*9.6)*phase)*walk
+   arm.rotation.x=.45*phase*step*walk
+   arm.position.y=-.043+.079*lift
+   foot.rotation.x=-arm.rotation.x+.16*lift
+  }
+  return forage>.88?'wash':abs(step)*walk>.87?'step':''
+ }
+ return finish(head,1.01,[0,-.096,.765],pose,.225)
+}
