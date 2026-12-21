@@ -229,7 +229,7 @@ The optional `node browser-test.cjs` expects the local server above and Playwrig
 3. From this repository, run `git push -u origin main`. If Pages settings were unavailable until the first push, select GitHub Actions now and rerun the workflow.
 4. Check [Check and deploy Charmed](https://github.com/jazames/charmed/actions/workflows/pages.yml). After it succeeds, open [the game](https://jazames.github.io/charmed/). Each push to main runs the workflow again.
 
-The workflow checks module syntax, runs all four Node test suites, stamps the module import map with the commit revision and uploads only the game directory. If Pages reports `deployment_failed`, the workflow waits 30 seconds and retries the same artifact once. Other failures stop the job. Check the deployment step and the reported Pages status for details.
+The workflow checks module syntax, runs all four Node test suites, stamps the module import map with the commit revision and uploads only the game directory. A separate deployment job waits up to 30 seconds for the uploaded game to appear. Rerunning just that job reuses the artifact while it is available. If Pages reports `deployment_failed`, the workflow waits 30 seconds and retries the same artifact once. Other failures stop the job. Check the deployment step and the reported Pages status for details.
 
 Local reloads use a fresh revision. If Brave still has the older page that reports a missing `rod` export, press Ctrl+Shift+R once. Clearing site data would remove saves. To continue a local game on Pages, use Settings → Export locally, then Import a backup on the published flower screen. Each browser origin keeps its own copy.
 
