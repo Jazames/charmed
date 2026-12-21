@@ -240,8 +240,7 @@ export function anatomy(parent,a,rare=false){
    asset.reach=mesh.boundingBox.max.z
   }
   root.userData.reach=asset.reach
-  /// <summary>Fit both the standing height and the longer horizontal dimension without stretching the animal.</summary>
-  root.userData.fit=(maxHeight,maxSpan,limit=Infinity)=>min(maxHeight/height,maxSpan/asset.span,limit)
+  root.userData.span=asset.span
   return root
  }
  return {root,rig,joint,loft,tube,oval,eye,finish}

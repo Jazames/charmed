@@ -19,7 +19,8 @@ async function renderIcons(){
    return route.fulfill({path:file,contentType:file.endsWith('mjs')?'text/javascript':undefined})
   })
   await page.goto(url+'/rules.mjs')
-  const pictures=await page.evaluate(async({wardrobeOnly,friendsOnly})=>{
+  const classicOnly=process.argv.includes('--classic-only')
+  const pictures=await page.evaluate(async({wardrobeOnly,friendsOnly,classicOnly})=>{
    const T=await import('./vendor/three.module.js')
    const {createPlayer}=await import('./player/player.mjs')
    const {pet,release}=await import('./art.mjs'),{animals,fresh,styles,colors}=await import('./rules.mjs')
@@ -75,6 +76,10 @@ async function renderIcons(){
     page.fillStyle='#25423b';page.font='bold 21px Arial'
     page.fillText(a.label.slice(a.label.indexOf(' ')+1),x+120,y+239)
    }
+   if(classicOnly){
+    const {selectAnimalStyle}=await import('./animalStyle.mjs')
+    selectAnimalStyle({realisticAnimals:false})
+   }
    const friends=animals.map(a=>{
     const friend=pet(model,a)
     friend.userData.pose(.21,.65)
@@ -83,29 +88,36 @@ async function renderIcons(){
     const showTail=[10,14,15,17,23,43,44].includes(a.id)
     const angle=a.id===49?-10:showTail?6.6:a.id===25?-2.5:low?-6.2:-5.1
     key.position.x=showTail?4:-4
-    camera.position.set(angle,h*.48+(low?5.25:1.56),7)
+    if(classicOnly)camera.position.set(-4.1,h*.48+2.22,7)
+    else camera.position.set(angle,h*.48+(low?5.25:1.56),7)
     camera.lookAt(0,h*.48,0)
     camera.updateMatrixWorld()
     // Include curved necks, tapered ears and tails in the crop at the chosen pose.
     const box=new T.Box3(),vertex=new T.Vector3()
     for(const mesh of friend.children){
      const count=mesh.geometry.attributes.position.count
-     for(let j=0;j<count;j++)box.expandByPoint(mesh.getVertexPosition(j,vertex).applyMatrix4(camera.matrixWorldInverse))
+     const transform=new T.Matrix4()
+     for(let i=0;i<(mesh.isInstancedMesh?mesh.count:1);i++){
+      if(mesh.isInstancedMesh)mesh.getMatrixAt(i,transform)
+      transform.premultiply(camera.matrixWorldInverse)
+      for(let j=0;j<count;j++)box.expandByPoint(mesh.getVertexPosition(j,vertex).applyMatrix4(transform))
+     }
     }
     const {x,y}=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3())
     const half=Math.max(size.x,size.y)*.55
     Object.assign(camera,{left:x-half,right:x+half,top:y+half,bottom:y-half})
     camera.updateProjectionMatrix()
     renderer.render(scene,camera)
-    illustrate(a)
+    if(!classicOnly)illustrate(a)
     ctx.clearRect(0,0,168,168)
     ctx.drawImage(renderer.domElement,0,0,168,168)
     release(model)
     return sheet.toDataURL('image/webp',.95).split(',')[1]
    })
+   if(classicOnly)return {'friends/classic':friends}
    const lineup=guide.toDataURL('image/jpeg',.94).split(',')[1]
    return friendsOnly?{friends,lineup}:{wardrobe,friends,lineup}
-  },{wardrobeOnly:process.argv.includes('--wardrobe-only'),friendsOnly:process.argv.includes('--friends-only')})
+  },{wardrobeOnly:process.argv.includes('--wardrobe-only'),classicOnly,friendsOnly:classicOnly||process.argv.includes('--friends-only')})
   if(errors.length)throw Error(errors.join('\n'))
   if(pictures.lineup){
    fs.mkdirSync('docs',{recursive:true})

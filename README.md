@@ -75,6 +75,8 @@ The four shops east of the fountain are the Market, Willow Spa, Playhouse and Bi
 - Walk or ride up to the slide, swings or seesaw at Bell Town Park. Ride side by side or let your pet try the slide and swings on their own. Call a pet if you came alone. Play catch here, in the castle playroom or from the pet menu.
 - Approach Prince Leo, Amir or Kai and press **A** or **Space** to start talking. Give him flowers for one coin, a packed snack or a pet. Each new heart earns a snack from the prince. Three gifts unlock a dance with him. Choose **Ride together** to follow him to a wild animal. At the end of the ride, choose **Meet**. He parks beside you and waits while you whistle. If the animal runs away, he gives you the snack or outfit you need, or both. Call the animal back and offer the snack. This gift works once per outing. He rides back to the castle with you after adoption. If you take a detour he follows for a few seconds, says “I'm going home,” and takes his own route to the gate. You still learn the recipe by bringing its teacher home. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
 
+Settings → More realistic animals is on by default. Switch it off for the original rounded style. The preview changes immediately, and each flower remembers its own choice.
+
 For older graphics hardware, use Settings → Full graphics to toggle Light graphics. This reduces the internal resolution, the distance at which vegetation appears and dynamic shadows. The HUD and menus stay at screen resolution.
 
 ## Bike shop
@@ -204,9 +206,9 @@ Friends work in the garden, spinning room, pantry or dye garden. Each produces o
 
 The [playable character and animation notes](CHARACTER.md) cover the new rig, outfits and research sources. The catalog and save key conversion live in `game/clothing/catalog.mjs`. The wardrobe menus still use those garment numbers. Player garments live in `game/player`, and town guests retain the original tailoring in `game/clothing`.
 
-The [wildlife guide](docs/wildlife-lineup.jpg) shows all 50 species. In `game/wildlife.mjs`, each animal has its own skeleton and shares a mesh and a procedurally painted texture atlas with others of its species. Each model uses cross sections for body shape and tapered curves for limbs, tails and feathers. Snacks, balls and nesting twigs follow each animal’s mouth.
+The [wildlife guide](docs/wildlife-lineup.jpg) shows all 50 species. With realistic animals on, each animal has its own skeleton and shares a mesh and a procedurally painted texture atlas with others of its species. Each model uses cross sections for body shape and tapered curves for limbs, tails and feathers. Snacks, balls and nesting twigs follow each animal’s mouth.
 
-Run `node render-icons.cjs --friends-only` for animal portraits and the guide or `node render-icons.cjs --wardrobe-only` for the player. Without a flag it refreshes both sets. The script renders the actual models in an offline Chromium page using Playwright.
+Run `node render-icons.cjs --friends-only` for animal portraits and the guide or `node render-icons.cjs --wardrobe-only` for the player. Without a flag it refreshes both sets. Use `node render-icons.cjs --classic-only` to refresh the rounded portraits separately. The script renders the actual models in an offline Chromium page using Playwright.
 
 Regional planting and sandstone formations live in `game/habitats.mjs`. Their seeds are independent of the trees and animal sites. Run `node render-plants.cjs` with Playwright and Chromium to rebuild the sixteen plant illustrations in `game/understory.webp`. The game loads the finished sheet directly.
 

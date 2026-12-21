@@ -1,3 +1,4 @@
+import {realisticAnimals,selectAnimalStyle} from './animalStyle.mjs'
 import {construction} from './construction.mjs'
 import {campaignSites} from './regiment.mjs'
 import {buildPlayground} from './playground.mjs'
@@ -137,11 +138,14 @@ function shadow(g,r){
 }
 /// <summary>Start the pickup after rebuilding the companion on its new owner.</summary>
 export function liftPet(bed){hero.lift?.(bed)}
-/// <summary>Apply the chosen flower's terrain before checking a saved position for collisions.</summary>
-export function restoreTerrain(s){environment.setWorks(s.siege?.posts.length||0)}
+/// <summary>Apply the flower's animal style and terrain before drawing previews or checking collisions.</summary>
+export function restoreWorld(s){
+ selectAnimalStyle(s)
+ environment.setWorks(s.siege?.posts.length||0)
+}
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
 export function rebuild(s,p,person){
- restoreTerrain(s)
+ restoreWorld(s)
  invalidateView();release(actors);release(yard)
  if(p.inside){
   hall??=createHall();hall.sync(s);hall.scene.add(actors);labelPrince(castlePrince(s))
@@ -163,7 +167,7 @@ export function rebuild(s,p,person){
  const taken=occupiedSites(s)
  for(let e of entries){
   e.adopted=taken.has(e.i)
-  if(e.toy&&(e.adopted||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
+  if(e.toy&&(e.adopted||e.toy.userData.realisticAnimals!==realisticAnimals||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
  }
  runStations=p.inside?null:campaignSites(yard,s)
  const garden=group(yard)
@@ -549,9 +553,9 @@ function drawPreview(menu,t){
   portrait.position.set(0,2,10);portrait.lookAt(0,0,0)
   if(showPet){
    // Keep the face in view on the page. The full idle routine plays in the valley.
-   const attention=menu==='book'||menu==='learn'?.68:0
+   const attention=menu==='book'||menu==='learn'||menu==='settings'?.68:0
    showPet.userData.pose(t,attention,0,false)
-   showPet.rotation.y=menu==='book'?-.36:0
+   showPet.rotation.y=menu==='book'||menu==='settings'?-.36:0
   }
   showRider?.animate(t,{steps:0})
   renderer.clear();renderer.render(studio,portrait)

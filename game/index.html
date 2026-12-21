@@ -24,6 +24,13 @@ p{font-size:.95em;line-height:1.4;margin-bottom:1em}
 .grid{display:grid;gap:.7em;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px}
 .grid button{padding:.62em .35em;font-size:.95em}
 .wide{grid-column:1/-1}
+#menu[data-screen=settings] .grid{gap:.48em}
+#menu[data-screen=settings] .grid button{padding:.42em .35em}
+#menu[data-screen=settings] button.animalStyle{display:flex;align-items:center;gap:.68em;text-align:left;padding:.32em .9em}
+button.animalStyle b .friend{width:1.6em;height:1.6em;object-fit:contain}
+.animalStyle strong{margin-left:auto;display:flex;align-items:center;justify-content:space-between;gap:.48em;min-width:4.3em;padding:.35em .5em;border-radius:2em;background:#146b56;color:white;font-size:.9em}
+.animalStyle strong:after{content:'';width:1.12em;height:1.12em;border-radius:50%;background:#fffaf0}
+.animalStyle[aria-checked=false] strong{flex-direction:row-reverse;background:#755569}
 #brand{position:absolute;left:5%;top:7%;width:38%;text-align:center;transform:rotate(-5deg);font:bold 6.9vw Georgia;color:#fff7ce;text-shadow:0 .045em #b63867,0 .09em #883464,0 .12em .2em #88346488;-webkit-text-stroke:.03em #b63867;paint-order:stroke fill}
 #brand span{font: bold 1.05vw 'Trebuchet MS';display:block;letter-spacing:.34em;text-shadow:none;color:#62335b;-webkit-text-stroke:0}
 #top,#tools,#bottom,#guide,#notice{position:absolute;display:flex;gap:.55em;align-items:center}
@@ -366,7 +373,7 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
+const modules='construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

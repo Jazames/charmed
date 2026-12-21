@@ -18,7 +18,7 @@ import {controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,restoreTerrain,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
+import {entries,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,beds,hallRoute,foyer,princeSpot} from './hall.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
@@ -178,7 +178,7 @@ function slots(){
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
    if(!d)return create()
-   s=d;R.upgrade(s);restoreTerrain(s)
+   s=d;R.upgrade(s);restoreWorld(s)
    p=d.position||initial()
    if(!Number.isInteger(s.carry)||!s.pets[s.carry]||s.pets[s.carry].away)delete s.carry
    restoreBall(s,p)
@@ -790,7 +790,7 @@ function indoorHud(){
  $('ball').textContent='♫ Ballroom'+(s.pets.length<minimumGuests?' '+s.pets.length+'/'+minimumGuests:'')
  const room=rooms.find(r=>r.id===suggestedRoom())
  const next=chosenFriend()
- const key=next?[next.id,next.food,favorite(s,next),s.color,!!s.bag[next.food]].join('-'):''
+ const key=next?[s.realisticAnimals,next.id,next.food,favorite(s,next),s.color,!!s.bag[next.food]].join('-'):''
  if($('wish').dataset.key!==key){
   $('wish').innerHTML=wishLine(next);$('wish').dataset.key=key
  }
@@ -1095,7 +1095,15 @@ function settings(idx=0){
  list.push(card(s.lightMode?'🌿':'🌄',s.lightMode?'Light graphics':'Full graphics',()=>{s.lightMode=!s.lightMode;save();settings(8)}))
  list.push(card('📖','How to play',()=>howToPlay(()=>settings(9))),card('🚲',s.tutorial?'Skip tutorial':'Start tutorial',toggleTutorial))
  list.push(card('🔊',s.readNames===false?'Read names aloud':'Mute names',()=>{s.readNames=s.readNames===false;save();settings(11)}))
- show('settings','⚙️ Settings','Choose what to change.',list,go,null,idx)
+ const sample=animals[s.pets[s.carry]?.id??s.guest?.id??s.goal]||animals[0]
+ const index=list.length,on=s.realisticAnimals
+ list.push(card(icon(sample.label),'More realistic animals<strong>'+(on?'On':'Off')+'</strong>',()=>{
+  s.realisticAnimals=!on
+  save();rebuild(s,p,escortPrince(s,p));settings(index)
+ },'wide animalStyle','More realistic animals'))
+ show('settings','⚙️ Settings','Choose what to change.',list,go,{id:sample.id,rare:s.rare?.includes(sample.id)},idx)
+ choices[index].setAttribute('role','switch')
+ choices[index].setAttribute('aria-checked',String(on))
 }
 $('importer').onchange=async e=>{
  let f=e.target.files[0];e.target.value=''

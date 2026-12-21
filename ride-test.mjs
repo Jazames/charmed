@@ -21,7 +21,8 @@ import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
-import {petNames,nameChoices} from './game/pictures.mjs'
+import {petNames,nameChoices,icon} from './game/pictures.mjs'
+import {selectAnimalStyle} from './game/animalStyle.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute,foyer,princeSpot} from './game/hall.mjs'
 import {fresh,garment,ready,teacher,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
@@ -806,6 +807,38 @@ test('an old complete collection keeps its pets and pantry and can welcome all f
  assert.equal(occupiedSites(s).size,50)
 })
 
+test('animal style defaults to realistic and stays with the chosen flower across reloads',t=>{
+ const first=fresh(),older=fresh()
+ assert.equal(first.realisticAnimals,true)
+ delete older.realisticAnimals
+ upgrade(older)
+ assert.equal(older.realisticAnimals,true)
+ first.realisticAnimals=false
+ const classic=JSON.parse(JSON.stringify(first))
+ upgrade(classic)
+ assert.equal(classic.realisticAnimals,false)
+ t.after(()=>selectAnimalStyle(older))
+ selectAnimalStyle(classic)
+ const scene=new Scene()
+ for(const a of animals){
+  const m=pet(scene,a)
+  assert.ok(m.children.length>0&&m.children.every(mesh=>mesh.isInstancedMesh),a.label)
+  const {fit,height,span,feedingDistance,pose,mouth}=m.userData
+  const size=fit(.76,.95,.43)
+  assert.ok(size>0&&size<=.43&&size*height<=.761&&size*span<=.951,a.label)
+  assert.ok(Number.isFinite(feedingDistance)&&feedingDistance>=1.75,a.label)
+  const rest=mouth.clone()
+  assert.equal(pose(1.76,.65,1,true,1),'',a.label)
+  assert.ok(mouth.toArray().every(Number.isFinite)&&mouth.distanceTo(rest)>0,a.label)
+  assert.ok(m.children.every(mesh=>mesh.instanceMatrix.array.every(Number.isFinite)),a.label)
+  const path='./friends/classic/'+a.id+'.webp'
+  assert.ok(icon(a.label).includes(path+'?'),a.label)
+  assert.equal(readFileSync(new URL('./game/'+path,import.meta.url)).toString('ascii',8,12),'WEBP',a.label)
+ }
+ selectAnimalStyle(older)
+ assert.ok(pet(scene,animals[0]).children[0].isSkinnedMesh)
+ assert.ok(icon(animals[0].label).includes('./friends/0.webp?'))
+})
 test('every species has a textured, grounded rig that fits in a basket and moves independently',()=>{
  const scene=new Scene()
  for(const a of animals){

@@ -345,7 +345,7 @@ export function createHall(){
  batchParts(front)
  const cabinets=rooms.filter(r=>r.x).map(r=>({r,g:workshop(wings,r)}))
  const pets=group(scene)
- let occupants=[],roster=[],members=[],lastCall=-10,party=null,active=null
+ let occupants=[],roster=[],members=[],lastCall=-10,party=null,active=null,previousStyle
  let resident=null,royal,companion
  /// <summary>Welcome the princess in the entrance hall with the pet she gave her spouse.</summary>
  function settlePrince(s){
@@ -378,7 +378,9 @@ export function createHall(){
  }
  /// <summary>Keep all residents, including regional friends and legacy duplicates, in the hall.</summary>
  function sync(s){
-  if(active!==(s.ball||null)){
+  const styleChanged=previousStyle!==s.realisticAnimals
+  previousStyle=s.realisticAnimals
+  if(styleChanged||active!==(s.ball||null)){
    party?.end()
    active=s.ball||null
    party=active?ballroom(scene,s):null
@@ -388,7 +390,7 @@ export function createHall(){
   wings.visible=!party;suite.visible=!!party
   const away=s.pets.map((q,i)=>q.away||s.carry===i)
   const spouse=castlePrince(s)
-  if(resident===spouse&&away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
+  if(!styleChanged&&resident===spouse&&away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
   occupants=away;release(pets);roster=s.pets.slice()
   resident=spouse;settlePrince(s)
   const mats=group(pets)

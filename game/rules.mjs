@@ -70,7 +70,7 @@ function palette(s,i){return i===0?s.start:i===s.start?0:i}
 export function favorite(s,a){return palette(s,a.shade)}
 /// <summary>Create an independent household.</summary>
 export function fresh(){
- return {mapVersion:2,bookVersion:2,color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,assist:true,sensitivity:1,time:0,goal:0}
+ return {mapVersion:2,bookVersion:2,color:0,start:0,style:0,hair:0,cut:0,skin:0,closet:[],pets:[],stock:goods.map(()=>0),bag:foods.map(()=>0),coins:6,decor:[],music:true,sound:true,realisticAnimals:true,assist:true,sensitivity:1,time:0,goal:0}
 }
 /// <summary>Look up the permanent pattern or recipe taught by a friend.</summary>
 export function lesson(s,a){
@@ -78,6 +78,7 @@ export function lesson(s,a){
 }
 /// <summary>Keep every outfit, packed meal and formerly discovered recipe when opening an older save.</summary>
 export function upgrade(s){
+ s.realisticAnimals=s.realisticAnimals!==false
  if(s.stock.length<goods.length){
   s.stock=goods.map((_,i)=>s.stock[i]??0)
   if(s.goal===-1&&!s.guest)s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
