@@ -15,18 +15,39 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
+      url: ${{ steps.retry.outputs.page_url || steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: for module in game/*.mjs game/clothing/*.mjs game/player/*.mjs; do node --check "$module"; done
-      - run: node --test ride-test.mjs player-test.mjs
+      - run: for module in game/*.mjs game/*/*.mjs; do node --check "$module"; done
+      - run: node --test ride-test.mjs player-test.mjs campaign-test.mjs worksite-test.mjs
       - run: sed -i "s/__REVISION__/$GITHUB_SHA/" game/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: game
-      - id: publish
+      - name: Deploy the game
+        id: publish
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Check whether Pages can retry this deployment
+        id: backoff
+        if: steps.publish.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/pages/deployments/$GITHUB_SHA" --jq '.status')
+          echo "Pages status for $GITHUB_SHA is $status"
+          if [[ "$status" != deployment_failed ]]; then
+            echo "::error::Pages did not report a retryable deployment failure. See the deployment log above."
+            exit 1
+          fi
+          echo "::warning::Pages reported deployment_failed. Retrying the uploaded game once in 30 seconds."
+          sleep 30
+      - name: Retry the same Pages artifact
+        id: retry
+        if: steps.backoff.outcome == 'success'
         uses: actions/deploy-pages@v5
