@@ -4,6 +4,7 @@ import {animals} from './rules.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tree} from './trees.mjs'
 import {surface} from './paths.mjs'
+import {turnTo} from './cycle.mjs'
 import {posts} from './campaign.mjs'
 import {phase,workSite,workerSpots,timberBase} from './worksites.mjs'
 
@@ -16,7 +17,7 @@ export function workerPose(index,t){
  const hop=phase(t,.36,1.43),walk=phase(t,1.38,3.05)
  const task=phase(t,2.9,3.3)*(1-phase(t,4.85,5.21))
  const bite=task*(.5-.5*cos((t-3)*PI*6))
- const back=phase(t,5.16,7.43)
+ const back=phase(t,index===1?5.4:5.16,7.43)
  const [ax,ay,az]=workerSpots[index]
  const [bx,bz]=[[timberBase.x-1.14,timberBase.z+.22],[0,1.2],[-2.02,.06]][index]
  const startX=mix(-4.57,-3.14,hop),startZ=mix(2.04,1.76,hop)
@@ -36,8 +37,10 @@ export function workerPose(index,t){
   facing=mix(facing,PI,phase(t,2.62,3.12))-angle
   facing=mix(facing,.37-PI*2,phase(t,7.13,8.75))
  }else{
-  facing=mix(facing,index===0?-.14:-.81,phase(t,5.06,5.6))
-  facing=mix(facing,.37,phase(t,7.13,7.72))
+  // Turn away from the mine face before taking the first step back to the station.
+  const heading=index===1?Math.atan2(ax-bx,az-bz):-.14
+  facing=turnTo(facing,heading,phase(t,5.06,5.6))
+  facing=turnTo(facing,.37,phase(t,7.13,7.72))
   x+=index===0?.097*bite:0
   z-=index===1?.14*bite:0
  }

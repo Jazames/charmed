@@ -24,7 +24,7 @@ export function animate(r,time,attention,stride,quiet){
  const active=free*rest,work=span(u,.16,4.64,.56)*active
  const pause=span(u,5.02,8.36,.6)*active
  const look=span(u,5.39,6.64)*.64-span(u,6.8,8.06)*.58
- const step=sin(t*(hooves?8:13)),leap=abs(sin(t*7.4))
+ const cycle=t*(hooves?8:13),step=sin(cycle),leap=abs(sin(t*7.4))
  const blink=beat(t%3.73,1.74,.117)+beat(u,7.31,.104)
  let dip=0,tilt=.055*sin(t*1.67)+.112*attention,yaw=look*active,roll=0
  let y=0,x=0,z=0,mouth=0,flap=0,raise=0,legLift=0,scuff=0,neckPitch=0
@@ -148,10 +148,12 @@ export function animate(r,time,attention,stride,quiet){
   r.wings[j].rotation.z=side*(.034+flap*(action==='preen'&&j===0?.27:1)+stride*.169)
  }
  for(let j=0;j<r.claws.length;j++)r.claws[j].rotation.z=(j*2-1)*(.18*sin(t*3+j)+.242*work)
+ // Lift diagonal pairs as they swing forward, then plant them for the return stroke.
+ const swing=step*stride+scuff,raiseFoot=quad?-cos(cycle)*stride:swing
  for(let {leg,s,j} of r.feet){
-  let phase=s*(j%2?-1:1)*(step*stride+scuff)
-  leg.rotation.x=phase*(flat?.398:.48)
-  leg.position.y=r.bodyY-.07+max(0,phase)*.074+(s<0&&j===(quad?1:0)?legLift:0)
+  const sign=s*(j%2?-1:1)
+  leg.rotation.x=sign*swing*(flat?.398:.48)
+  leg.position.y=r.bodyY-.07+max(0,sign*raiseFoot)*.074+(s<0&&j===(quad?1:0)?legLift:0)
   if(legLift&&s<0&&j===(quad?1:0))leg.rotation.x-=legLift*1.14
  }
  r.prop.scale.setScalar(quiet?.001:max(.001,1-attention*1.85))

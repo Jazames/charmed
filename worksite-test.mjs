@@ -26,6 +26,15 @@ test('the passengers jump down, perform their jobs and land at their permanent s
  assert.ok(workerPose(2,6).y>workerSpots[2][1])
 })
 
+test('the badger faces the way it walks when leaving the mine',()=>{
+ for(let t=5.2;t<7.43;t+=.05){
+  const pose=workerPose(1,t),next=workerPose(1,t+.01)
+  if(!pose.stride)continue
+  const dx=next.x-pose.x,dz=next.z-pose.z
+  assert.ok(dx*Math.sin(pose.facing)+dz*Math.cos(pose.facing)>0,'walking backward at '+t)
+ }
+})
+
 /// <summary>Keep the real meshes, camera and collisions. Only the canvas textures and GPU are stubbed.</summary>
 function testValley(){
  const ctx=new Proxy({},{get:(o,k)=>o[k]||(()=>ctx)})

@@ -839,6 +839,31 @@ test('animal style defaults to realistic and stays with the chosen flower across
  assert.ok(pet(scene,animals[0]).children[0].isSkinnedMesh)
  assert.ok(icon(animals[0].label).includes('./friends/0.webp?'))
 })
+test('badger paws swing forward in the air and push back on the ground in both styles',t=>{
+ t.after(()=>selectAnimalStyle(fresh()))
+ for(const realisticAnimals of [true,false]){
+  selectAnimalStyle({realisticAnimals})
+  const model=pet(new Scene(),animals[45])
+  // The lowest joints in the standing pose are the toes. Track their live Y and Z translations.
+  const toes=model.children.flatMap(mesh=>mesh.isSkinnedMesh?
+   mesh.skeleton.bones.map(bone=>bone.matrixWorld.elements):
+   Array.from({length:mesh.count},(_,i)=>mesh.instanceMatrix.array.subarray(i*16,i*16+16))
+  ).filter(m=>m[13]<.09)
+  assert.equal(new Set(toes.map(m=>Math.sign(m[12])+','+Math.sign(m[14]))).size,4)
+  for(const stride of [1,1.54]){
+   model.userData.pose(0,1,stride)
+   const travel=toes.map(()=>0)
+   for(let frame=1;frame<=60;frame++){
+    const z=toes.map(m=>m[14])
+    model.userData.pose(frame/60,1,stride)
+    const mid=toes.reduce((sum,m)=>sum+m[13],0)/toes.length
+    // Forward travel above the other paws and backward travel below them both count positively.
+    toes.forEach((m,i)=>travel[i]+=(m[13]-mid)*(m[14]-z[i]))
+   }
+   assert.ok(travel.every(distance=>distance>.03),realisticAnimals?'realistic':'classic')
+  }
+ }
+})
 test('every species has a textured, grounded rig that fits in a basket and moves independently',()=>{
  const scene=new Scene()
  for(const a of animals){

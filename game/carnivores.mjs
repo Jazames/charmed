@@ -332,7 +332,8 @@ export function carnivore(parent,a,rare){
    const excavate=front?dig+(grizzly&&side===1?.42*sniff:0):0
    const reach=excavate*(.817+.641*side*sin(16*t))
    const flex=excavate*(.131+.447*side*cos(16*t))
-   upper.rotation.x=step*sign*.437+lift*(front?.265:-.497)-.716*groomPaw-reach-rock*(front?3.064:1)
+   // The legs point down, so negative pitch swings a lifted paw toward the nose (+Z).
+   upper.rotation.x=-step*sign*.437+lift*(front?.265:-.497)-.716*groomPaw-reach-rock*(front?3.064:1)
    lower.rotation.x=lift*(front?-.85:.85)-.934*groomPaw-flex
    foot.rotation.x=-upper.rotation.x-lower.rotation.x-.422*groomPaw-.161*excavate-rock
    upper.position.y=.092*lift+.152*groomPaw+(front?.136:0)*bow+.047*excavate*side*sin(16*t)
