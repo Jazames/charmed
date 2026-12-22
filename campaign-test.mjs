@@ -122,6 +122,7 @@ test('replay ignores cancelled audio and the last sentence triggers exactly one 
  assert.ok(queue.slice(1).every(source=>source.stopped))
  const voices=[{lang:'en-US',name:'Zira'},{lang:'en-US',name:'Microsoft David',localService:true}]
  assert.equal(princeVoice(voices),voices[1])
+ assert.equal(princeVoice([{lang:'en-AU',name:'James Natural',localService:true},...voices]),voices[1])
 })
 
 test('the muted warning advances automatically once, with time to read',()=>{

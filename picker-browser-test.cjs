@@ -126,8 +126,9 @@ async function playTest(){
    await page.keyboard.press('ArrowRight')
    assert.deepEqual(await layout(),outfits)
   }
+  assert.equal((await page.locator('.swatch').evaluateAll(nodes=>nodes.map(b=>b.title)))[6],'All')
   await page.locator('.swatch[title=All]').click()
-  await press(15)
+  for(let i=0;i<6;i++)await press(14)
   await press(0)
   assert.deepEqual(await activeColors(),['Rose'])
   await page.keyboard.press('ArrowRight')

@@ -3,15 +3,17 @@ const revision=new URL(import.meta.url).search
 const pronunciations={Niamh:'Neev',Saoirse:'Seer sha',Róisín:'Ro sheen',Júlio:'Zhoo lee oh',Inés:'Ee ness',Mei:'May',Aiko:'Eye ko',Koa:'Koh ah',Luz:'Loos',Téo:'Teh oh'}
 let timer,context,clips,dialogueBank,line,pending,sequence=0
 const playing=new Set()
-/// <summary>Prefer natural English female voices, then familiar installed voices on Windows, Android and macOS.</summary>
+/// <summary>Let the browser resolve en-US itself if no US voice is installed.</summary>
+const american=v=>/^en[-_]us(?:[-_]|$)/i.test(v.lang)
+/// <summary>Prefer natural American female voices for spoken names.</summary>
 export function nameVoice(voices){
- const english=voices.filter(v=>/^en(-|_|$)/i.test(v.lang))
+ const english=voices.filter(american)
  const female=english.filter(v=>/female|aria|jenny|sonia|samantha|zira|hazel|susan|karen|serena|moira|ava\b|victoria|google us english/i.test(v.name))
  return female.find(v=>/natural|neural|premium|enhanced/i.test(v.name))||female[0]||english.find(v=>v.default)||english[0]
 }
 /// <summary>Prefer a local English male voice for dialogue outside the recorded story clips.</summary>
 export function princeVoice(voices){
- const english=voices.filter(v=>/^en(-|_|$)/i.test(v.lang))
+ const english=voices.filter(american)
  const male=english.filter(v=>/\b(male|david|mark|ryan|guy|eric|brian|christopher|george|ravi|james|daniel|alex|tom|aaron|arthur|oliver|reed|fred|nathan|lee)\b/i.test(v.name))
  return male.find(v=>v.localService&&/natural|neural|premium|enhanced/i.test(v.name))||male.find(v=>v.localService)||male[0]||english.find(v=>v.default)||english[0]
 }
@@ -97,7 +99,7 @@ export function sayName(name,options={}){
   line=new SpeechSynthesisUtterance(pronunciations[name]||name)
   const voice=(options.prince?princeVoice:nameVoice)(synth.getVoices())
   if(voice)line.voice=voice
-  line.lang=voice?.lang||'en-US'
+  line.lang='en-US'
   line.rate=options.prince ? .97 : .87
   line.onstart=()=>{if(request===sequence)options.started?.()}
   line.onend=()=>{if(request===sequence){line=null;options.ended?.()}}

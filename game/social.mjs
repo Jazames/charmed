@@ -179,7 +179,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   const trip=!s.guest&&animalTrip(s,person)
   if(trip){
    const a=trip.animal
-   list.push({...card(icon(a.label),'Ride together<small>'+word(a.label)+'</small>',()=>startOuting(person,trip)),say:word(a.label)})
+   list.push(card(icon(a.label),'Ride together<small>'+word(a.label)+'</small>',()=>startOuting(person,trip)))
   }
   if(married||score===3)list.unshift(card('🎻','Dance together',()=>{
    show('date','A royal dance',greetings.date,[card('♥','Done',back)],back,null,0,{person})

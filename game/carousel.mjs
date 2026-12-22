@@ -11,7 +11,11 @@ export function column(index,center,count,direction){
 export function colorFilter(count,preferred){
  const all=Array.from({length:count},(_,i)=>i)
  const enabled=new Set(all.includes(preferred)?[preferred]:all)
+ const order=all.slice()
+ order.splice(Math.floor(count/2),0,-1)
  return {
+  /// <summary>Keep the visual, focus and controller order identical, with All in the middle.</summary>
+  order,
   /// <summary>Report the active state of a shade or the All button.</summary>
   has(color){return color===-1?enabled.size===count:enabled.has(color)},
   /// <summary>Isolate a color from All, otherwise flip just that color.</summary>
@@ -47,7 +51,7 @@ export function carousel(grid,nodes,count,initial,select,filters){
   row.setAttribute('role','group');row.setAttribute('aria-label','Filter by color')
   row.append(...nodes.slice(filterStart))
   grid.prepend(row)
-  swatch+=filters.preferred==null?0:filters.preferred+1
+  swatch+=filters.state.order.indexOf(filters.preferred??-1)
   empty=document.createElement('span')
   empty.className='noMatches'
   empty.setAttribute('role','status')
@@ -121,7 +125,7 @@ export function carousel(grid,nodes,count,initial,select,filters){
   })
   if(filters){
    for(let i=filterStart;i<nodes.length;i++){
-    nodes[i].setAttribute('aria-pressed',String(filters.state.has(i-filterStart-1)))
+    nodes[i].setAttribute('aria-pressed',String(filters.state.has(filters.state.order[i-filterStart])))
    }
    empty.hidden=!!items.length
    viewport.hidden=!items.length

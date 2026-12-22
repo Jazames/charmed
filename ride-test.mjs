@@ -34,6 +34,7 @@ import {fresh,garment,ready,teacher,goods,word,homeSite,upgrade,offer,deliver,fa
 
 test('closet defaults to the quest, toggles mixed colors and isolates one from All',()=>{
  const colors=colorFilter(4,2)
+ assert.deepEqual(colors.order,[0,1,-1,2,3])
  const visible=()=>[0,1,2,3].filter(color=>colors.has(color))
  assert.deepEqual(visible(),[2])
  colors.toggle(1)
@@ -582,6 +583,9 @@ test('prefer natural English female voices and tolerate missing synthesis',()=>{
  const voices=[{name:'David',lang:'en-US',default:true},{name:'Zira',lang:'en-US'},{name:'Aria Natural',lang:'en-US'}]
  assert.equal(nameVoice(voices),voices[2])
  assert.equal(nameVoice(voices.slice(0,2)),voices[1])
+ const foreign={lang:'en-AU',name:'Karen Natural',default:true}
+ assert.equal(nameVoice([foreign,...voices]),voices[2])
+ assert.equal(nameVoice([foreign]),undefined)
  assert.equal(nameVoice([]),undefined)
 })
 

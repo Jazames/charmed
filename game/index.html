@@ -365,10 +365,10 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 #menu .catalog .swatches{display:flex;align-items:center;justify-content:center;gap:.69em;background:#30203df2;border:1px solid #d4aa69;box-shadow:0 3px 9px #38223554;padding:.64em .91em;border-radius:3em;font-size:min(1em,2.16vw)}
 #menu .swatches button.swatch{display:grid;place-items:center;padding:0;width:2.04em;height:2.04em;min-width:0;min-height:0;border-radius:50%;border:.19em solid #a39fa9;background:#43314e;box-shadow:none;color:white;position:relative;font-size:1em;transition:transform .15s}
 #menu .swatches button.swatch[aria-pressed=true]{border-color:#ffce44;box-shadow:0 0 0 .08em #ffe490,0 0 .5em #f4a92285}
-#menu .swatches button.swatch:first-child{width:3.2em;border-radius:2em}
+#menu .swatches button.swatch.allColors{width:3.2em;border-radius:2em}
 #menu .swatches button.swatch b{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:.9em}
 #menu .swatches button.swatch i{position:absolute;inset:0;border:2px solid #30203d;width:100%;height:100%}
-#menu .swatches button.swatch[aria-pressed=true]:not(:first-child):before{content:'✓';position:absolute;z-index:1;display:grid;place-items:center;color:white;font-size:.88em;text-shadow:0 1px 2px #30203d,0 0 3px #30203d}
+#menu .swatches button.swatch[aria-pressed=true]:not(.allColors):before{content:'✓';position:absolute;z-index:1;display:grid;place-items:center;color:white;font-size:.88em;text-shadow:0 1px 2px #30203d,0 0 3px #30203d}
 #menu .swatches button.swatch.focus{outline:2px solid white;outline-offset:3px;transform:translateY(-.12em)}
 #menu .swatches button.swatch.focus:after{font-size:.74em;left:-.9em;top:-1.12em}
 #menu .catalog .noMatches{display:grid;place-content:center;text-align:center;height:calc(clamp(40px,8.3vh,108px) + 5.4em);color:white;text-shadow:0 1px 4px #22102c,0 0 9px #22102c}

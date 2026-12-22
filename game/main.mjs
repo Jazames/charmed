@@ -72,7 +72,7 @@ const closeCard=fn=>card('↩','Back',fn,'back')
 /// <summary>Speak only named choices and never read a card's HTML aloud.</summary>
 function readChoice(item){
  if(interaction?.line&&s.sound&&!interaction.voice?.finished)return
- const name=item.say||item.friend?.name||(item.friend?.label&&word(item.friend.label))||(menu==='name'&&petNames.includes(item.name)&&item.name)
+ const name=item.say||item.friend?.name||(menu==='name'&&petNames.includes(item.name)&&item.name)
  sayName(s.sound&&s.readNames!==false&&name)
 }
 /// <summary>Move the highlight and preview the selected card.</summary>
@@ -111,12 +111,12 @@ function moveFocus(delta){
 function closetFilters(list,next){
  const preferred=next?favorite(s,next):null
  const state=colorFilter(shades.length,preferred),start=list.length
- for(let color=-1;color<shades.length;color++){
+ for(const color of state.order){
   const label=color<0?'All':shades[color]
   const option=card(color<0?'All':dot(color),'',()=>{
    const selected=shelf.toggle(color)
    if(interaction)interaction.choice=buttons[selected]||{}
-  },'swatch',label)
+  },color<0?'swatch allColors':'swatch',label)
   list.push(option)
  }
  return {preferred,state,start,matches:i=>state.has(list[i].outfit.color),empty:'No outfits in these colors. Try All or sew one.'}
@@ -1176,7 +1176,11 @@ function settings(idx=0){
  }),card('🌷','Riders',slots),card('🏰','Home',()=>{go();returnHome()}),closeCard(go))
  list.push(card(s.lightMode?'🌿':'🌄',s.lightMode?'Light graphics':'Full graphics',()=>{s.lightMode=!s.lightMode;save();settings(8)}))
  list.push(card('📖','How to play',()=>howToPlay(()=>settings(9))),card('🚲',s.tutorial?'Skip tutorial':'Start tutorial',toggleTutorial))
- list.push(card('🔊',s.readNames===false?'Read names aloud':'Mute names',()=>{s.readNames=s.readNames===false;save();settings(11)}))
+ const nameIndex=list.length,readNames=s.readNames!==false
+ list.push(card(readNames?'🔊':'🔇','Read names<strong>'+(readNames?'On':'Off')+'</strong>',()=>{
+  s.readNames=!readNames
+  save();settings(nameIndex)
+ },'animalStyle','Read names'))
  const sample=animals[s.pets[s.carry]?.id??s.guest?.id??s.goal]||animals[0]
  const index=list.length,on=s.realisticAnimals
  list.push(card(icon(sample.label),'More realistic animals<strong>'+(on?'On':'Off')+'</strong>',()=>{
@@ -1184,6 +1188,8 @@ function settings(idx=0){
   save();refreshWorld(escortPrince(s,p));settings(index)
  },'wide animalStyle','More realistic animals'))
  show('settings','⚙️ Settings','Choose what to change.',list,go,{id:sample.id,rare:s.rare?.includes(sample.id)},idx)
+ choices[nameIndex].setAttribute('role','switch')
+ choices[nameIndex].setAttribute('aria-checked',String(readNames))
  choices[index].setAttribute('role','switch')
  choices[index].setAttribute('aria-checked',String(on))
 }
@@ -1307,7 +1313,6 @@ function takePet(i,bed){
  if(bed)p.face=Math.atan2(bed.x-p.x,bed.z-p.z)
  else p.face=p.yaw
  s.carry=i;go();effect('friend')
- if(s.sound&&s.readNames!==false)sayName(q.name)
  if(!bed)nearby('hello',q.id,0,0,0)
  liftPet(bed)
  if(!p.inside)return
