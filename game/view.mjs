@@ -10,6 +10,7 @@ import * as T from './vendor/three.module.js'
 import {ornament} from './finery.mjs'
 import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
+import {pearEffects} from './pricklyPear.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites,escortPose} from './world.mjs'
 import {createHall} from './hall.mjs'
@@ -40,7 +41,7 @@ Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:50})
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(768,768);sun.shadow.normalBias=.018;sun.shadow.bias=-.00026
 scene.add(sun.target)
-const mills=valley(scene),environment=landscape(scene)
+const mills=valley(scene),environment=landscape(scene),showPears=pearEffects(scene)
 const playArea=buildPlayground(scene),moment=moments()
 export const playInPark=playArea.begin
 let spa
@@ -182,6 +183,7 @@ export function liftPet(bed){hero.lift?.(bed)}
 /// <summary>Apply the flower's animal style and terrain before drawing previews or checking collisions.</summary>
 export function restoreWorld(s){
  selectAnimalStyle(s)
+ environment.visit(s)
  environment.setWorks(s.siege?.posts.length||0)
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
@@ -474,9 +476,9 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
   const lift=fall?fall.height*.76-fall.crouch*.41-fall.prone*.34:0
-  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch+lift)
+  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch+lift+(fall?.prone||0)*2.42)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup+lift,p.z+focusZ+.33*mounted*Math.sin(dir))
+  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup+lift-(fall?.prone||0)*.71,p.z+focusZ+.33*mounted*Math.sin(dir))
  }
  camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
@@ -500,6 +502,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  }
  hero.carry?.({seat,t,hide:!!fall||!!serving})
  hero.animate(t,p,hero.carry&&!serving&&!fall?1-seat:reaching,seat,whistle,transfer?.beside.side,fall)
+ showPears(hero,fall)
  if(!menu){
   if(fall||crossing||transfer)overhead.style.visibility='hidden'
   else followHead(camera)

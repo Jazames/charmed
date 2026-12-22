@@ -69,7 +69,16 @@ export function createPlayer(parent,s,bike){
   head.rotation.set(-.339*seat+.023*Math.sin(1.93*t)+.246*attention-.078*whistle+.362*tuck-.32*crouch,
    -.221*turn+.25*prone+.094*Math.sin(1.17*t)*(1-attention)+.19*dance*Math.sin(phase*.5),
    -.42*(p.lean||0)+.034*Math.sin(t*.98))
-  const blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10,prone)
+  const pain=fall?.wince||0,pluck=fall?.pears?.find(pear=>pear.grab>0)
+  if(fall?.cactus){
+   const twist=pluck?(pluck.hand?1:-1)*pluck.grab:0
+   spine.rotation.x+=pain*.54+Math.abs(twist)*.16
+   spine.rotation.y+=pain*.72-twist*.38
+   spine.rotation.z-=pain*.41+twist*.114
+   head.rotation.x+=Math.abs(twist)*.48-.36*pain
+   head.rotation.z+=pain*.51
+  }
+  const blink=Math.max(pain,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10,prone)
   emote?.(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle)
   const speed=Math.min(1,Math.abs(p.speed||0)*.17)
   const breeze=.084*Math.sin(t*2.1)+stride*.265+turn*.47+lift*sideStep*.37
@@ -123,6 +132,16 @@ export function createPlayer(parent,s,bike){
    grasp.lerp(line.set(side*.32,1.033,.52),tuck)
    grasp.lerp(line.set(side*.39,1.952,.204),prone)
    grasp.lerp(line.set(side*.379,.41,.316),crouch)
+   if(fall?.cactus){
+    grasp.lerp(line.set(side*.59,1.93,.256),pain)
+    if(pluck&&side===(pluck.hand?1:-1)){
+     const handTarget=toPivot(line.fromArray(pluck.spot))
+     handTarget.z+=.043+.39*pluck.release
+     handTarget.x+=side*.38*pluck.release
+     handTarget.y+=.18*pluck.release
+     grasp.lerp(handTarget,pluck.grab)
+    }
+   }
    pole.set(side*(.246+.53*call),-.86,-1+call*1.71).lerp(line.set(side,.1,-.29),prone)
    if(side===1&&pose?.sword!=null){
     const arc=pose.sword
@@ -139,5 +158,5 @@ export function createPlayer(parent,s,bike){
   clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch,pose?.seated?1:0),legs,dance,walk)
  }
  animate(0,{steps:0})
- return {root,frame,head,palms,animate}
+ return {root,frame,head,palms,body,animate}
 }

@@ -10,6 +10,7 @@ import {pet} from './game/wildlife.mjs'
 import {reply} from './game/animal-voices.mjs'
 import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
 import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPose,valley,sites,home,route,clear,feedingSpot,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
+import {cactusGrove} from './game/pricklyPear.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {colorFilter} from './game/carousel.mjs'
@@ -94,7 +95,7 @@ test('one held stick or pedal counts once even when menu navigation repeats',()=
 })
 const scene=new Scene()
 valley(scene)
-const {trees,rocks,clusters}=plantValley(scene,()=>{})
+const {trees,rocks,clusters,cacti}=plantValley(scene,()=>{})
 
 test('regional plants cover the valley but leave paths, water and critter approaches clear',()=>{
  const plants=[]
@@ -115,6 +116,29 @@ test('regional plants cover the valley but leave paths, water and critter approa
  }
 })
 
+test('a cactus breaks once, three fruit come off in sequence and the rider can leave without falling prone',()=>{
+ const grove=cactusGrove(scene,cacti)
+ const plant=cacti.find(p=>p.h>1.8&&clear(p.x,p.z+2.2,.16)&&treeImpact({x:p.x,z:p.z+2.2,face:Math.PI},0,-1.2)?.cactus===p)
+ const start={x:plant.x,z:plant.z+2.2,face:Math.PI}
+ const fall=treeImpact(start,0,-1.2)
+ assert.ok(!plant.broken)
+ launch(fall,11,1.2,.08)
+ assert.ok(plant.broken)
+ assert.notEqual(treeImpact(start,0,-1.2)?.cactus,plant)
+ assert.ok(clear(fall.landing.x,fall.landing.z))
+ for(let i=0;i<3;i++){
+  fall.time=1.5+i
+  const pose=tumblePose(fall)
+  assert.equal(pose.pears.filter(f=>f.grab>.9).length,1)
+  assert.equal(pose.pears[i].pull,1)
+  assert.equal(pose.prone,0)
+ }
+ advanceFall(fall,2)
+ assert.ok(!fall.waiting&&fall.time>=fall.end)
+ assert.ok(tumblePose(fall).pears.every(f=>f.drop===1))
+ grove.visit({})
+ assert.ok(!plant.broken)
+})
 test('sandstone collisions use the same crash as a trunk and release old saves nearby',()=>{
  assert.deepEqual(sandstones(),rocks)
  assert.ok(rocks.some(a=>a.h>8))

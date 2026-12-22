@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js'
+import {cactusGrove} from './pricklyPear.mjs'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {acacia,forest} from './trees.mjs'
@@ -54,7 +55,7 @@ export function brushFlowers(clusters,x,z,p,t){
 export function plantValley(scene,shade){
  let seed=3456
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const clusters=new Map(),trees=[]
+ const clusters=new Map(),trees=[],cacti=[]
  const sinSeed=(x,z)=>Math.abs(Math.sin(x*17+z*3.47))
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
@@ -75,6 +76,10 @@ export function plantValley(scene,shade){
    }
    trees.push({x,z,h,type,y:height(x,z)-.025})
    shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
+   return
+  }
+  if(type===7){
+   cacti.push({x,z,h,y:height(x,z)-.035,yaw:(sinSeed(x,z)-.5)*2.25,r:.2*h})
    return
   }
   const layer=type>=firstHerb?'herbs':type>3?'shore':'flowers'
@@ -128,9 +133,9 @@ export function plantValley(scene,shade){
  const rocks=sandstones()
  buildSandstones(scene,rocks,shade)
  const solids=rocks.concat(boulders)
- indexScenery(trees,solids)
+ indexScenery(trees,solids,cacti)
  undergrowth(plant,rocks)
- return {trees,rocks,solids,clusters,ripple,rnd,timber}
+ return {trees,rocks,solids,cacti,clusters,ripple,rnd,timber}
 }
 /// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
 export function landscape(scene){
@@ -250,7 +255,8 @@ export function landscape(scene){
   scene.add(mesh);terrain.push(mesh)
  }
  const flowerMap=texture('grove.png')
- const {trees,solids,clusters,ripple,rnd,timber}=plantValley(scene,shade)
+ const {trees,solids,cacti,clusters,ripple,rnd,timber}=plantValley(scene,shade)
+ const grove=cactusGrove(scene,cacti)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
  const range={value:44}
@@ -355,7 +361,7 @@ export function landscape(scene){
    }
   }
   vertices.needsUpdate=normals.needsUpdate=true
-  if(Math.floor(old)!==Math.floor(value))indexScenery(trees,solids)
+  if(Math.floor(old)!==Math.floor(value))indexScenery(trees,solids,cacti)
   works.value=value;cutting=cut
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({
@@ -380,10 +386,11 @@ export function landscape(scene){
   foliage.color.setRGB(1-dusk*.58,1-dusk*.55,1-dusk*.35)
   regional.color.copy(foliage.color);herbs.color.copy(foliage.color)
   for(let m of terrain)m.visible=camera.position.distanceToSquared(m.geometry.boundingSphere.center)<(lite?66564:110224)
+  grove.update(camera,lite)
   breeze.value=t;updateForest(camera,lite,revision);ripple(camera,t,dusk,lite)
   water.material.uniforms.t.value=t
   range.value=lite?31:46
   for(const mesh of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<(range.value+mesh.boundingSphere.radius-6)**2
  }
- return {update,setWorks,timber,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
+ return {update,setWorks,visit:grove.visit,timber,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
 }
