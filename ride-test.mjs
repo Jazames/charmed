@@ -15,7 +15,7 @@ import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
 import {colorFilter} from './game/carousel.mjs'
 import {commandHistory,controller} from './game/controls.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
-import {launch,tumblePose} from './game/fall.mjs'
+import {launch,tumblePose,advanceFall,standUp} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
@@ -115,13 +115,16 @@ test('regional plants cover the valley but leave paths, water and critter approa
  }
 })
 
-test('sandstone towers block riding without tree crashes and release old saves nearby',()=>{
+test('sandstone collisions use the same crash as a trunk and release old saves nearby',()=>{
  assert.deepEqual(sandstones(),rocks)
  assert.ok(rocks.some(a=>a.h>8))
  for(const {x,z,r} of rocks){
   assert.ok(road(x,z)>r+4&&sites.every(a=>Math.hypot(x-a.x,z-a.z)>r+7))
   assert.ok(!clear(x,z)&&!clear(x+r,z))
-  assert.equal(treeImpact({x,z:z-r-1,face:0},0,.75),null)
+  if(clear(x,z-r-1)){
+   const hit=treeImpact({x,z:z-r-1,face:0},0,.75)
+   assert.ok(hit?.stone&&clear(hit.landing.x,hit.landing.z))
+  }
   const rider={x,z}
   assert.ok(freePosition(rider)&&clear(rider.x,rider.z))
   assert.ok(Math.hypot(x-rider.x,z-rider.z)<12)
@@ -209,8 +212,8 @@ test('bike upgrades credit earlier purchases, swap for free and survive old and 
 
 test('electric speed, mountain traction and water limits apply on manual and guided rides',()=>{
  for(const auto of [false,true]){
-  const speed=(bike,slow,x=0,z=180)=>{
-   const p={x,z,face:0,steps:0};stop(p)
+  const speed=(bike,slow,x=0,z=180,inPlants=false)=>{
+   const p={x,z,face:0,steps:0};stop(p);p.inPlants=inPlants
    for(let i=0;i<100;i++){
     p.z=z
     if(auto)guide(p,[{x,z:z+100}],.08,slow,100,bike)
@@ -220,6 +223,9 @@ test('electric speed, mountain traction and water limits apply on manual and gui
   }
   assert.ok(speed(city,true)<speed(city,false))
   assert.equal(speed(mountain,true),speed(city,false))
+  for(const bike of [city,electric,mountain,hybrid])for(const rough of [false,true]){
+   assert.ok(Math.abs(speed(bike,rough,0,180,true)/speed(bike,rough)-.7)<.001)
+  }
   assert.ok(speed(electric,false)>speed(city,false)*1.34)
   assert.ok(speed(electric,true)<speed(electric,false))
   assert.equal(speed(hybrid,true),speed(electric,false))
@@ -282,6 +288,14 @@ test('impact carries the rider forward immediately and leaves her face down befo
  const parked={...fall.park}
  launch(fall,8,.48,.06)
  const first=tumblePose(fall)
+ assert.equal(standUp(fall),false)
+ advanceFall(fall,5)
+ assert.equal(tumblePose(fall).prone,1)
+ advanceFall(fall,100)
+ assert.equal(fall.time,fall.push)
+ assert.ok(standUp(fall))
+ advanceFall(fall,.8)
+ assert.equal(tumblePose(fall).prone,0)
  assert.ok(first.z<parked.z&&first.seat<1)
  assert.ok(fall.flight<.9&&fall.end<2)
  for(const reduced of [false,true]){
@@ -348,13 +362,16 @@ test('only flowers swept by a moving tire bend, including across a patch boundar
  plants.bend=new InstancedBufferAttribute(new Float32Array(6),3)
  const herbs=[{x:21.9,z:1,h:.65}]
  herbs.bend=new InstancedBufferAttribute(new Float32Array(3),3)
- const clusters=new Map([['1/0/flowers',plants],['0/0/herbs',herbs]])
+ const reeds=[{x:22.03,z:1,h:1.8,type:6}]
+ reeds.bend=new InstancedBufferAttribute(new Float32Array(3),3)
+ const clusters=new Map([['1/0/flowers',plants],['0/0/herbs',herbs],['1/0/shore',reeds]])
  assert.equal(brushFlowers(clusters,21.8,1,{x:21.8,z:1},4),false)
  assert.ok(brushFlowers(clusters,21.8,1,{x:22.7,z:1},5))
  assert.ok(plants.bend.getX(0)>0)
  assert.equal(plants.bend.getZ(0),5)
  assert.ok(herbs.bend.getX(0)>0)
  assert.equal(herbs.bend.getZ(0),5)
+ assert.equal(reeds.bend.getZ(0),5)
  assert.deepEqual([...plants.bend.array.slice(3)],[0,0,0])
 })
 

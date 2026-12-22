@@ -8,6 +8,21 @@ export function launch(fall,speed,travel,dt){
  fall.push=fall.flight+.26
  fall.end=fall.push+.79
 }
+/// <summary>Hold the face-down keyframe until a fresh button press, even after a background pause.</summary>
+export function advanceFall(fall,dt){
+ if(fall.waiting)return
+ fall.time+=dt
+ if(!fall.rising&&fall.time>=fall.push){
+  fall.time=fall.push
+  fall.waiting=true
+ }
+}
+/// <summary>Only a deliberate input after landing can start the get-up animation.</summary>
+export function standUp(fall){
+ if(!fall.waiting)return false
+ fall.waiting=false;fall.rising=true
+ return true
+}
 /// <summary>Interpolate a single motion between two instants.</summary>
 function blend(t,a,b){
  const u=Math.max(0,Math.min(1,(t-a)/(b-a)))

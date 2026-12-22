@@ -5,6 +5,7 @@
 <title>Charmed • A bicycle fairy tale</title>
 <link rel="icon" href="./friends/0.webp" type="image/webp">
 <style>
+#standUp{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:10;background:#41213d;color:#fff5d2;border:3px solid #ffd983;white-space:nowrap}
 #enableNames{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;font-size:1rem}
 *{box-sizing:border-box;user-select:none}
 body{margin:0;overflow:hidden;background:linear-gradient(#71cfea,#fff7d5);font: bold clamp(14px,1.45vw,22px) 'Trebuchet MS',sans-serif;color:#473152}
@@ -417,7 +418,7 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
  <button id="skipTutorial" aria-label="Skip tutorial">Skip</button>
 </aside>
 </div>
-<div id="menu"></div><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
+<div id="menu"></div><button id="standUp" hidden></button><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
 <input type="file" hidden id="importer" accept=".json">
 <script>
 // Keep the entire game on one revision, even if the browser has an older module cached.

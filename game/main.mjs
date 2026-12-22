@@ -11,7 +11,7 @@ import {celebrations,guestName,nearestGuest,guestPosition,greet,minimumGuests,in
 import {wardrobe,garmentPicture} from './clothing/wardrobe.mjs'
 import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
-import {launch} from './fall.mjs'
+import {launch,advanceFall,standUp} from './fall.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {catalog,bikeFor,basket,price,purchase,validGarage,bikeIcon} from './bikes.mjs'
 import {commandHistory,controller} from './controls.mjs'
@@ -461,14 +461,13 @@ function stepAcross(dt){
 function pedalStep(rider,dx,dz,speed,dt){
  tumble=treeImpact(rider,dx,dz)
  if(!tumble)return advance(rider,dx,dz)
- if(!tumble.blocked)launch(tumble,speed,Math.hypot(dx,dz),dt)
+ launch(tumble,speed,Math.hypot(dx,dz),dt)
  rider.x=tumble.park.x;rider.z=tumble.park.z
 }
 /// <summary>Store a stable landing and parked bicycle immediately. No animation state goes into a save.</summary>
 function dismountOnImpact(){
  stop(p);pad.releaseMotion();keys={};auto=false
  effect('bump')
- if(tumble.blocked){tumble=null;return}
  Object.assign(p,tumble.landing,{park:tumble.park,bike:false,yaw:p.face-Math.PI,pitch:0})
  $('hud').hidden=true;$('notice').hidden=true
  save()
@@ -476,9 +475,14 @@ function dismountOnImpact(){
 /// <summary>Time the impact and recovery to the pose, then require fresh steering input.</summary>
 function getUp(dt){
  const previous=tumble.time
- tumble.time+=dt
+ advanceFall(tumble,dt)
  if(previous<tumble.flight&&tumble.time>=tumble.flight)effect('land')
- if(previous<tumble.push&&tumble.time>=tumble.push)effect('stand')
+ if(tumble.waiting){
+  const button=$('standUp'),label=primaryKey()+' · Stand up'
+  if(button.textContent!==label)button.textContent=label
+  button.hidden=false
+  return
+ }
  if(tumble.time<tumble.end)return
  tumble=null;pad.releaseMotion();keys={}
  navigate();hudAt=0;$('hud').hidden=false
@@ -1234,7 +1238,14 @@ function ride(){
 function openBook(){book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
- if(target?.gift||tumble||crossing)return
+ if(tumble){
+  if(code&&typeof code!=='number'&&standUp(tumble)){
+   $('standUp').hidden=true
+   effect('stand');pad.releaseMotion();keys={}
+  }
+  return
+ }
+ if(target?.gift||crossing)return
  if(transfer){
   if(code==='y'||code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
@@ -1331,7 +1342,7 @@ function petButton(){
  if(p.inside&&s.pets.length)return friends()
  if(!s.guest)visits().town()
 }
-for(const [id,code] of Object.entries({hallMap:'rooms',nearAction:'a',nearBack:'b',orders:'orders',action:'a',mount:'b',ball:'ball',help:'x',book:'book',castleRide:'y',pet:'pet',pause:'start',compass:'ride'})){
+for(const [id,code] of Object.entries({standUp:'a',hallMap:'rooms',nearAction:'a',nearBack:'b',orders:'orders',action:'a',mount:'b',ball:'ball',help:'x',book:'book',castleRide:'y',pet:'pet',pause:'start',compass:'ride'})){
  $(id).onclick=()=>input(code)
 }
 $('signs').onclick=event=>{
@@ -1513,7 +1524,9 @@ function move(dt){
    save()
   }
  }
- if(p.bike&&p.moving&&brush(oldX,oldZ,p))effect('leaves')
+ const touched=p.moving&&brush(oldX,oldZ,p)
+ if(touched&&!p.inPlants)effect('leaves')
+ p.inPlants=!!touched&&p.bike
  if(tumble)return dismountOnImpact()
  if(p.bike&&!p.look&&p.moving&&!orbit&&!drag)p.yaw=turnTo(p.yaw,p.face-Math.PI+(auto?.16:0),1-Math.exp(-dt*(auto?3:5)))
 }

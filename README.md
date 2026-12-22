@@ -63,7 +63,7 @@ Click and drag on the game to turn or tilt the camera. Resume steering or pedali
 
 Manual steering cancels a guided ride. Release the pedals to coast. A little steering from rest starts a slow scoot. Grass slows the city and electric bikes. Shallow inlets slow every bike to 1.85 m/s going forward and 1.15 m/s in reverse. The guide favors dry ground. Use a bridge to cross the deep river. Brick, cobblestone, bridges and dirt tracks allow full speed. The guide favors roads, rounds bends, avoids trunks and slows for turns and arrivals. Hold the brake past the short stop to back up. The rider parks the bike before whistling. You can press A a little early during the step down.
 
-Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
+Ride into a tree or rock and the rider tumbles off, leaving passengers safe. Press **A** or **Space** after landing, or click **Stand up**. Press **B** to mount again or **G** to resume guidance. Reduced motion skips the spin. Walking and riding bend plants, including reeds by the water. Riding through plants cuts speed by another 30% on every bicycle, even mountain bikes.
 
 The Ballroom and Library face each other at the entrance. A covered walk circles the courtyard with one garden gate on each side. Press **M** or tap the little map to choose a destination and follow the gold line. Steering cancels a guided walk.
 

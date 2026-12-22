@@ -26,14 +26,14 @@ export function texture(url){
  map.anisotropy=4
  return map
 }
-/// <summary>Brush the strip swept by both wheels. Only upload changes for touched flower patches.</summary>
+/// <summary>Bend stems in the path of a walker or rider, including reeds near water.</summary>
 export function brushFlowers(clusters,x,z,p,t){
  const dx=p.x-x,dz=p.z-z,length=Math.hypot(dx,dz)
  if(length<.0001)return false
  const u=dx/length,v=dz/length
  let hit=false
  for(let i=Math.floor((x-2.5)/22);i<=Math.floor((x+2.5)/22);i++){
-  for(let j=Math.floor((z-2.5)/22);j<=Math.floor((z+2.5)/22);j++)for(const layer of ['flowers','herbs']){
+  for(let j=Math.floor((z-2.5)/22);j<=Math.floor((z+2.5)/22);j++)for(const layer of ['flowers','herbs','shore']){
    const plants=clusters.get(i+'/'+j+'/'+layer)
    if(!plants)continue
    const bend=plants.bend
@@ -111,7 +111,8 @@ export function plantValley(scene,shade){
  for(let [x,z] of parkTrees)plant(x,z,6.8+rnd()*2.3,rnd()<.54?1:0)
  for(let [x,z] of [...buildings,[0,194]])shade(x+1,z,8,6,.61)
  shade(park.x,park.z,4.5,4,.68)
- const ripple=wetlands(scene,sites,plant,rnd)
+ const boulders=[]
+ const ripple=wetlands(scene,sites,plant,rnd,boulders)
  // Sample extra palms after the original valley pass so existing paths do not shift.
  for(let i=0;i<152;i++){
   const x=36+rnd()*88,z=206+rnd()*178
@@ -125,10 +126,11 @@ export function plantValley(scene,shade){
   timber=trees.at(-1)
  }
  const rocks=sandstones()
- indexScenery(trees,rocks)
  buildSandstones(scene,rocks,shade)
+ const solids=rocks.concat(boulders)
+ indexScenery(trees,solids)
  undergrowth(plant,rocks)
- return {trees,rocks,clusters,ripple,rnd,timber}
+ return {trees,rocks,solids,clusters,ripple,rnd,timber}
 }
 /// <summary>Surround the player with a horizon, a continuous terrain mesh and instanced plant clusters.</summary>
 export function landscape(scene){
@@ -248,7 +250,7 @@ export function landscape(scene){
   scene.add(mesh);terrain.push(mesh)
  }
  const flowerMap=texture('grove.png')
- const {trees,rocks,clusters,ripple,rnd,timber}=plantValley(scene,shade)
+ const {trees,solids,clusters,ripple,rnd,timber}=plantValley(scene,shade)
  const updateForest=forest(scene,trees,breeze)
  aoMap.needsUpdate=true
  const range={value:44}
@@ -353,7 +355,7 @@ export function landscape(scene){
    }
   }
   vertices.needsUpdate=normals.needsUpdate=true
-  if(Math.floor(old)!==Math.floor(value))indexScenery(trees,rocks)
+  if(Math.floor(old)!==Math.floor(value))indexScenery(trees,solids)
   works.value=value;cutting=cut
  }
  let water=new T.Mesh(new T.PlaneGeometry(18.6,880).rotateX(-Math.PI/2),new T.ShaderMaterial({

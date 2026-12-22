@@ -4,7 +4,7 @@ import {pools,bank} from './pools.mjs'
 
 const {cos,sin,abs,hypot,PI}=Math
 /// <summary>Place small regional details in spatial batches so distant ponds cost no draw calls.</summary>
-export function wetlands(scene,sites,plant,rnd){
+export function wetlands(scene,sites,plant,rnd,boulders=[]){
  const clear=(x,z,r)=>!sites.some(a=>hypot(x-a.x,z-a.z)<r)
  const stone=new T.DodecahedronGeometry(1,0)
  const pod=new T.SphereGeometry(1,9,6)
@@ -36,6 +36,7 @@ export function wetlands(scene,sites,plant,rnd){
   for(let j=0;j<4;j++){
    let a=rnd()*6.28,d=j?.27+rnd()*.74:0,r=s*(j?.15+rnd()*.31:.72)
    let u=x+d*cos(a)*s,v=z+d*sin(a)*s
+   boulders.push({x:u,z:v,r:r*.98})
    prop(stone,sand?['#bd7651','#d18851','#efbd83','#a16847'][j]:['#85766f','#a49282','#c2b5a4','#797a76'][j],u,height(u,v)+r*.136,v,r*1.13,r*.74,r,a,.34*sin(a))
   }
  }

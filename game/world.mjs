@@ -243,7 +243,7 @@ export function freePosition(p){
  }
  return false
 }
-/// <summary>Trace the front tire through a whole forward stroke and stop at the first trunk.</summary>
+/// <summary>Trace the front tire through a whole forward stroke and stop at the first rock or trunk.</summary>
 export function treeImpact(p,dx,dz){
  const nearby=obstacles.get(obstacleCell(p.x,p.z))
  if(!nearby)return null
@@ -251,9 +251,8 @@ export function treeImpact(p,dx,dz){
  if(travel<=0)return null
  let hit=null
  for(const tree of nearby){
-  if(tree.stone)continue
   const x=tree.x-p.x,z=tree.z-p.z
-  const ahead=x*sin+z*cos,side=x*cos-z*sin,r=tree.r+.18
+  const ahead=x*sin+z*cos,side=x*cos-z*sin,r=tree.r+.32
   if(ahead<=0||Math.abs(side)>=r)continue
   const contact=Math.max(0,ahead-.89-Math.sqrt(r*r-side*side))
   if(contact>travel||hit&&contact>=hit.contact)continue
@@ -265,13 +264,13 @@ export function treeImpact(p,dx,dz){
  if(!clear(park.x,park.z))return null
  // Curve past the nearer shoulder of the trunk. Try the opposite side or a
  // shorter roll in tight groves. Never throw the rider through a wall or bank.
- const options=[[tree.r+1.48,tree.r+.72],[tree.r+.92,tree.r+.34],[tree.r+.42,0],[.25,tree.r+.7]]
+ const options=tree.stone&&tree.r>1?[]:[[tree.r+1.48,tree.r+.72],[tree.r+.92,tree.r+.34],[tree.r+.42,0],[.25,tree.r+.7]]
  for(const [reach,width] of options)for(const sign of [park.side,-park.side]){
   const forward=ahead-contact+reach,lateral=side+sign*width
   const landing={x:park.x+sin*forward+cos*lateral,z:park.z+cos*forward-sin*lateral}
   if(!clear(landing.x,landing.z,.22))continue
   const bend=sign*(tree.r+.83)-lateral*.5+side
-  const fall={park,landing,bend,sign,contact,time:0}
+  const fall={park,landing,bend,sign,contact,time:0,stone:!!tree.stone}
   let safe=true
   for(let i=1;i<32;i++){
    const point=flightPoint(fall,i/32)
@@ -279,8 +278,12 @@ export function treeImpact(p,dx,dz){
   }
   if(safe)return fall
  }
- // A tree flush against the map boundary may have no accessible far side.
- return {park,landing:{x:park.x,z:park.z},bend:0,sign:park.side,time:0,blocked:true}
+ // A cliff or a tight grove leaves no safe far side. Roll away along its near shoulder.
+ for(const forward of [.51,0,-.63])for(const width of [2.34,1.53,.75])for(const sign of [park.side,-park.side]){
+  const landing={x:park.x+sin*forward+cos*width*sign,z:park.z+cos*forward-sin*width*sign}
+  if(openStretch(park,landing,.02))return {park,landing,bend:0,sign,contact,time:0,stone:!!tree.stone}
+ }
+ return {park,landing:{x:park.x,z:park.z},bend:0,sign:park.side,contact,time:0,stone:!!tree.stone}
 }
 /// <summary>Keep the airborne rider and camera on the same arc around the trunk.</summary>
 export function flightPoint({park,landing,bend},u){
