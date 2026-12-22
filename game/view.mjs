@@ -196,7 +196,7 @@ export function rebuild(s,p,person,resting){
   hall??=createHall();residents=hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
  royalRider=person&&!p.inside?prince(actors,person,true):null
- hero=createPlayer(actors,s,true,p.inside?null:ridingPony(s));companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ hero=createPlayer(actors,p.inside&&!s.ball?{...s,castleCamera:true}:s,true,p.inside?null:ridingPony(s));companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,hero.horse?.9:.58)
  groundPet=resting?placePet(resting,p.inside):null
  dish=null;reaching=0

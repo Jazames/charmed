@@ -105,12 +105,14 @@ function atlas(surfaces,id){
 /// <summary>Build indexed rings along the spine and limbs, duplicating only the UV seam and end caps.</summary>
 function bake(surfaces,id){
  const {map,blank,size}=atlas(surfaces,id)
+ const rings=[]
  const points=[],triangles=[],colors=[],uv=[],joints=[],weights=[],seams=[]
  const color=new T.Color(),pos=new T.Vector3()
  for(const surface of surfaces){
   const {rows,paint,axis,sides,steps,bone,count}=surface
   const painted=typeof paint==='function',tile=painted?surface:blank
   const start=points.length/3,next=frames(rows,axis),segments=(rows.length-1)*steps
+  rings.push({start,sides,segments,steps,axis})
   color.setHex(painted?white:pigment(paint))
   /// <summary>Attach the resting vertex to the joint that owns the surface.</summary>
   function vertex(u,v){
@@ -159,7 +161,29 @@ function bake(surfaces,id){
  const coat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.83})
  const rareCoat=coat.clone()
  rareCoat.color.set('#ffdeb4')
- return {geo,coat,rareCoat}
+ return {geo,coat,rareCoat,rings}
+}
+/// <summary>Reuse the original coat, normals and bones with fewer rings for distant castle residents.</summary>
+function distantGeometry(asset){
+ if(asset.distant)return asset.distant
+ const coarse=new T.BufferGeometry(),indices=[]
+ for(const [key,attr] of Object.entries(asset.geo.attributes))coarse.setAttribute(key,attr)
+ for(const {start,sides,segments,steps,axis} of asset.rings){
+  const row=sides+1,around=Math.max(5,Math.ceil(sides/2))
+  const face=(a,b,c)=>{if(axis==='y')indices.push(a,c,b);else indices.push(a,b,c)}
+  for(let j=0;j<around;j++){
+   const a=Math.round(j*sides/around),b=Math.round((j+1)*sides/around)
+   for(let i=0;i<segments;i+=steps){
+    const lo=start+i*row,hi=lo+steps*row
+    face(lo+a,hi+a,hi+b);face(lo+a,hi+b,lo+b)
+   }
+   const last=start+segments*row,cap=last+row
+   face(cap,start+a,start+b);face(cap+1,last+b,last+a)
+  }
+ }
+ coarse.setIndex(indices)
+ asset.distant=coarse
+ return coarse
 }
 /// <summary>Construct one articulated animal. Only its pose and skeleton are private to each resident.</summary>
 export function anatomy(parent,a,rare=false){
@@ -221,6 +245,8 @@ export function anatomy(parent,a,rare=false){
   mesh.name=a.label
   root.add(mesh)
   const mouth=new T.Vector3()
+  /// <summary>Switch only the triangle index buffer when a resident approaches the camera.</summary>
+  root.userData.setDistant=far=>{mesh.geometry=far?distantGeometry(asset):asset.geo}
   root.userData.height=height
   root.userData.mouth=mouth
   /// <summary>Drive the same rig in the valley, a bicycle basket or a close-up interaction.</summary>

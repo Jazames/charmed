@@ -103,6 +103,16 @@ function gallery(scene,x,z,angle,length,windows){
  batchParts(wall)
  return wall
 }
+/// <summary>Use fewer facets on small static props in the pulled-back castle camera.</summary>
+function simplifyFurnishings(wings){
+ const round=new T.SphereGeometry(1,9,6),post=new T.CylinderGeometry(1,1,2,9)
+ wings.traverse(m=>{
+  if(!m.isInstancedMesh)return
+  const g=m.geometry
+  if(g.type==='SphereGeometry'&&g.parameters.widthSegments===16)m.geometry=round
+  if(g.type==='CylinderGeometry'&&g.parameters.radiusTop===1&&g.parameters.radiusBottom===1&&g.parameters.height===2)m.geometry=post
+ })
+}
 /// <summary>Construct the great hall once, then update the residents when the household changes.</summary>
 export function createHall(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.1,90)
@@ -118,6 +128,8 @@ export function createHall(){
  const building=architecture(wings),garden=courtyard(wings)
  const rooms=furnish(building.shells,garden)
  const rain=bathhouse(building.shells.find(shell=>shell.r===places.bath))
+ simplifyFurnishings(wings)
+ const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere()
  const pets=group(scene),household=group(scene)
  const shadowShape=new T.CircleGeometry(1,16).rotateX(-Math.PI/2)
  const shade=new T.MeshBasicMaterial({color:0x311d34,transparent:true,opacity:.21,depthWrite:false})
@@ -152,6 +164,8 @@ export function createHall(){
    royal.animate(t,{steps:0},d<3?.24+.13*Math.sin(t*2):.04,0)
   }
   if(companion){
+   companion.visible=Math.abs(p.x-3)<18&&Math.abs(p.z+21)<18
+   if(!companion.visible)return
    const u=p.x-companion.position.x,v=p.z-companion.position.z
    companion.rotation.y=turnTo(companion.rotation.y,Math.atan2(u,v),1-Math.exp(-dt*4))
    companion.userData.pose(t,Math.hypot(u,v)<3?.8:0,0)
@@ -179,7 +193,7 @@ export function createHall(){
   const key=[s.color,s.skin,s.hair,s.cut,passenger?.id,passenger?.rare,s.realisticAnimals].join('-')
   if(key!==swimKey){
    if(swimmer){release(swimmer.root);swimmer.root.removeFromParent()}
-   swimmer=createPlayer(wings,{...s,style:'swim'},false)
+   swimmer=createPlayer(wings,{...s,style:'swim',castleCamera:true},false)
    carryPet(swimmer,passenger)
    swimmer.root.visible=false;swimKey=key
   }
@@ -190,7 +204,12 @@ export function createHall(){
   let closest
   for(const b of members){
    const {q,x,z,i}=b,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz)
-   if(dist>18){if(b.model)b.model.visible=b.shadow.visible=false;continue}
+   bounds.center.set(x,b.y+b.radius,z)
+   bounds.radius=Math.max(1,b.radius*2.25)
+   if(dist>18||!frustum.intersectsSphere(bounds)){
+    if(b.model)b.model.visible=b.shadow.visible=false
+    continue
+   }
    if(!b.model){
     const m=pet(pets,animals[q.id],q.rare)
     b.model=m;b.scale=residentScale(q.id,m)
@@ -202,9 +221,11 @@ export function createHall(){
     b.next=0
    }
    const m=b.model
+   if(!m.visible)b.next=0
    m.visible=true;b.shadow.visible=b.y<.2
    b.shadow.position.set(x,.088,z);b.shadow.rotation.y=b.face
    if(t<b.next)continue
+   m.userData.setDistant?.(dist>Math.max(4.5,b.radius*4.6))
    const snooze=b.sleep,eating=b.task==='eat'&&!b.path.length,working=b.task==='work'&&!b.path.length
    const phase=t+i*1.76,pace=Math.min(1,b.speed*.57),nibble=eating?.53+.46*Math.sin(phase*5):0
    const turn=dist<2.5&&!b.path.length&&!eating&&snooze<.1
@@ -248,7 +269,10 @@ export function createHall(){
    if(royal)greetPlayer(p,t,dt)
    building.frameRooms(camera,p,members,dt)
    rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p)
-   if(!menu)animatePets(p,t,onCue)
+   if(!menu){
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    animatePets(p,t,onCue)
+   }
   }
   label(camera,actor)
   renderer.clear();renderer.render(scene,camera)

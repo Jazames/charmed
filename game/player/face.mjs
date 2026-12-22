@@ -71,7 +71,7 @@ export function portrait(head,skin,hair,accent){
   [-.135,.142,.132,.022],[-.075,.177,.16,.005],[-.017,.19,.174,-.004],
   [.061,.193,.182,-.006],[.127,.178,.174,-.012],[.184,.135,.14,-.016],
   [.217,.084,.087,-.016],[.229,.001,.001,-.016]
- ],{sides:100,sub:9,map,shape(p,a,u,uv,index){
+ ],{sides:head.userData.castle?40:100,sub:head.userData.castle?3:9,map,shape(p,a,u,uv,index){
   const x=Math.abs(p.x),y=p.y
   if(Math.abs(a)>Math.PI/2){uv.setXY(index,0,0);return}
   const dome=(cx,cy,w,h)=>Math.exp(-(((x-cx)/w)**2+((y-cy)/h)**2))

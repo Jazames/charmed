@@ -487,6 +487,22 @@ test('adoption empties only the original site and preserves other regional encou
  assert.equal(new Set(places.map(b=>b.x+' '+b.z)).size,sites.length)
  assert.ok(places.every(b=>onFloor(b.x,b.z)))
 })
+test('distant castle meshes share each coat and keep every index in bounds',()=>{
+ selectAnimalStyle({realisticAnimals:true})
+ const scene=new Scene()
+ for(const a of animals){
+  const m=pet(scene,a),skin=m.children.find(m=>m.isSkinnedMesh)
+  const original=skin.geometry
+  m.userData.setDistant(true)
+  const far=skin.geometry
+  assert.ok(far.index.count<original.index.count,a.label)
+  assert.equal(far.attributes.uv,original.attributes.uv)
+  assert.ok(far.index.array.every(i=>i<far.attributes.position.count))
+  m.userData.setDistant(false)
+  assert.equal(skin.geometry,original)
+ }
+})
+
 test('the courtyard has four gates, solid walls and furnished wings',()=>{
  assert.equal(portals.length,4)
  for(const q of portals)assert.ok(onFloor(q.x,q.z))

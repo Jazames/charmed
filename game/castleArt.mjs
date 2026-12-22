@@ -168,6 +168,7 @@ function wall(parent,r,side,panels,doors){
 /// <summary>Build textiles, doors and sight lines independently of the movable residents.</summary>
 export function architecture(root){
  const panels=[],doors=[],shells=[]
+ const frustum=new T.Frustum(),projection=new T.Matrix4()
  for(const r of interiors){
   const g=frame(root,r)
   const lawn=r.id==='meadow',tile=['closet','ballroom','kitchen'].includes(r.id),bath=r.id==='bath'
@@ -175,7 +176,9 @@ export function architecture(root){
    bath?['mosaic','#969fa5','#a8b8ba']:['plank',r.id==='book'?'#ad6643':'#c78a58',gold]
   surface(g,0,0,r.width,14,...floor)
   const walls=[0,1,2,3].map(side=>wall(g,r,side,panels,doors))
-  shells.push({g,r,walls})
+  const bounds=new T.Box3().setFromCenterAndSize(
+   new T.Vector3(r.cx,3.85,r.cz),new T.Vector3(r.c?r.width+1:bath?27:15,8.3,r.c?15:r.width+1))
+  shells.push({g,r,walls,bounds})
  }
  // Open-air cloister around the quadrangle.
  const halls=group(root)
@@ -230,8 +233,11 @@ export function architecture(root){
  batchParts(halls)
  /// <summary>Cut away only the wall between the lens and the rider. Nearby residents also open doors.</summary>
  function frameRooms(camera,p,members,dt){
-  for(const {g,r} of shells)g.visible=Math.abs(p.x-r.cx)<34&&Math.abs(p.z-r.cz)<32
+  camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  for(const {g,bounds} of shells)g.visible=frustum.intersectsBox(bounds)
   for(const {base,r,side} of panels){
+   if(!base.parent.visible)continue
    const lens=localPoint(r,camera.position),pos=localPoint(r,p)
    const extent=side%2?r.width/2:7
    const sideOf=q=>[ -q.v,-q.u,q.v,q.u ][side]-extent

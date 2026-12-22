@@ -6,6 +6,7 @@ export const blend=(a,b,k)=>new T.Color(a).lerp(new T.Color(b),k)
 /// <summary>Create a transform for a moving part of the character.</summary>
 export function joint(parent,x=0,y=0,z=0){
  const node=new T.Group()
+ node.userData.castle=parent.userData.castle
  node.position.set(x,y,z)
  parent.add(node)
  return node
@@ -62,7 +63,7 @@ export function smooth(mesh,sides){
 }
 /// <summary>Sculpt an oval cross section from samples of height, width, depth and sagittal offset.</summary>
 export function loft(parent,color,profile,options={}){
- const {sides=32,sub=3,shape,map}=options
+ const {sides=parent.userData.castle?16:32,sub=parent.userData.castle?2:3,shape,map}=options
  const rows=(profile.length-1)*sub,mesh=weave(parent,color,sides,rows,map)
  const attr=mesh.geometry.attributes.position,p=new T.Vector3()
  for(let j=0;j<=rows;j++){
@@ -84,14 +85,15 @@ export function loft(parent,color,profile,options={}){
 }
 /// <summary>Round a small highlight or fastener.</summary>
 export function bead(parent,color,x,y,z,w,h=w,d=w,tilt=0){
- const m=finish(parent,new T.SphereGeometry(1,16,12),color)
+ const m=finish(parent,parent.userData.castle?new T.SphereGeometry(1,9,6):new T.SphereGeometry(1,16,12),color)
  m.scale.set(w,h,d);m.position.set(x,y,z);m.rotation.z=tilt
  return m
 }
 /// <summary>Sweep a variable-width cord through control points, with optional taper at both ends.</summary>
 export function cord(parent,color,points,radius,tip=1,root=1){
  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
- const n=points.length*4,sides=9,frames=curve.computeFrenetFrames(n,false)
+ const compact=parent.userData.castle
+ const n=points.length*(compact?2:4),sides=compact?6:9,frames=curve.computeFrenetFrames(n,false)
  const mesh=weave(parent,color,sides,n),v=new T.Vector3()
  const attr=mesh.geometry.attributes.position
  for(let j=0;j<=n;j++){
@@ -112,12 +114,13 @@ export function fuse(parent){
  for(const m of [...parent.children]){
   if(!m.isMesh||m.material.map)continue
   m.updateMatrix();n.getNormalMatrix(m.matrix)
-  const {position,normal}=m.geometry.attributes,c=m.material.color,offset=positions.length/3
+  const {position,normal,color}=m.geometry.attributes,c=m.material.color,offset=positions.length/3
   for(let i of m.geometry.index.array)indices.push(i+offset)
   for(let i=0;i<position.count;i++){
    v.fromBufferAttribute(position,i).applyMatrix4(m.matrix);positions.push(v.x,v.y,v.z)
    v.fromBufferAttribute(normal,i).applyNormalMatrix(n);normals.push(v.x,v.y,v.z)
-   colors.push(c.r,c.g,c.b)
+   if(color)colors.push(c.r*color.getX(i),c.g*color.getY(i),c.b*color.getZ(i))
+   else colors.push(c.r,c.g,c.b)
   }
   m.removeFromParent();m.geometry.dispose();m.material.dispose()
  }

@@ -30,6 +30,7 @@ function pedal(frame,side){
 /// <summary>Construct the playable character. Only the vehicle is shared with the town scene.</summary>
 export function createPlayer(parent,s,bike,pony=null){
  const root=joint(parent),frame=bike?joint(root):null,vehicle=bike&&!pony?bicycle(frame,s):null
+ root.userData.castle=!!(s.display||s.castleCamera)
  const horse=bike&&pony?saddle(frame,pony):null
  const pivot=joint(root),hips=joint(pivot),spine=joint(hips,0,.139),body=joint(spine,0,-.139)
  const head=joint(body,0,.938),skin=tones[s.skin],fabric=palette(s)

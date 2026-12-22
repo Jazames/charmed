@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js'
 import {part,box,tube,group,rod,batchParts,release} from './art.mjs'
 import {colors,shades,teacher,garmentStyle} from './rules.mjs'
 import {station,ornament} from './finery.mjs'
+import {fuse} from './player/surface.mjs'
 import {createPlayer} from './player/player.mjs'
 import {oak,wood,gold,cream,jade,wine,ink,sides,tau,lamp,plant,surface} from './castleArt.mjs'
 import {localPoint,places} from './castlePlan.mjs'
@@ -360,7 +361,12 @@ function collection(shells,court){
     const model=createPlayer(outfits,{...s,style:garmentStyle(looks[color]),color,display:true},false)
     model.root.position.set(side*4.716,.41,z);model.root.rotation.y=-side*1.24
     model.animate(.4,{steps:0})
-    model.root.updateMatrixWorld(true)
+    // Freeze each display pose and batch the solid fabric, shoes and accessories together.
+    model.root.updateWorldMatrix(true,true)
+    const solids=[]
+    model.root.traverseVisible(m=>{if(m.isMesh&&!m.material.map)solids.push(m)})
+    for(const mesh of solids)model.root.attach(mesh)
+    fuse(model.root)
    }
    if(!known[color])continue
    const x=side*4.986,v=(color%6)*1.04-.827
