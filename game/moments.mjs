@@ -6,7 +6,7 @@ import {createPlayer} from './player/player.mjs'
 import {prince} from './outings.mjs'
 import {serve} from './snacks.mjs'
 import {ornament,station} from './finery.mjs'
-import {rooms,foyer} from './hall.mjs'
+import {places,visitPrince,roomAt} from './castlePlan.mjs'
 import {surface} from './paths.mjs'
 import {park,stops} from './town.mjs'
 
@@ -35,19 +35,19 @@ function visitor(root,q,height){
 /// <summary>Anchor the encounter to the counter, guest or doorway where it began.</summary>
 function locate(root,p,scene){
  const {person,id}=scene
- if(person&&p.inside)root.position.set(foyer.x,0,foyer.z)
+ if(person&&p.inside)root.position.set(visitPrince.x,0,visitPrince.z)
  else if(person&&id!=='discover')root.position.set(person.x-.95,0,person.z)
  else if(p.inside){
-  const side=Math.sign(p.x)
-  if(id==='sleep'||id==='bedroom'){
-   const room=rooms.find(r=>r.id==='bedroom')
-   root.position.set(room.x+1.82,0,room.z)
+  const room=roomAt(p)
+  if(id==='sleep'){
+   root.position.set(places.bedroom.cx,0,places.bedroom.cz-.5)
    root.rotation.y=-Math.PI/2
-  }else if(Math.abs(p.x)>2.05){
-   const room=rooms.filter(r=>Math.sign(r.x)===side).sort((a,b)=>Math.abs(p.z-a.z)-Math.abs(p.z-b.z))[0]
-   root.position.set(side*(['games','opponents','kitchen','trade','decor'].includes(id)?8.15:6.57),0,room.z)
-   root.rotation.y=-side*Math.PI/2
-  }else root.position.set(0,0,Math.max(-29.8,Math.min(4,p.z)))
+  }else{
+   const station=['games','opponents','kitchen','trade','decor','sew','closet','fit','bedroom'].includes(id)&&room
+   const position=station?room:p
+   root.position.set(position.x,0,position.z)
+   root.rotation.y=room?.angle??p.yaw
+  }
  }else if(id==='spa'||id==='trade'||id==='bikes'){
   const shop=id==='spa'?stops.spa:id==='bikes'?stops.bike:stops.market
   root.position.set(shop.x,0,shop.z-1.4)

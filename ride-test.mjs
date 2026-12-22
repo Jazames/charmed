@@ -1,3 +1,6 @@
+import {onFloor,places,worldPoint,annexes,entrance,restoreHall,portals,roomAt,basin,inSauna} from './game/castlePlan.mjs'
+import {berths,bowls,stepResidents,profile,residentScale} from './game/residents.mjs'
+import {showcase} from './game/clothing/wardrobe.mjs'
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import {posts} from './game/campaign.mjs'
@@ -26,7 +29,7 @@ import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage}
 import {petNames,nameChoices,icon} from './game/pictures.mjs'
 import {selectAnimalStyle} from './game/animalStyle.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
-import {rooms,beds,walkHall,hallRoute,foyer,princeSpot} from './game/hall.mjs'
+import {rooms,beds,walkHall,hallRoute,visitPrince,princeSpot} from './game/hall.mjs'
 import {fresh,garment,ready,teacher,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
 test('closet defaults to the quest, toggles mixed colors and isolates one from All',()=>{
@@ -395,41 +398,96 @@ test('adoption empties only the original site and preserves other regional encou
  assert.equal(occupiedSites(s).size,sites.length)
  const places=beds(s.pets)
  assert.equal(new Set(places.map(b=>b.x+' '+b.z)).size,sites.length)
- assert.ok(places.every(b=>Math.abs(b.x)>2&&Math.abs(b.x)<8.4&&b.z>=-21&&b.z<6))
+ assert.ok(places.every(b=>onFloor(b.x,b.z)))
 })
-
-test('the hallway blocks shortcuts through walls and leads to the ballroom and entrance',()=>{
- assert.equal(rooms.length,12)
- const p={x:0,z:0}
- walkHall(p,8,0)
- assert.ok(p.x<=2.05)
- walkHall(p,0,3);walkHall(p,7,0)
- assert.ok(p.x>8)
- walkHall(p,0,-7)
- assert.ok(p.z>=0)
- walkHall(p,0,12)
- assert.ok(p.z<7)
- walkHall(p,0,3-p.z);walkHall(p,-p.x,0);walkHall(p,0,4.55)
- assert.ok(p.z>7.42)
- assert.ok(!inGate({x:3,z:192})&&inGate({x:0,z:192}))
-})
-
-test('the guided walk between every pair of counters stays clear of a full hall of pets',()=>{
- const residents=beds(sites)
- for(const from of rooms)for(const to of rooms){
-  let p=from,walker={...from}
-  for(const point of hallRoute(from,to)){
-   const dx=point.x-p.x,dz=point.z-p.z,n=Math.ceil(Math.hypot(dx,dz)*12)
-   for(let i=1;i<=n;i++){
-    const x=p.x+dx*i/n,z=p.z+dz*i/n
-    walkHall(walker,dx/n,dz/n)
-    assert.ok(Math.hypot(x-walker.x,z-walker.z)<.001,from.id+' to '+to.id)
-    for(const b of residents)if(Math.hypot(x-b.x,z-b.z)<.82)assert.fail(from.id+' to '+to.id+' clips bed '+b.i)
-   }
-   p=point
-  }
-  assert.equal(p,to)
+test('the courtyard has four gates, solid walls and furnished wings',()=>{
+ assert.equal(portals.length,4)
+ for(const q of portals)assert.ok(onFloor(q.x,q.z))
+ for(const q of [{x:13,z:-24},{x:3,z:4},{x:-13,z:-21},places.kitchen.door]){
+  assert.equal(onFloor(q.x,q.z),q===places.kitchen.door)
  }
+ const p={...entrance}
+ walkHall(p,10,0);assert.ok(p.x<3)
+ walkHall(p,0,-p.z);walkHall(p,4,0);assert.ok(p.x>5)
+ assert.equal(roomAt(p).id,'book')
+ assert.equal(onFloor(places.kitchen.cx,places.kitchen.cz),false)
+ assert.equal(basin(worldPoint(places.bath,-1,0)),'pool')
+ assert.equal(basin(worldPoint(places.bath,3.36,1.5)),'tub')
+ assert.ok(!inGate({x:3,z:192})&&inGate({x:0,z:192}))
+ const old={x:-8,z:3}
+ restoreHall({},old);assert.equal(old.z,entrance.z)
+ const current={...places.sewing}
+ restoreHall({castleVersion:2},current);assert.deepEqual(current,places.sewing)
+})
+test('all bedroom, bath, courtyard and counter routes stay on the walkable floor',()=>{
+ const destinations=[...rooms,...annexes,visitPrince]
+ for(const from of destinations)for(const to of destinations){
+  const walker={x:from.x,z:from.z},path=hallRoute(walker,to)
+  assert.equal(path.at(-1),to)
+  for(const point of path){
+   walkHall(walker,point.x-walker.x,point.z-walker.z)
+   assert.ok(Math.hypot(point.x-walker.x,point.z-walker.z)<.001,from.id+' to '+to.id)
+  }
+ }
+})
+test('corner walls keep the hall out of the baths and every bedroom opens onto the north walk',()=>{
+ for(const x of [-19,19])for(const z of [-51,-9])assert.equal(onFloor(x,z),false)
+ for(const room of [places.lodge,places.bedroom,places.royal,places.meadow]){
+  const {x,z}=room.door
+  for(let dz=-2;dz<=3;dz+=.25)assert.ok(onFloor(x,z+dz),room.id)
+ }
+ assert.ok(inSauna(annexes[0]))
+ assert.ok(!inSauna(annexes[1]))
+ assert.ok(!inSauna(places.bath))
+})
+test('a full household spends most of the day at home and large animals use both yard activities',()=>{
+ const team=beds(animals)
+ let atHome=0,samples=0,ran=false,grazed=false
+ for(let i=0;i<3300;i++){
+  stepResidents(team,entrance,.1,i*.1)
+  for(const b of team){
+   if(b.large&&b.speed>3.5&&Math.abs(b.x-7)<.3)ran=true
+   if(b.large&&b.task==='eat'&&!b.path.length&&b.x>0)grazed=true
+   if(i%10)continue
+   samples++
+   const outside=b.area==='garden'||b.area==='water'
+   if(outside?Math.abs(b.x)<13&&b.z>=-48&&b.z<=-12:roomAt(b)?.id===b.area)atHome++
+  }
+ }
+ assert.ok(atHome>samples/2)
+ assert.ok(ran&&grazed)
+})
+test('every species has a suitable reachable bed and a daily routine independent of the camera',()=>{
+ for(const a of animals)assert.ok(berths.some(b=>b.type===profile(a.id).rest),a.label)
+ for(const b of [...berths,...bowls])assert.equal(hallRoute(entrance,b).at(-1),b)
+ const team=beds(sites)
+ const activities=new Set()
+ for(let i=0;i<2400;i++){
+  stepResidents(team,entrance,.1,400+i*.1)
+  for(const b of team){
+   assert.ok(onFloor(b.x,b.z))
+   assert.notEqual(roomAt(b)?.id,'royal')
+   if(!b.path.length&&b.target){
+    assert.ok(Math.hypot(b.target.x-b.x,b.target.z-b.z)<.11,b.task+' '+b.q.id)
+    activities.add(b.task)
+   }
+  }
+ }
+ assert.deepEqual([...activities].sort(),['eat','roam','sleep','work'])
+ const unheld=beds(sites,team,0)
+ assert.equal(unheld[0],team[1])
+ assert.ok(!unheld.some(b=>b.i===0))
+ const mock={userData:{fit:h=>h}}
+ assert.ok(residentScale(40,mock)>residentScale(5,mock)&&residentScale(5,mock)>residentScale(0,mock))
+})
+test('display one favorite per color, preserving the empty stand across saves',()=>{
+ const s={...fresh(),closet:[garment(0,0),garment(1,4),garment(1,8)]}
+ assert.equal(showcase(s)[0],null)
+ assert.equal(showcase(s)[1],garment(1,4))
+ s.color=1;s.style=8;tick(s,22)
+ assert.equal(showcase(s)[1],null)
+ s.color=0;s.style=0
+ assert.equal(showcase(JSON.parse(JSON.stringify(s)))[1],garment(1,8))
 })
 
 test('households get fresh names and all elapsed minutes of production, capped at 99',()=>{
@@ -995,14 +1053,14 @@ test('the newer species animate in the wild, while carried and during feeding',(
  }
 })
 
-test('the spouse lives in the foyer only in the married save and is reachable from every room',()=>{
+test('the spouse lives in the private suite only in the married save and is reachable from every room',()=>{
  const s={...fresh(),spouse:'amir'}
  assert.equal(castlePrince(JSON.parse(JSON.stringify(s))),stops.amir)
  assert.equal(castlePrince(fresh()),null)
  assert.equal(castlePrince({spouse:'spa'}),null)
  for(const room of rooms){
   const p={x:room.x,z:room.z}
-  for(const point of hallRoute(p,foyer))walkHall(p,point.x-p.x,point.z-p.z)
+  for(const point of hallRoute(p,visitPrince))walkHall(p,point.x-p.x,point.z-p.z)
   assert.ok(Math.hypot(p.x-princeSpot.x,p.z-princeSpot.z)<1.92)
  }
  const noop=()=>{}

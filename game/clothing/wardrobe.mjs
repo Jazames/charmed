@@ -1,5 +1,16 @@
 import * as R from '../rules.mjs'
 const {shades,styles,teacher}=R
+/// <summary>Leave the worn color's stand empty. Earlier saves break ties by acquisition order.</summary>
+export function showcase(s){
+ const best=shades.map(()=>null)
+ const seconds=k=>Math.max(0,Number(s.worn?.[k])||0)
+ for(const key of s.closet){
+  const color=R.garmentColor(key)
+  if(color===s.color)continue
+  if(best[color]==null||seconds(key)>seconds(best[color]))best[color]=key
+ }
+ return best
+}
 /// <summary>Crop the actual fabric color from the twelve rendered poses of this style.</summary>
 export function garmentPicture(style,color){
  const x=color%4*100/3,y=Math.floor(color/4)*50

@@ -166,8 +166,11 @@ async function visitCheck(page){
  }
  await page.evaluate(async()=>{
   const {fresh}=await import('./rules.mjs')
-  const s={...fresh(),rare:[],closet:[0],lightMode:true,pets:[{id:0,site:0,name:'Pip'}],
-   position:{x:-3.8,z:1.73,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false,inside:true}}
+  const {beds}=await import('./residents.mjs')
+  const pets=[{id:0,site:0,name:'Pip'}]
+  const [{x,z}]=beds(pets)
+  const s={...fresh(),rare:[],closet:[0],lightMode:true,pets,castleVersion:2,
+   position:{x,z,face:Math.PI,yaw:0,pitch:0,steps:0,bike:false,inside:true}}
   s.bag[0]=3
   localStorage.setItem('charmed.v1.2',JSON.stringify(s))
  })
@@ -361,7 +364,8 @@ async function ballCheck(page){
  await page.getByText('End the ball').click()
  await page.locator('#signs').waitFor({state:'visible'})
  assert.ok(!(await save()).ball)
- await page.locator('#signs .doorway').filter({hasText:'Game room'}).click()
+ await page.keyboard.press('m')
+ await page.locator('.grid button').filter({hasText:'Game room'}).click()
  await page.getByText('Choose a pet to play with.').waitFor()
  await click(1)
  await page.locator('.grid button').filter({hasText:'Chess'}).click()

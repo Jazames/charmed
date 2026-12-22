@@ -12,7 +12,9 @@ import {part,group,pet,tube,release,batchParts} from './art.mjs'
 import {createPlayer} from './player/player.mjs'
 import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites,escortPose} from './world.mjs'
-import {createHall,rooms,princeSpot} from './hall.mjs'
+import {createHall} from './hall.mjs'
+import {rooms,princeSpot,roomAt,annexes,places} from './castlePlan.mjs'
+import {residentScale} from './residents.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
 import {shops,princes,park,castlePrince,stops} from './town.mjs'
@@ -72,7 +74,7 @@ const actors=group(scene),model=group(studio),yard=group(scene),trail=group(scen
 const v=new T.Vector3(),bubbleRoot=document.querySelector('#bubbles')
 let hall
 const signs=document.getElementById('signs')
-const roomSigns=rooms.map(room=>{
+const roomSigns=[...rooms,...annexes].map(room=>{
  const button=document.createElement('button')
  button.dataset.room=room.id;button.innerHTML=illustrated(room.icon+' '+room.name)
  signs.append(button)
@@ -93,17 +95,20 @@ function labelPrince(person){
  }
 }
 /// <summary>Anchor each clickable sign to the floor in front of its workshop.</summary>
-function labelRooms(camera,p){
+function labelRooms(camera,p,actor){
+ const inside=roomAt(p)
  // Keep clickable room signs out of the way of the rider and the action prompts.
- hero.head.localToWorld(v.set(0,.54,0)).project(camera)
+ actor.head.localToWorld(v.set(0,.54,0)).project(camera)
  const headX=(v.x+1)*innerWidth/2,headY=(1-v.y)*innerHeight/2
  const clearance=Math.min(54,Math.max(40,innerWidth*.039))
  for(const {room,button} of roomSigns){
-  const doorway=room.id!=='spouse'&&room.x!==0&&Math.abs(p.x)<4.05
-  const x=doorway?Math.sign(room.x)*2.75:room.x
-  v.set(x,room.id==='exit'?.8:room.id==='spouse'?2.61:doorway?2.57:1.87,room.z).project(camera)
+  const doorway=!!room.door&&inside!==room
+  const point=doorway?room.door:room
+  v.set(point.x,room.id==='exit'?.8:room.id==='spouse'?2.61:doorway?2.57:1.87,point.z).project(camera)
   button.classList.toggle('doorway',doorway)
-  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>(doorway?8.75:10)
+  button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.hypot(point.x-p.x,point.z-p.z)>12.6||
+   room.id==='spouse'&&inside!==places.royal||room===places.royal&&inside===room&&roomSigns.some(s=>s.room.id==='spouse')||
+   annexes.includes(room)&&inside!==places.bath||inside&&inside!==room&&room!==places.exit&&room.id!=='spouse'&&!annexes.includes(room)
   if(button.hidden)continue
   const border=button.offsetWidth/2+7
   const left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))
@@ -149,9 +154,9 @@ function shadow(g,r){
 const overhead=document.getElementById('overhead')
 let groundPet
 /// <summary>Project the crown through the same camera that draws the rider, including the ballroom camera.</summary>
-function followHead(lens){
+function followHead(lens,actor=hero){
  if(overhead.hidden)return
- hero.head.localToWorld(v.set(0,.54,0)).project(lens)
+ actor.head.localToWorld(v.set(0,.54,0)).project(lens)
  overhead.style.visibility=v.z>1||v.z<0?'hidden':'visible'
  overhead.style.left='clamp(0px, '+((1+v.x)*50)+'% - var(--half-width), 100% - 2 * var(--half-width))'
  overhead.style.top=Math.max(13,Math.min(87,(1-v.y)*50))+'%'
@@ -160,7 +165,7 @@ function followHead(lens){
 function placePet(spot,inside){
  const {q,walker,start,x,z,fromX,fromZ}=spot
  const friend=pet(actors,animals[q.id],q.rare)
- const held=friend.userData.fit(.59,.81,.38),size=friend.userData.fit(1.29,1.34,.67)
+ const held=friend.userData.fit(.59,.81,.38),size=inside?residentScale(q.id,friend):friend.userData.wildScale
  const floor=inside ? .025 : surface(x,z)+.018
  const height=(inside?0:surface(fromX,fromZ))+1.22
  friend.rotation.y=walker.face
@@ -183,8 +188,9 @@ export function restoreWorld(s){
 export function rebuild(s,p,person,resting){
  restoreWorld(s)
  invalidateView();release(actors);release(yard)
+ let residents=[]
  if(p.inside){
-  hall??=createHall();hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
+  hall??=createHall();residents=hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
  royalRider=person&&!p.inside?prince(actors,person,true):null
  hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
@@ -213,6 +219,7 @@ export function rebuild(s,p,person,resting){
   ornament(garden,x,191.5-Math.max(0,Math.abs(x)-8)*.45,colors[i],i)
  })
  batchParts(garden)
+ return residents
 }
 /// <summary>Show a rider or animal on a book or character creation page.</summary>
 export function preview(s,q=null){
@@ -416,9 +423,9 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
   if(p.inside){
    bubbleRoot.hidden=true;framing=false
-   hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,cam=>{
-    if(!s.ball)labelRooms(cam,p)
-    if(!menu)followHead(cam)
+   hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,(cam,actor)=>{
+    if(!s.ball&&!menu)labelRooms(cam,p,actor)
+    if(!menu)followHead(cam,actor)
    },onCue)
   }else drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince)
   if(menu){

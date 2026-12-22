@@ -15,7 +15,7 @@ export function companion(hero,q){
  part(sling,pink,0,.063,-.222,.084,.086,.037,'rock')
  batchParts(sling)
  let pickup
- /// <summary>Remember the pet's mat so the lift starts there even if the player walks off.</summary>
+ /// <summary>Remember the pet's position so the lift starts there even if the player walks off.</summary>
  hero.lift=bed=>{pickup={bed,start:performance.now()/1000}}
  /// <summary>Lift the resident into the rider’s arms and transfer them to the sling when mounting.</summary>
  hero.carry=({seat=0,t,hide=false,walker})=>{
@@ -32,8 +32,8 @@ export function companion(hero,q){
    const a=root.rotation.y
    bag.position.x=(dx*Math.cos(a)-dz*Math.sin(a))*(1-u)
    bag.position.z=MathUtils.lerp(bed?dx*Math.sin(a)+dz*Math.cos(a):.88,bag.position.z,u)
-   bag.position.y=MathUtils.lerp(.06,bag.position.y,u)+.22*Math.sin(Math.PI*u)
-   bag.scale.setScalar(1.64-.64*u)
+   bag.position.y=MathUtils.lerp(.06+(bed?.y||0),bag.position.y,u)+.22*Math.sin(Math.PI*u)
+   bag.scale.setScalar(MathUtils.lerp(bed?.scale?bed.scale/friend.scale.x:1.64,1,u))
    if(u===1){
     if(walker&&!walker.moving)walker.face=root.rotation.y
     pickup=null

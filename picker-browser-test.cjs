@@ -49,13 +49,17 @@ async function playTest(){
   const focus=()=>page.locator('.grid .focus').innerText()
   const visible=()=>page.locator('.cell:not([inert]) button').allTextContents()
   await page.goto(new URL('rules.mjs',url).href)
+  const {places}=await import('./game/castlePlan.mjs')
+  /// <summary>Spawn the test rider at a station on the same floor plan as the game.</summary>
+  const position=({x,z,face,angle})=>({x,z,inside:true,bike:false,steps:0,face,yaw:angle,pitch:0})
   const s=await page.evaluate(async()=>{
    const {fresh}=await import('./rules.mjs')
    const {petNames}=await import('./pictures.mjs')
    return {...fresh(),rare:[],closet:[0],lightMode:true,goal:24,
     pets:Array.from({length:24},(_,id)=>({id,name:petNames[id],site:id})),
-    position:{x:-8,z:3,inside:true,bike:false,steps:0,face:0,yaw:0,pitch:0}}
+    castleVersion:2}
   })
+  s.position=position(places.kitchen)
   await loadSlot(s)
   await page.waitForSelector('#hud:not([hidden])')
   await page.keyboard.press('Space')
@@ -112,7 +116,7 @@ async function playTest(){
    const {garment,styles,shades}=await import('./rules.mjs')
    return shades.flatMap((_,color)=>styles.map((_,style)=>garment(color,style)))
   })
-  await loadSlot({...s,closet,position:{...s.position,x:8,z:-4}})
+  await loadSlot({...s,closet,position:position(places.closet)})
   await page.keyboard.press('Space')
   await screen('closet')
   const activeColors=()=>page.locator('.swatch[aria-pressed=true]').evaluateAll(nodes=>nodes.map(b=>b.title))
@@ -129,7 +133,7 @@ async function playTest(){
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Space')
   assert.deepEqual(await activeColors(),['Rose','Sky blue'])
-  await loadSlot({...s,carry:0,position:{...s.position,x:-8,z:-25}})
+  await loadSlot({...s,carry:0,position:position(places.games)})
   await page.locator('#nearAction').filter({hasText:'play a game'}).waitFor()
   assert.match(await page.locator('#nearBack').innerText(),/set down/)
   await page.keyboard.press('b')

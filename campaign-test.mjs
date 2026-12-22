@@ -1,3 +1,4 @@
+import {onFloor} from './game/castlePlan.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,animals,homeSite,firstFriend,make,offer,deliver,favorite} from './game/rules.mjs'
@@ -209,7 +210,7 @@ test('surrender empties the larder, keeps the first pet, and restores every capt
  assert.deepEqual(s.pets,[...household().pets,...newTeam])
  assert.equal(s.siege.stage,'reunion')
  assert.ok(validCampaign(s,q=>!!q.name))
- assert.ok(beds(s.pets).every(b=>Math.abs(b.x)<=8.64))
+ assert.ok(beds(s.pets).every(b=>onFloor(b.x,b.z)))
 })
 test('all three fields can be cleared with assisted slashes even after every ally collapses',()=>{
  for(const kind of ['training','battle','rescue']){

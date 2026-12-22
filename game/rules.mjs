@@ -156,6 +156,11 @@ export function deliver(s){
 }
 /// <summary>Produce each minute of play, with a separate shelf for every material.</summary>
 export function tick(s,dt){
+ const key=garment(s.color,s.style)
+ if(s.closet.includes(key)&&dt>0){
+  if(!s.worn||typeof s.worn!=='object')s.worn={}
+  s.worn[key]=(Number(s.worn[key])||0)+dt
+ }
  let old=Math.floor(s.time/60);s.time+=dt
  const harvests=Math.floor(s.time/60)-old
  if(harvests>0)for(let p of s.pets)if(s.stock[p.id]<99)s.stock[p.id]=Math.min(99,s.stock[p.id]+harvests)

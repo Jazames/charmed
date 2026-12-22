@@ -45,7 +45,7 @@ Ride or walk through the open castle gate to come home. The rider parks and walk
 
 A prompt above the princess shows the nearby action. The game uses the majority of the last five keyboard and controller commands to pick the button labels. Holding a direction counts once. During an early tie, the labels stay as they were. Unplugging the controller restores keyboard hints.
 
-Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to pick them up. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The game includes female voice clips generated with Piper’s en_US-ljspeech-medium voice (public domain LJ Speech dataset). The prince’s greetings, gift replies, outings, quest instructions and story lines were synthesized with [Piper en_US-ryan-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium) from the [RyanSpeech dataset](https://www.kaggle.com/datasets/roholazandie/ryanspeech) (CC BY-NC-SA 4.0). Browser speech is the fallback. If gamepad audio is blocked, tap **Tap to hear names** once. Settings → Mute names silences name previews. The prince still speaks unless Sound is off. His lines use the bundled recordings on all three princes, and you can repeat his quest instructions.
+Each animal moves into the castle and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to pick them up. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The game includes female voice clips generated with Piper’s en_US-ljspeech-medium voice (public domain LJ Speech dataset). The prince’s greetings, gift replies, outings, quest instructions and story lines were synthesized with [Piper en_US-ryan-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium) from the [RyanSpeech dataset](https://www.kaggle.com/datasets/roholazandie/ryanspeech) (CC BY-NC-SA 4.0). Browser speech is the fallback. If gamepad audio is blocked, tap **Tap to hear names** once. Settings → Mute names silences name previews. The prince still speaks unless Sound is off. His lines use the bundled recordings on all three princes, and you can repeat his quest instructions.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
@@ -65,7 +65,13 @@ Manual steering cancels a guided ride. Release the pedals to coast. A little ste
 
 Pedal into a tree and the bike stops at the trunk with the passenger. The rider keeps moving, tumbles over the handlebars, lands face down on the far side and pushes herself up. Press B to get back on or G to start guiding again. When there is no clear landing, the bike stops. Reduced motion skips the full spin. Wildflowers bend under the wheels and spring back after you pass.
 
-The central hallway leads past the Kitchen and Sewing room, Friends and Closet, Book and Bedroom, Sell and Decorate, then the Game room and Play catch. Tap a doorway label to walk in. Highlight a snack, outfit or decoration to preview it in the room. Use the same controls at the market and bike shop. Confirm with A or Space, or leave with B or Escape. Rest in the bedroom to skip to morning. Keep walking to reach the ballroom.
+The Ballroom and Library face each other at the entrance. A covered walk circles the courtyard with one garden gate on each side. Press **M** or tap the little map to choose a destination and follow the gold line. Steering cancels a guided walk.
+
+The west wing has the Kitchen, Dining room, Game room and Baths. Share packed food in the Dining room. Walk into the rain pool, hot tub or sauna to change into a swimsuit. The sauna and toilet are through the arches behind the pool. Across the garden are Sewing, Closet, Friends and Market. The sewing room shows the fabrics you know. The Closet shows the outfit worn longest in each color and leaves the current color’s stand open. Wear time starts with this update. If two outfits tie, the first one made gets the stand.
+
+Bedroom doors open as you approach the back hallway. Look for the canopy bed, perches and burrows in My bedroom, straw beds in the Great lodge and grass, sand and reed beds in the Meadow room. Pets spend much of the day near their favorite spots. They also visit the dining bowls, help with chores and go to bed. Watch the larger pets run between the poles or graze at the hay rack in the courtyard. The prince’s suite is for people. Older saves inside the previous castle start at the new entrance.
+
+Tap a doorway label to walk in. Highlight a snack, outfit or decoration to preview it in the room. Use the same controls at the market and bike shop. Confirm with A or Space, or leave with B or Escape. Rest in the bedroom to skip to morning. Play catch in the courtyard play yard.
 
 ### Game room
 
@@ -75,12 +81,12 @@ Pets pick random legal moves. In checkers, choose a step or a jump. After jumpin
 
 ## Pets and town outings
 
-Walk up to a pet and press **A** or **Space** to pick them up. You can keep walking, tap a shortcut for catch, games, the spa or the park, or press **A** again for more choices. To find a pet across the castle, use **Friends** in Rooms. Press **B** on foot to set your pet down nearby. You can pick them right back up. When you leave the area, a pet left behind returns to its mat. Carry a pet to the game table to play together or into the ballroom to suggest them as a host. Walk out the gate together and your pet rides in a sling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
+Walk up to a pet and press **A** or **Space** to pick them up. You can keep walking, tap a shortcut for catch, games, the spa or the park, or press **A** again for more choices. To find a pet across the castle, use **Friends** in Rooms. Press **B** on foot to set your pet down nearby. You can pick them right back up. In the castle, a pet you set down resumes its routine once you walk away. Carry a pet to the game table to play together or into the ballroom to suggest them as a host. Walk out the gate together and your pet rides in a sling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
 
 The four shops east of the fountain are the Market, Willow Spa, Playhouse and Bike shop. The Playhouse points you to the outdoor playground around the fountain. The Market sells all learned foods. Courtyard decorations are available in the castle. Choose **Town & princes** in the book or Rooms for a guided trip.
 
 - At the spa, your rider changes into a floral swimsuit for the visit. Check in alone, relax together or drop off one pet. Watch a ten-second visit with a bubble bath, hair care, nails and massage. Return to pick up a guest or call them home from Friends.
-- Walk or ride up to the slide, swings or seesaw at Bell Town Park. Ride side by side or let your pet try the slide and swings on their own. Call a pet if you came alone. Play catch here, in the castle playroom or from the pet menu.
+- Walk or ride up to the slide, swings or seesaw at Bell Town Park. Ride side by side or let your pet try the slide and swings on their own. Call a pet if you came alone. Play catch here, in the courtyard play yard or from the pet menu.
 - Approach Prince Leo, Amir or Kai and press **A** or **Space** to start talking. Give him flowers for one coin, a packed snack or a pet. Each new heart earns a snack from the prince. Three gifts unlock a dance with him. Choose **Ride together** to follow him to a wild animal. At the end of the ride, choose **Meet**. He parks beside you and waits while you whistle. If the animal runs away, he gives you the snack or outfit you need, or both. Call the animal back and offer the snack. This gift works once per outing. He rides back to the castle with you after adoption. If you take a detour he follows for a few seconds, says “I'm going home,” and takes his own route to the gate. You still learn the recipe by bringing its teacher home. A gifted pet stays with the prince until you take them back or call them home. You keep their lessons and collection progress.
 
 Settings → More realistic animals is on by default. Switch it off for the original rounded style. The preview changes immediately, and each flower remembers its own choice.
@@ -104,13 +110,13 @@ With the front basket fitted, the Kitchen offers **Pack for two** when you know 
 
 ## Ballroom celebrations
 
-Walk to the end of the hallway or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and your wedding at eighteen. Choose Prince Leo, Amir or Kai before selecting the cook and decorator. The princess automatically wears her white satin gown, tiara and veil from the groom preview through the reception. Her usual outfit returns when she leaves. The groom meets you under the wedding arch for the first dance. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
+Turn left at the entrance or select **Ballroom** to walk there automatically. The luncheon opens at six pets, the ball at twelve and your wedding at eighteen. Choose Prince Leo, Amir or Kai before selecting the cook and decorator. The princess automatically wears her white satin gown, tiara and veil from the groom preview through the reception. Her usual outfit returns when she leaves. The groom meets you under the wedding arch for the first dance. You can replay any unlocked celebration. You need at least one food producer and one textile or dye producer to host.
 
 1. Pick a cook from the Garden or Pantry. The card shows their ingredient and the dish it will become.
 2. Pick a decorator from the Spinning room or Dye garden. Their material sets the colors and motif on the floor, banners and tables.
 3. Preview the plan and choose **Invite the town**. Select a host on the invitation to change your choice first.
 
-After the wedding, your prince moves from Bell Town into the castle entrance hall. Walk up and press **A** or **Space**, tap his name, or find him in **Rooms**. You can exchange gifts, dance and ride together. Any pet he looks after moves in with him. If you marry a different prince later, the previous one returns to town.
+After the wedding, your prince moves from Bell Town into his room on the back hallway. Walk up and press **A** or **Space**, tap his name, or find him in **Rooms**. You can exchange gifts, dance and ride together. A pet he looks after stays in the garden. If you marry a different prince later, the previous one returns to town.
 
 ![The white wedding gown and veil while choosing a groom](docs/wedding-preview.jpg)
 
@@ -208,7 +214,7 @@ This table assumes a Rose start. If you pick another starting color, exchange Ro
 | Ripple River | Platypus | Turquoise | Rice ball | Watercress sandwich | Watercress |
 | Jade Jungle | Chameleon | Lime | Fruit salad | Kiwi mango sandwich | Shimmer dye |
 
-Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The hall and the Friends menu show the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
+Friends work in the garden, spinning room, pantry or dye garden. Each produces one item on arrival, then another per minute of play up to 99 per shelf. Regional friends also work. The Friends menu shows the full roster. Selling materials pays for snacks or courtyard decorations. Clothes and recipes stay unlocked when supplies are sold. PB and J is always free in the kitchen.
 
 ## Development and release
 

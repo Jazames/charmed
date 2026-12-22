@@ -31,8 +31,10 @@ export function createPlayer(parent,s,bike){
  const root=joint(parent),frame=bike?joint(root):null,vehicle=bike?bicycle(frame,s):null
  const pivot=joint(root),hips=joint(pivot),spine=joint(hips,0,.139),body=joint(spine,0,-.139)
  const head=joint(body,0,.938),skin=tones[s.skin],fabric=palette(s)
- const emote=portrait(head,s.skin,s.hair,fabric.main),tail=hairstyle(head,s.hair,s.cut,fabric.main)
+ const emote=s.display?null:portrait(head,s.skin,s.hair,fabric.main)
+ const tail=s.display?null:hairstyle(head,s.hair,s.cut,fabric.main)
  const clothes=outfit(hips,body,head,skin,fabric)
+ if(s.display)head.visible=false
  const limbs=[-1,1].map(side=>({
   side,leg:limb(pivot,false,skin,fabric,side),arm:limb(pivot,true,skin,fabric,side),
   ...hand(pivot,skin,side),boot:shoe(pivot,fabric),turn:bike?pedal(frame,side):null
@@ -68,7 +70,7 @@ export function createPlayer(parent,s,bike){
    -.221*turn+.25*prone+.094*Math.sin(1.17*t)*(1-attention)+.19*dance*Math.sin(phase*.5),
    -.42*(p.lean||0)+.034*Math.sin(t*.98))
   const blink=Math.max(0,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10,prone)
-  emote(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle)
+  emote?.(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle)
   const speed=Math.min(1,Math.abs(p.speed||0)*.17)
   const breeze=.084*Math.sin(t*2.1)+stride*.265+turn*.47+lift*sideStep*.37
   tail?.(t,breeze,.046+.34*speed-prone*.14+lift*.13)

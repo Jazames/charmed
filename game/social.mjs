@@ -39,6 +39,15 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   const prompt=person?(list.length?greetings.snack:greetings.empty):(list.length?'Choose one to share.':'Pack food in the castle kitchen first.')
   show('snacks','Pick a snack',prompt,[...list,closeCard(exit)],exit,carried,0,{person})
  }
+ /// <summary>Serve a packed treat to the pet at the dining table.</summary>
+ function shareMeal(q=carried,exit=go){
+  if(q)return snacks(exit,food=>{
+   save();effect('nibble')
+   activity('snack',q,'Snack time!',q.name+' loves '+word(foods[food])+'.',exit,food)
+  })
+  const list=s.pets.flatMap(pet=>pet.away?[]:[{...card(icon(animals[pet.id].label),petLabel(pet.name),()=>shareMeal(pet)),friend:pet}])
+  show('invitePet','Dining room',list.length?'Who wants a snack?':'Bring a pet home first.',[...list,closeCard(go)],go)
+ }
  /// <summary>Show play choices for one particular pet, even when two friends share a species.</summary>
  function petMenu(i){
   const q=s.pets[i],back=()=>petMenu(i),list=[]
@@ -59,10 +68,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    go();toast(holding?q.name+' is home.':'♥ '+q.name+' · '+(document.body.dataset.input==='pad'?'RS':'P')+' to play')
   },'main'),
    card('🎾','Play catch',()=>activity('catch',q,'Catch, '+q.name+'!','Throw the ball and watch it bounce back.',back)),
-   card('🥪','Share food',()=>snacks(back,food=>{
-    save();effect('nibble')
-    activity('snack',q,'Snack time!',q.name+' loves '+word(foods[food])+'.',back,food)
-   })))
+   card('🥪','Share food',()=>shareMeal(q,back)))
   if(!s.guest){
    for(const key of ['spa','play']){
     const place=stops[key]
@@ -202,5 +208,5 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
   const list=s.pets.flatMap(q=>q.away?[]:[{...card(icon(animals[q.id].label),petLabel(q.name),()=>playWith(q)),friend:q}])
   show('castleCatch','Play catch',list.length?'Choose a playmate.':'Bring a pet home first.',[...list,closeCard(go)],go)
  }
- return {town,petMenu,spa,playground,court,bedroom,castleCatch}
+ return {town,petMenu,spa,playground,court,bedroom,castleCatch,shareMeal}
 }
