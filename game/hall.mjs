@@ -377,7 +377,7 @@ export function createHall(){
   }
  }
  /// <summary>Keep all residents, including regional friends and legacy duplicates, in the hall.</summary>
- function sync(s){
+ function sync(s,resting){
   const styleChanged=previousStyle!==s.realisticAnimals
   previousStyle=s.realisticAnimals
   if(styleChanged||active!==(s.ball||null)){
@@ -388,7 +388,7 @@ export function createHall(){
    sun.intensity=party?1.37:1.93
   }
   wings.visible=!party;suite.visible=!!party
-  const away=s.pets.map((q,i)=>q.away||s.carry===i)
+  const away=s.pets.map((q,i)=>q.away||s.carry===i||resting?.i===i)
   const spouse=castlePrince(s)
   if(!styleChanged&&resident===spouse&&away.every((a,i)=>a===occupants[i])&&roster.length===s.pets.length&&roster.every((q,i)=>s.pets[i]===q))return
   occupants=away;release(pets);roster=s.pets.slice()
@@ -425,6 +425,7 @@ export function createHall(){
   if(!active?.dancing)hero.animate(t,p,hero.carry&&!active?1:0,0,0,1,lifting?{crouch:lifting}:null)
   if(party){
    party.draw(hero,p,camera,menu)
+   label(camera)
    renderer.clear();renderer.render(scene,camera)
    return
   }

@@ -96,6 +96,8 @@ export function restoreBall(s,p){
 export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
  const cooks=candidates(s,'chef'),designers=candidates(s,'decorator')
  const plan=canHost(s,s.lastBall)?{...s.lastBall}:{chef:cooks[0],decorator:designers[0]}
+ const helper=s.pets[s.carry]
+ if(helper&&!helper.away)plan[contribution(helper.id).role]=s.carry
  plan.kind=kind
  const title='The castle '+kind
  const bridal=kind==='wedding'
@@ -115,8 +117,9 @@ export function invitations(s,{show,card,closeCard,go,begin},kind='luncheon'){
    Math.max(0,list.findIndex(item=>item.suitor===stops[plan.groom||s.spouse])),{bridal})
  }
  /// <summary>Browse only the animals who can do this job.</summary>
- function pick(role,page=0){
+ function pick(role,page){
   const cooking=role==='chef',people=cooking?cooks:designers
+  page??=Math.max(0,Math.floor(people.indexOf(plan[role])/6))
   const start=page*6
   const list=people.slice(start,start+6).map(index=>{
    const q=s.pets[index],item=contribution(q.id)

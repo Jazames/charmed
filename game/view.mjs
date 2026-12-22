@@ -94,6 +94,10 @@ function labelPrince(person){
 }
 /// <summary>Anchor each clickable sign to the floor in front of its workshop.</summary>
 function labelRooms(camera,p){
+ // Keep clickable room signs out of the way of the rider and the action prompts.
+ hero.head.localToWorld(v.set(0,.54,0)).project(camera)
+ const headX=(v.x+1)*innerWidth/2,headY=(1-v.y)*innerHeight/2
+ const clearance=Math.min(54,Math.max(40,innerWidth*.039))
  for(const {room,button} of roomSigns){
   const doorway=room.id!=='spouse'&&room.x!==0&&Math.abs(p.x)<4.05
   const x=doorway?Math.sign(room.x)*2.75:room.x
@@ -102,8 +106,14 @@ function labelRooms(camera,p){
   button.hidden=v.z>1||v.z<0||Math.abs(v.x)>.97||Math.abs(v.y)>.96||Math.abs(room.z-p.z)>(doorway?8.75:10)
   if(button.hidden)continue
   const border=button.offsetWidth/2+7
-  button.style.left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))+'px'
-  button.style.top=Math.max(innerHeight*.16,Math.min(innerHeight*.862,(1-v.y)*innerHeight/2))+'px'
+  const left=Math.max(border,Math.min(innerWidth-border,(v.x+1)*innerWidth/2))
+  let top=Math.max(innerHeight*.16,Math.min(innerHeight*.862,(1-v.y)*innerHeight/2))
+  const horizontal=overhead.hidden?clearance:clearance*3.6
+  if(Math.abs(left-headX)<border+horizontal&&top>headY-clearance*1.3&&top<headY+clearance*2.3){
+   top=Math.max(innerHeight*.16,headY-clearance*1.3)
+  }
+  button.style.left=left+'px'
+  button.style.top=top+'px'
   button.classList.toggle('near',Math.hypot(room.x-p.x,room.z-p.z)<1.8)
   button.classList.toggle('next',room.id===signs.dataset.next)
  }
@@ -136,6 +146,32 @@ function shadow(g,r){
  }))
  shade.rotation.x=-Math.PI/2;shade.position.y=.022;g.add(shade)
 }
+const overhead=document.getElementById('overhead')
+let groundPet
+/// <summary>Project the crown through the same camera that draws the rider, including the ballroom camera.</summary>
+function followHead(lens){
+ if(overhead.hidden)return
+ hero.head.localToWorld(v.set(0,.54,0)).project(lens)
+ overhead.style.visibility=v.z>1||v.z<0?'hidden':'visible'
+ overhead.style.left='clamp(0px, '+((1+v.x)*50)+'% - var(--half-width), 100% - 2 * var(--half-width))'
+ overhead.style.top=Math.max(13,Math.min(87,(1-v.y)*50))+'%'
+}
+/// <summary>Lower the pet from the princess's hands, then let it watch her from the floor.</summary>
+function placePet(spot,inside){
+ const {q,walker,start,x,z,fromX,fromZ}=spot
+ const friend=pet(actors,animals[q.id],q.rare)
+ const held=friend.userData.fit(.59,.81,.38),size=friend.userData.fit(1.29,1.34,.67)
+ const floor=inside ? .025 : surface(x,z)+.018
+ const height=(inside?0:surface(fromX,fromZ))+1.22
+ friend.rotation.y=walker.face
+ return t=>{
+  const u=T.MathUtils.smoothstep(t-start,0,.5)
+  friend.position.set(fromX+(x-fromX)*u,height+(floor-height)*u,fromZ+(z-fromZ)*u)
+  friend.scale.setScalar(held+(size-held)*u)
+  friend.rotation.y=turnTo(friend.rotation.y,Math.atan2(walker.x-x,walker.z-z),.12)
+  friend.userData.pose(t,Math.hypot(walker.x-x,walker.z-z)<2?.87:0,0,true)
+ }
+}
 /// <summary>Start the pickup after rebuilding the companion on its new owner.</summary>
 export function liftPet(bed){hero.lift?.(bed)}
 /// <summary>Apply the flower's animal style and terrain before drawing previews or checking collisions.</summary>
@@ -144,15 +180,16 @@ export function restoreWorld(s){
  environment.setWorks(s.siege?.posts.length||0)
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
-export function rebuild(s,p,person){
+export function rebuild(s,p,person,resting){
  restoreWorld(s)
  invalidateView();release(actors);release(yard)
  if(p.inside){
-  hall??=createHall();hall.sync(s);hall.scene.add(actors);labelPrince(castlePrince(s))
+  hall??=createHall();hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
  royalRider=person&&!p.inside?prince(actors,person,true):null
  hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,.58)
+ groundPet=resting?placePet(resting,p.inside):null
  dish=null;reaching=0
  riders=passengers(s).map((q,i)=>{
   const passenger=pet(hero.frame,animals[q.id],q.rare)
@@ -369,6 +406,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
  playArea.equipment.visible=Math.hypot(p.x-park.x,p.z-park.z)<80
  const key=(p.inside?'hall':menu==='slots'||menu==='create'?'title':'pause')+(s.lightMode?'lite':'full')
  if(!menu||backgroundKey!==key){
+  if(!menu)groundPet?.(t)
   if(menu){
    const ratio=Math.min(.66,900/innerWidth,540/innerHeight)
    backdrop.setSize(Math.round(innerWidth*ratio),Math.round(innerHeight*ratio))
@@ -378,7 +416,10 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
   if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
   if(p.inside){
    bubbleRoot.hidden=true;framing=false
-   hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,cam=>labelRooms(cam,p),onCue)
+   hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,cam=>{
+    if(!s.ball)labelRooms(cam,p)
+    if(!menu)followHead(cam)
+   },onCue)
   }else drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince)
   if(menu){
    renderer.setRenderTarget(null)
@@ -452,6 +493,10 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  }
  hero.carry?.({seat,t,hide:!!fall||!!serving})
  hero.animate(t,p,hero.carry&&!serving&&!fall?1-seat:reaching,seat,whistle,transfer?.beside.side,fall)
+ if(!menu){
+  if(fall||crossing||transfer)overhead.style.visibility='hidden'
+  else followHead(camera)
+ }
  if(dish)dish.plate.visible=false
  for(const rider of riders){
   if(crossing&&!crossing.out)escort(p,crossing,t,rider)

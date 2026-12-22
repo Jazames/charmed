@@ -137,5 +137,5 @@ export function createPlayer(parent,s,bike){
   clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch,pose?.seated?1:0),legs,dance,walk)
  }
  animate(0,{steps:0})
- return {root,frame,palms,animate}
+ return {root,frame,head,palms,animate}
 }

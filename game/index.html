@@ -76,7 +76,7 @@ h2{font: bold 1.88em Georgia;color:#652847}
 .grid button.focus{position:relative}
 .grid button.focus:after{content:'↵';position:absolute;top:-.57em;left:-.47em;display:grid;place-items:center;width:1.68em;height:1.68em;border-radius:50%;font:700 1em 'Segoe UI',sans-serif;color:white;background:#953051;border:2px solid #fff7dc;box-shadow:0 1px 3px #62305240}
 body[data-input=pad] .grid button.focus:after{content:'A';background:#117665}
-#menu:is([data-screen=kitchen],[data-screen=sew]) .grid button:not(.back) b{font-size:2.12em}
+#menu:is([data-screen=kitchen],[data-screen=sew]) .grid:not(.catalog) button:not(.back) b{font-size:2.12em}
 #menu:is([data-screen=kitchen],[data-screen=sew],[data-screen=closet],[data-screen=trade]) .grid:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
 #menu[data-screen=name] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .nameEmoji,.initial{display:inline-grid;place-items:center;vertical-align:middle;width:1.4em;height:1.4em;line-height:1}
@@ -283,8 +283,8 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 #actions .grid button{border-radius:1.35em;min-height:3.2em;padding:.58em 1.04em;border:2px solid #f6d591;box-shadow:0 4px 0 #43223a55}
 #actions button b{display:inline;font-size:1.32em;margin-right:.38em;vertical-align:middle}
 #actions button.focus{background:#fff0bb;color:#542641;outline:3px solid #ffbd37;outline-offset:1px;box-shadow:0 0 0 6px #592b4644}
-#actions .grid:has(button:nth-child(7)) button{padding:.45em .69em;font-size:.89em}
-#actions .grid:has(button:nth-child(7)) b{display:block;margin:0 0 .11em}
+#actions .grid:not(.catalog):has(button:nth-child(7)) button{padding:.45em .69em;font-size:.89em}
+#actions .grid:not(.catalog):has(button:nth-child(7)) b{display:block;margin:0 0 .11em}
 #actions .grid small{display:block}
 #menu:has(#actions)~#notice{bottom:24%}
 @media(max-width:650px),(max-height:520px){
@@ -346,11 +346,44 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
  #menu .catalog .cell :is(.picture,.friend){height:2.1em;width:2.1em}
  #menu .catalog .commands{gap:.45em}
 }
+#overhead{--half-width:min(46vw,11em);position:absolute;z-index:3;width:calc(2 * var(--half-width));display:flex;gap:.46em;align-items:center;justify-content:center;transform:translateY(calc(-100% - .4em));font-size:clamp(13px,1.22vw,19px)}
+#hud #overhead button{display:inline-flex;align-items:center;gap:.46em;white-space:nowrap;min-height:0;background:#33213ff5;color:#fff9ec;border:2px solid #ffd270;border-radius:2em;padding:.29em .75em .29em .32em;box-shadow:0 .15em .4em #2d182876}
+#hud #overhead button:hover{background:#763754}
+#overhead kbd{display:grid;place-items:center;min-width:1.85em;min-height:1.85em;padding:0 .4em;color:#382037;background:#fff5d6;border-radius:.44em;border-bottom:.16em solid #deb978;font:800 .95em 'Segoe UI',sans-serif}
+body[data-input=pad] #overhead kbd{background:#137259;border-radius:50%;color:white;border:.11em solid #86edb7}
+body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ffb69c}
+@media(max-width:420px){#overhead{font-size:12px;flex-wrap:wrap;gap:.22em}}
+/* The icon and the two-line caption each have their own space as cards roll on and off. */
+#menu .catalog .cell{container-type:inline-size}
+#menu .catalog .tileName{display:block;align-content:center;height:2.24em;flex:none;width:100%;line-height:1.12;font-size:min(.94em,10.2cqw);text-wrap:balance;overflow-wrap:anywhere}
+#menu .catalog .cell .quantity{font-size:.85em;font-variant-numeric:tabular-nums}
+#menu .catalog .cell .quantity:empty{display:none}
+#menu[data-screen=kitchen] .catalog .cell button b{height:2.8em;flex:none}
+#menu[data-screen=kitchen]:has(.catalog)~#notice{bottom:calc(1.5% + 12em);font-size:clamp(11px,1.2vw,19px)}
+#menu[data-screen=kitchen] .catalog .cell button b .picture{flex:none}
+#menu #actions .catalog{flex-wrap:nowrap}
+#menu .catalog .swatches{display:flex;align-items:center;justify-content:center;gap:.69em;background:#30203df2;border:1px solid #d4aa69;box-shadow:0 3px 9px #38223554;padding:.64em .91em;border-radius:3em;font-size:min(1em,2.16vw)}
+#menu .swatches button.swatch{display:grid;place-items:center;padding:0;width:2.04em;height:2.04em;min-width:0;min-height:0;border-radius:50%;border:.19em solid #a39fa9;background:#43314e;box-shadow:none;color:white;position:relative;font-size:1em;transition:transform .15s}
+#menu .swatches button.swatch[aria-pressed=true]{border-color:#ffce44;box-shadow:0 0 0 .08em #ffe490,0 0 .5em #f4a92285}
+#menu .swatches button.swatch:first-child{width:3.2em;border-radius:2em}
+#menu .swatches button.swatch b{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:.9em}
+#menu .swatches button.swatch i{position:absolute;inset:0;border:2px solid #30203d;width:100%;height:100%}
+#menu .swatches button.swatch[aria-pressed=true]:not(:first-child):before{content:'✓';position:absolute;z-index:1;display:grid;place-items:center;color:white;font-size:.88em;text-shadow:0 1px 2px #30203d,0 0 3px #30203d}
+#menu .swatches button.swatch.focus{outline:2px solid white;outline-offset:3px;transform:translateY(-.12em)}
+#menu .swatches button.swatch.focus:after{font-size:.74em;left:-.9em;top:-1.12em}
+#menu .catalog .noMatches{display:grid;place-content:center;text-align:center;height:calc(clamp(40px,8.3vh,108px) + 5.4em);color:white;text-shadow:0 1px 4px #22102c,0 0 9px #22102c}
+@media(max-width:530px){
+ #menu .catalog .swatches{flex-wrap:wrap;font-size:12px;max-width:24em;gap:.55em}
+}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
 <div id="signs" hidden></div><div id="veil"></div>
 <div id="hud" hidden>
+<div id="overhead" hidden>
+ <button id="nearAction" hidden><kbd></kbd> <span></span></button>
+ <button id="nearBack" hidden><kbd></kbd> <span></span></button>
+</div>
 <div id="top"><span class="pill" id="stats"></span><div id="wish"></div></div>
 <button id="orders" hidden title="Castle quests"></button>
 <div id="tools"><button id="ball"></button><button id="castleRide" title="Ride home">Y 🏰</button><button id="pet" title="Pets and outings"></button><button id="book" title="Friendship book">K 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>

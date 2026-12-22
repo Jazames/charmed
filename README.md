@@ -29,7 +29,7 @@ Choose **Skip** to hide the tips. **Settings → Start tutorial** turns them bac
 | Ring bell | Left stick click | F |
 | Look around | Right stick | Q / E |
 | Choose, follow the trail, hop off, whistle, offer food | A | Space or Enter |
-| Toggle bike, open Rooms inside or go back | B | B (Escape also goes back in menus) |
+| Set down a carried pet on foot, toggle bike, open Rooms inside or go back | B | B (Escape also goes back in menus) |
 | Picture hint | X | X |
 | Ride to the castle from anywhere outside | Y | Y |
 | Friendship book | View / Select | K |
@@ -41,13 +41,19 @@ Choose **Skip** to hide the tips. **Settings → Start tutorial** turns them bac
 
 Choose a flower, choose a look and pick Pack & ride. Press A (Space or Enter on the keyboard) to start the guided ride. Tap it again near the squirrel to get off, then once to whistle. Wait for the sandwich picture, offer it and choose a name. Press Y for a ride home or steer there yourself.
 
-Ride or walk through the open castle gate to come home. The rider parks and walks inside. Walk up to a counter and press A, click a room sign to walk there, or press B for the Rooms list. The gold outline marks a useful next stop. Press G or the left bumper to walk there. Press B to leave a room. Walk out through the open gate to get back on the bike. Release directions held through a screen change before using them again.
+Ride or walk through the open castle gate to come home. The rider parks and walks inside. Walk up to a counter and press A, click a room sign to walk there, or press B with empty hands for the Rooms list. The gold outline marks a useful next stop. Press G or the left bumper to walk there. Press B to leave a room. Walk out through the open gate to get back on the bike. Release directions held through a screen change before using them again.
+
+A prompt above the princess shows the nearby action. The game uses the majority of the last five keyboard and controller commands to pick the button labels. Holding a direction counts once. During an early tie, the labels stay as they were. Unplugging the controller restores keyboard hints.
 
 Each animal moves into the hall and leaves its outdoor spot empty. Other animals of the same species still live at their own locations. Walk up to a resident and press A to pick them up. Use More names when naming a friend to browse 116 choices. The game offers unused names first. Highlight a name to hear it aloud. The game includes female voice clips generated with Piper’s en_US-ljspeech-medium voice (public domain LJ Speech dataset). The prince’s greetings, gift replies, outings, quest instructions and story lines were synthesized with [Piper en_US-ryan-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/medium) from the [RyanSpeech dataset](https://www.kaggle.com/datasets/roholazandie/ryanspeech) (CC BY-NC-SA 4.0). Browser speech is the fallback. If gamepad audio is blocked, tap **Tap to hear names** once. Settings → Mute names silences name previews. The prince still speaks unless Sound is off. His lines use the bundled recordings on all three princes, and you can repeat his quest instructions.
 
 The book offers friends whose food and color you can make. Picking a friend who needs preparation points you home first. You can still meet all species while exploring. The book also marks the shop or takes you home.
 
 In the castle, look at the top of the screen for the next friend's face, favorite color and snack. A check mark beside the color means you're wearing it. A check mark beside the snack means it's packed. The same pictures appear in the Kitchen, Sewing room and Closet.
+
+The Closet starts on the quest color, or all colors when there's no color goal. Press Up from the outfits to reach the color row. Move left or right, then press A or Space to toggle a color. Gold means on and gray means off. Choose **All** to show every outfit. With all colors on, choosing a color shows just that one. Press Down to return to the outfits.
+
+The Kitchen opens on the quest snack. Click a recipe to pack one more serving without moving the shelf. A or Space still returns you to the room after packing the first serving of the quest snack.
 
 Whistle on foot even with an empty bag. If the color is wrong, the animal darts away showing its favorite color. If the color matches, it approaches first. A missing snack makes it run off with that snack in its thought bubble. Choose Help during the dash for directions, or wait for it to wander back. Only a successful offer uses a snack.
 
@@ -69,7 +75,7 @@ Pets pick random legal moves. In checkers, choose a step or a jump. After jumpin
 
 ## Pets and town outings
 
-Walk up to a pet and press **A** or **Space** to pick them up. You can keep walking, tap a shortcut for catch, games, the spa or the park, or press **A** again for more choices. To find a pet across the castle, use **Friends** in Rooms. A carried pet travels in a sling while cycling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
+Walk up to a pet and press **A** or **Space** to pick them up. You can keep walking, tap a shortcut for catch, games, the spa or the park, or press **A** again for more choices. To find a pet across the castle, use **Friends** in Rooms. Press **B** on foot to set your pet down nearby. You can pick them right back up. When you leave the area, a pet left behind returns to its mat. Carry a pet to the game table to play together or into the ballroom to suggest them as a host. Walk out the gate together and your pet rides in a sling, leaving both adoption baskets available. Press **P** or the right stick again to play, send your friend home or take a trip.
 
 The four shops east of the fountain are the Market, Willow Spa, Playhouse and Bike shop. The Playhouse points you to the outdoor playground around the fountain. The Market sells all learned foods. Courtyard decorations are available in the castle. Choose **Town & princes** in the book or Rooms for a guided trip.
 

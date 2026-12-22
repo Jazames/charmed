@@ -37,7 +37,7 @@ export function wardrobe(s,{show,card,closeCard,go,create,save,sound,effect,spin
    ...list,card('↻','Turn',spin,'turn'),closeCard(exit)
   ],exit,null,i)
  }
- /// <summary>Open the closet at the worn garment, including its exact fabric color.</summary>
+ /// <summary>Prefer the worn garment if it matches the initial color filter.</summary>
  function closet(){
   const list=s.closet.map(k=>outfitCard(R.garmentStyle(k),R.garmentColor(k)))
   const worn=s.closet.indexOf(R.garment(s.color,s.style))

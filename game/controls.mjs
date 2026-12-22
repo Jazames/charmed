@@ -1,10 +1,27 @@
+/// <summary>Use the majority of the last five commands. Keep the previous hints on an early tie.</summary>
+export function commandHistory(){
+ const recent=[]
+ let pad=false
+ return {
+  /// <summary>Record one deliberate press or movement, independent of frame rate.</summary>
+  record(fromPad){
+   recent.push(fromPad)
+   if(recent.length>5)recent.shift()
+   const votes=recent.filter(Boolean).length
+   if(votes*2!==recent.length)pad=votes*2>recent.length
+   return pad
+  },
+  /// <summary>Fall back to keyboard hints when the controller disconnects.</summary>
+  reset(){recent.length=0;pad=false}
+ }
+}
 /// <summary>Filter noise and reject malformed hardware readings.</summary>
 function dead(n){
  return Number.isFinite(n)&&Math.abs(n)>.25?Math.max(-1,Math.min(1,n)):0
 }
 const mapping=[[0,'a'],[1,'b'],[2,'x'],[3,'y'],[4,'ride'],[5,'cruise'],[8,'book'],[11,'pet'],[10,'bell'],[9,'start']]
 /// <summary>Maintain controller identity and separate release gates for each input.</summary>
-export function controller(read,dispatch,status){
+export function controller(read,dispatch,status,command=()=>{}){
  let active=null,previous=[],blocked=new Set(),hold=[],repeat=0,seen=false
  /// <summary>Forget stale input on disconnection, tab switching or browser sleep.</summary>
  function reset(index,quiet=false){
@@ -48,6 +65,7 @@ export function controller(read,dispatch,status){
    if(seen)status(true)
    seen=true
   }
+  const lastAxes=active.axes
   active=current
   let b=current.buttons,axis=current.axes
   for(let i of blocked){
@@ -61,6 +79,9 @@ export function controller(read,dispatch,status){
   axis[0]||=Number(!!b[15])-Number(!!b[14])
   axis[1]||=Number(!!b[13])-Number(!!b[12])
   let pressed=mapping.find(([i])=>b[i]&&!previous[i])
+  // A held stick may repeat menu moves, but it gets just one vote until released.
+  const moved=axis.some((v,i)=>v&&Math.sign(v)!==Math.sign(lastAxes[i]))
+  if(pressed||moved)command()
   previous=b
   if(pressed){
    dispatch(pressed[1]);repeat=t+300

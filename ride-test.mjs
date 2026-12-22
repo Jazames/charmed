@@ -9,12 +9,14 @@ import {Scene,InstancedBufferAttribute} from './game/vendor/three.module.js'
 import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPose,valley,sites,home,route,clear,feedingSpot,treeImpact,flightPoint,freePosition,inGate,destination,prepareGoal,lessonHint,occupiedSites,ridingPartners,lunchPartner} from './game/world.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
+import {colorFilter} from './game/carousel.mjs'
+import {commandHistory,controller} from './game/controls.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
-import {guestName,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
+import {invitations,guestName,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
 import {shop,bikeShop,stops,rides,nearbyRide,castlePrince} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
@@ -27,6 +29,65 @@ import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute,foyer,princeSpot} from './game/hall.mjs'
 import {fresh,garment,ready,teacher,goods,word,homeSite,upgrade,offer,deliver,favorite,make,animals,foods,tick} from './game/rules.mjs'
 
+test('closet defaults to the quest, toggles mixed colors and isolates one from All',()=>{
+ const colors=colorFilter(4,2)
+ const visible=()=>[0,1,2,3].filter(color=>colors.has(color))
+ assert.deepEqual(visible(),[2])
+ colors.toggle(1)
+ assert.deepEqual(visible(),[1,2])
+ colors.toggle(2)
+ assert.deepEqual(visible(),[1])
+ colors.toggle(1)
+ assert.deepEqual(visible(),[])
+ colors.toggle(-1)
+ assert.equal(colors.has(-1),true)
+ colors.toggle(3)
+ assert.deepEqual(visible(),[3])
+ assert.equal(colorFilter(4,null).has(-1),true)
+ assert.equal(colorFilter(4,0).has(-1),false)
+})
+test('a carried helper is selected on the right page of ballroom invitations',()=>{
+ const s={...fresh(),pets:Array.from({length:18},(_,id)=>({id,name:petNames[id]}))}
+ let chosen
+ const ui={card:(pic,name,fn)=>({fn}),closeCard:()=>({}),
+  show:(id,title,text,list,back,q,index)=>{chosen=list[index]}}
+ s.carry=16
+ invitations(s,ui,'ball')
+ assert.equal(chosen.friend,s.pets[16])
+ s.carry=17
+ invitations(s,ui,'ball')
+ chosen.fn()
+ assert.equal(chosen.friend,s.pets[17])
+})
+test('prompt labels follow the last five commands and hold their early tie',()=>{
+ const history=commandHistory()
+ const pad=()=>history.record(true),keys=()=>history.record(false)
+ assert.deepEqual([pad(),keys(),pad(),pad(),pad()],[true,true,true,true,true])
+ assert.equal(keys(),true)
+ assert.equal(keys(),true)
+ assert.equal(keys(),false)
+ assert.equal(pad(),false)
+ assert.equal(pad(),false)
+ assert.equal(pad(),true)
+ history.reset()
+ assert.equal(keys(),false)
+})
+test('one held stick or pedal counts once even when menu navigation repeats',()=>{
+ let commands=0
+ const buttons=Array.from({length:16},()=>({pressed:false}))
+ const axes=[0,0,0,0],inputs=[]
+ const pad=controller(()=>[{axes,buttons}],key=>inputs.push(key),()=>{},()=>commands++)
+ pad.poll(0)
+ axes[0]=1
+ for(let t=1;t<1000;t+=20)pad.poll(t)
+ assert.ok(inputs.length>1)
+ assert.equal(commands,1)
+ axes[0]=0;pad.poll(1000)
+ buttons[7].pressed=true;pad.poll(1100);pad.poll(1200)
+ assert.equal(commands,2)
+ buttons[0].pressed=true;pad.poll(1300);pad.poll(1400)
+ assert.equal(commands,3)
+})
 const scene=new Scene()
 valley(scene)
 const {trees,rocks,clusters}=plantValley(scene,()=>{})

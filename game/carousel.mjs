@@ -7,8 +7,24 @@ export function column(index,center,count,direction){
  const offset=wrap(index-center,count)
  return offset>count/2||offset===count/2&&direction>0?offset-count:offset
 }
-/// <summary>Give the existing item buttons a shared scrolling row. Keep actions such as Turn and Back stationary.</summary>
-export function carousel(grid,nodes,count,initial,select){
+/// <summary>Start with the quest shade, or the entire rack when there is no color goal.</summary>
+export function colorFilter(count,preferred){
+ const all=Array.from({length:count},(_,i)=>i)
+ const enabled=new Set(all.includes(preferred)?[preferred]:all)
+ return {
+  /// <summary>Report the active state of a shade or the All button.</summary>
+  has(color){return color===-1?enabled.size===count:enabled.has(color)},
+  /// <summary>Isolate a color from All, otherwise flip just that color.</summary>
+  toggle(color){
+   if(color===-1){for(const i of all)enabled.add(i);return}
+   if(enabled.size===count)enabled.clear()
+   if(enabled.has(color))enabled.delete(color)
+   else enabled.add(color)
+  }
+ }
+}
+/// <summary>Keep card identities stable as the visible columns and optional color filter change.</summary>
+export function carousel(grid,nodes,count,initial,select,filters){
  const shelf=document.createElement('div'),viewport=document.createElement('div'),track=document.createElement('div')
  const commands=document.createElement('div'),position=document.createElement('span')
  shelf.className='shelf';viewport.className='viewport';track.className='track'
@@ -16,26 +32,41 @@ export function carousel(grid,nodes,count,initial,select){
  position.setAttribute('aria-live','polite')
  grid.classList.add('catalog')
  grid.append(shelf,commands);shelf.append(viewport);viewport.append(track)
- const tiles=nodes.slice(0,count).map((button,i)=>{
+ const tiles=nodes.slice(0,count).map(button=>{
   const cell=document.createElement('div')
   cell.className='cell'
   cell.append(button);track.append(cell)
   return cell
  })
- commands.append(...nodes.slice(count))
- let selected=Math.min(initial,count-1),center=selected,visible=0,animation,drag,wheelAt=0,command=count
+ const filterStart=filters?.start??nodes.length
+ commands.append(...nodes.slice(count,filterStart))
+ let swatch=filterStart,empty
+ if(filters){
+  const row=document.createElement('div')
+  row.className='swatches'
+  row.setAttribute('role','group');row.setAttribute('aria-label','Filter by color')
+  row.append(...nodes.slice(filterStart))
+  grid.prepend(row)
+  swatch+=filters.preferred==null?0:filters.preferred+1
+  empty=document.createElement('span')
+  empty.className='noMatches'
+  empty.setAttribute('role','status')
+  empty.textContent=filters.empty
+  shelf.append(empty)
+ }
+ let items=[],selected=Math.min(initial,count-1),center=0,visible=0,animation,drag,wheelAt=0,command=count
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- /// <summary>Every tile keeps its catalog index even when columns roll past the end.</summary>
+ /// <summary>Arrange the selected subset by column while leaving other cards outside the layout.</summary>
  function arrange(direction=0){
   animation?.cancel()
-  const scroll=count>visible
-  for(let i=0;i<count;i++){
-   const slot=scroll?column(i,center,count,direction):i-(count-1)/2
-   const tile=tiles[i]
+  const scroll=items.length>visible
+  items.forEach((index,i)=>{
+   const slot=scroll?column(i,center,items.length,direction):i-(items.length-1)/2
+   const tile=tiles[index]
    tile.hidden=Math.abs(slot)>(visible-1)/2+(direction&&slot*direction<0?1:0)
    tile.inert=Math.abs(slot)>(visible-1)/2
    if(!tile.hidden)tile.style.setProperty('--slot',slot)
-  }
+  })
   if(direction&&scroll&&!reduced.matches){
    const distance=direction*viewport.clientWidth/visible
    animation=track.animate([{transform:'translateX('+distance+'px)'},{transform:'translateX(0)'}],
@@ -44,36 +75,62 @@ export function carousel(grid,nodes,count,initial,select){
  }
  /// <summary>Arrow, wheel, swipe, keyboard and gamepad all advance exactly one item.</summary>
  function slide(step){
-  if(count<2)return
-  const next=wrap(selected+step,count)
-  center=wrap(center+step,count)
+  if(items.length<2)return
+  const next=items[wrap(items.indexOf(selected)+step,items.length)]
+  center=wrap(center+step,items.length)
   arrange(step)
   select(next)
  }
- /// <summary>Up and down enter or leave the action row. Left and right stay in their current row.</summary>
+ /// <summary>Navigate the colors, items and commands as separate rows, skipping an empty shelf.</summary>
  function move(focus,delta){
   const step=Math.sign(delta)
   if(Math.abs(delta)>1){
-   if(count<nodes.length)select(focus<count?command:selected)
+   const rows=[...(filters?[swatch]:[]),...(items.length?[selected]:[]),command]
+   if(rows.length>1)select(rows[wrap(rows.indexOf(focus)+step,rows.length)])
   }else if(focus<count)slide(step)
-  else if(nodes.length-count>1)select(count+wrap(focus-count+step,nodes.length-count))
+  else if(focus>=filterStart)select(filterStart+wrap(focus-filterStart+step,nodes.length-filterStart))
+  else if(filterStart-count>1)select(count+wrap(focus-count+step,filterStart-count))
  }
  /// <summary>Remember pointer previews without moving the button out from under the pointer.</summary>
  function highlight(i){
+  if(i>=filterStart){swatch=i;return}
   if(i>=count){command=i;return}
   selected=i
-  if(tiles[i].inert){center=i;arrange()}
-  position.textContent=(i+1)+' / '+count
+  const offset=items.indexOf(i)
+  if(tiles[i].inert){center=offset;arrange()}
+  position.textContent=(offset+1)+' / '+items.length
  }
- /// <summary>Use an odd number of slots when scrolling so the selected tile stays centered.</summary>
+ /// <summary>Resize only when the number of columns changes. Text height never resets the scroll.</summary>
  function resize(){
   const em=parseFloat(getComputedStyle(grid).fontSize)
   const room=Math.max(3,Math.floor((shelf.clientWidth/em-5.6)/8.4))
-  visible=count<=room?count:Math.min(9,room%2?room:room-1)
-  shelf.classList.toggle('scrolling',count>visible)
-  viewport.style.setProperty('--visible',visible)
-  center=selected
+  const slots=items.length<=room?items.length:Math.min(9,room%2?room:room-1)
+  if(visible===slots)return
+  visible=slots
+  shelf.classList.toggle('scrolling',items.length>visible)
+  viewport.style.setProperty('--visible',Math.max(1,visible))
+  center=Math.max(0,items.indexOf(selected))
   arrange()
+ }
+ /// <summary>Recalculate visible indices without replacing the swatch or the outfit under focus.</summary>
+ function filter(){
+  items=[]
+  tiles.forEach((tile,i)=>{
+   tile.hidden=tile.inert=true
+   if(!filters||filters.matches(i))items.push(i)
+  })
+  if(filters){
+   for(let i=filterStart;i<nodes.length;i++){
+    nodes[i].setAttribute('aria-pressed',String(filters.state.has(i-filterStart-1)))
+   }
+   empty.hidden=!!items.length
+   viewport.hidden=!items.length
+  }
+  selected=items.includes(selected)?selected:items[0]
+  position.hidden=items.length<2
+  visible=-1
+  resize()
+  if(items.length)highlight(selected)
  }
  if(count>3){
   for(const step of [-1,1]){
@@ -106,8 +163,14 @@ export function carousel(grid,nodes,count,initial,select){
  viewport.onpointerup=viewport.onpointercancel=()=>{drag=null}
  const observer=new ResizeObserver(resize)
  observer.observe(shelf)
- resize()
- return {move,highlight,
+ filter()
+ return {move,highlight,initial:initial>=count?initial:selected??swatch,
+  /// <summary>Update the filter and preview the first matching item without moving focus off the color.</summary>
+  toggle(color){
+   filters.state.toggle(color)
+   filter()
+   return selected
+  },
   /// <summary>Ignore hover events generated by moving tiles under an idle mouse.</summary>
   hovering:()=>!drag&&animation?.playState!=='running',
   /// <summary>Stop observing the old menu before changing rooms.</summary>
