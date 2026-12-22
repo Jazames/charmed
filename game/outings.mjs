@@ -1,26 +1,44 @@
-import {group,part,tube,rider,pet,batchParts} from './art.mjs'
+import {group,part,tube,rider,pet,batchParts,carrier} from './art.mjs'
 import {animals,colors} from './rules.mjs'
-import {MathUtils} from './vendor/three.module.js'
+import {companionSeat} from './bikes.mjs'
+import {MathUtils,Vector3} from './vendor/three.module.js'
 
-const gold='#f8b845',teal='#157e86',pink='#d94673'
-/// <summary>Keep a companion on the rider's back while riding and in their arms on foot.</summary>
-export function companion(hero,q){
+const gold='#f8b845'
+/// <summary>Lift a resident from the princess's arms into the nearest unoccupied bicycle basket.</summary>
+export function companion(hero,q,s){
  if(!q)return
  const bag=group(hero.root)
  const friend=pet(bag,animals[q.id],q.rare)
  friend.scale.setScalar(friend.userData.fit(.59,.81,.38))
- const sling=group(bag)
- part(sling,teal,0,.06,0,.316,.174,.238)
- part(sling,gold,0,.127,0,.319,.06,.24)
- part(sling,pink,0,.063,-.222,.084,.086,.037,'rock')
- batchParts(sling)
+ const destination=new Vector3(),frame=hero.frame
+ let seatPoint
+ if(frame&&s){
+  const slot=hero.horse?null:companionSeat(s)
+  if(slot){
+   if(slot.x)carrier(frame,false,slot.x)
+   seatPoint=new Vector3(slot.x,slot.y,slot.z)
+  }else{
+   const x=s.frontGuest?0:(s.guest?1:-1)*(hero.horse.width+.092)
+   seatPoint=new Vector3(x,x?1.393:1.686,-.794)
+   part(frame,'#57312b',x,seatPoint.y-.15,-.794,.262,.191,.254)
+   part(frame,gold,x,seatPoint.y-.049,-.794,.269,.069,.26)
+  }
+  part(frame,'#efabb4',seatPoint.x,seatPoint.y-.035,seatPoint.z,.24,.058,.208)
+ }
  let pickup
  /// <summary>Remember the pet's position so the lift starts there even if the player walks off.</summary>
  hero.lift=bed=>{pickup={bed,start:performance.now()/1000}}
- /// <summary>Lift the resident into the rider’s arms and transfer them to the sling when mounting.</summary>
+ /// <summary>Lift the resident into the rider’s arms and transfer them to the basket when mounting.</summary>
  hero.carry=({seat=0,t,hide=false,walker})=>{
   bag.visible=!hide
-  bag.position.set(0,1.219+(hero.horse?.758:.14)*seat+.012*Math.sin(t*4),.443-(hero.horse?.985:.692)*seat)
+  bag.position.set(0,1.219+.012*Math.sin(t*4),.443)
+  if(seatPoint&&seat>0){
+   const u=MathUtils.smoothstep(seat,.04,.94),lift=Math.sin(Math.PI*u)
+   destination.copy(seatPoint).multiply(frame.scale).applyQuaternion(frame.quaternion).add(frame.position)
+   bag.position.lerp(destination,u)
+   bag.position.y+=lift*(hero.horse?.86:.45)
+   if(seatPoint.z<0)bag.position.x+=lift*(frame.position.x<0?-.67:.67)
+  }
   if(pickup){
    const {bed,start}=pickup,root=hero.root
    const u=MathUtils.smoothstep(t-start,.13,.89)
@@ -40,7 +58,6 @@ export function companion(hero,q){
    }
   }
   friend.rotation.y=seat*Math.PI+.17*Math.sin(t*1.8)
-  sling.visible=seat>.3
   friend.userData.pose(t,.55,0,true)
   return pickup?Math.sin(Math.PI*MathUtils.smoothstep(t-pickup.start,0,.78)):0
  }

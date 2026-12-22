@@ -41,6 +41,9 @@ for(const side of [-1,1]){
 export const bowls=[-1,1].flatMap(side=>[-3.7,.1,3.9].map(v=>({
  ...worldPoint(places.dining,side*3.92,v),u:side*4.94,v,face:places.dining.angle+side*Math.PI/2
 })))
+const flyers=new Set([1,2,9,12,13,26,27,28,31])
+/// <summary>Allow winged species to walk short hops. Penguins always stay on foot.</summary>
+export function takesFlight(id,length){return length>2.45&&flyers.has(id)}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 /// <summary>Find clear idle spots inside a preferred room without blocking any of the entrances.</summary>
 function roam(area,seed,peers,large){
@@ -72,7 +75,7 @@ export function beds(pets,previous=[],carry,resting){
   const large=rest==='straw'
   const spot=roam(area,3.8*i+q.id+3.29,residents,large)
   residents.push({i,q,...spot,area,rest,large,radius:Math.max(.31,heights[q.id]*.46),task:'roam',path:[],face:i*2.39,
-   wait:1+(i*2.23)%14,cycle:(i*3)%9,y:0,speed:0,sleep:0,next:0})
+   flight:0,flying:false,wait:1+(i*2.23)%14,cycle:(i*3)%9,y:0,speed:0,sleep:0,next:0})
  })
  return residents
 }
@@ -113,6 +116,10 @@ function chooseTrip(b,peers,night){
   target=roam(b.area,b.i*5.14+cycle*8.17,peers,b.large)
  }
  b.task=task;b.target=target;b.path=hallRoute(b,target)
+ // Decide once for the whole route, including short segments between turns and doorways.
+ let length=0,from=b
+ for(const point of b.path){length+=distance(from,point);from=point}
+ b.flying=takesFlight(b.q.id,length)
  b.wait=task==='sleep'?(night?65:22):task==='eat'?10:task==='work'?8:10+(b.i*5+cycle*7)%15
 }
 /// <summary>Pass on the right in shared aisles. Keep the next waypoint in sight to avoid slipping behind a wall.</summary>
@@ -155,13 +162,22 @@ export function stepResidents(members,p,dt,time){
   while(next&&distance(b,next)<.08){b.path.shift();next=b.path[0]}
   const resting=!next&&b.task==='sleep'
   b.sleep+=((resting?1:0)-b.sleep)*Math.min(1,delta*2)
-  const height=resting?b.target.y:0
-  b.y+=Math.min(1,delta*4)*(height-b.y)
+  const air=next&&b.flying&&!pause
+  const approach=air&&b.path.length===1?Math.min(1,distance(b,next)/1.72):1
+  const perch=resting||air&&b.task==='sleep'?b.target.y:0
+  const height=air?(b.rest==='perch'?1.58:1.04)*approach+perch*(1-approach):perch
+  b.flight+=((air?Math.min(1,approach*2):0)-b.flight)*Math.min(1,delta*9)
+  b.y+=Math.min(1,delta*(b.flying?7:4))*(height-b.y)
   let speed=0
-  if(next&&!pause&&b.y<.22){
-   speed=b.running&&next===runEnd?4.25:b.large?2.04:1.72+.12*(b.i%4)
+  if(next&&!pause&&(air||b.y<.22)){
+   speed=air?3.68:b.running&&next===runEnd?4.25:b.large?2.04:1.72+.12*(b.i%4)
    const stride=Math.min(distance(b,next),speed*delta)
-   const heading=strideAround(b,members,p,next,stride)
+   let heading
+   if(air){
+    // Follow the same open gates and rooms, passing above the walkers.
+    heading=Math.atan2(next.x-b.x,next.z-b.z)
+    walkHall(b,Math.sin(heading)*stride,Math.cos(heading)*stride)
+   }else heading=strideAround(b,members,p,next,stride)
    b.face+=Math.atan2(Math.sin(heading-b.face),Math.cos(heading-b.face))*Math.min(1,delta*7)
   }else if(!next){
    const face=b.target?.face??(d<3.4?Math.atan2(p.x-b.x,p.z-b.z):b.face)

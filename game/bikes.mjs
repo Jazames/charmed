@@ -31,6 +31,13 @@ export function selectRide(s,q){
  s.mount=q.site??ponyId
 }
 
+/// <summary>Leave seats taken by new guests alone. A full bike clips a small side basket to the rack.</summary>
+export function companionSeat(s){
+ if(!s.guest)return {x:0,y:1.099,z:-.782}
+ if(s.garage?.basket&&!s.frontGuest)return {x:0,y:1.253,z:.88}
+ return {x:.57,y:.887,z:-.782}
+}
+
 /// <summary>Credit the first bike toward the pair, including when buying the other model separately.</summary>
 export function price(s,item){
  const g=s.garage

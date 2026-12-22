@@ -227,7 +227,7 @@ export function createHall(){
    if(t<b.next)continue
    m.userData.setDistant?.(dist>Math.max(4.5,b.radius*4.6))
    const snooze=b.sleep,eating=b.task==='eat'&&!b.path.length,working=b.task==='work'&&!b.path.length
-   const phase=t+i*1.76,pace=Math.min(1,b.speed*.57),nibble=eating?.53+.46*Math.sin(phase*5):0
+   const phase=t+i*1.76,pace=Math.min(1,b.speed*.57)+.62*b.flight,nibble=eating?.53+.46*Math.sin(phase*5):0
    const turn=dist<2.5&&!b.path.length&&!eating&&snooze<.1
    m.rotation.y=turnTo(m.rotation.y,turn?Math.atan2(dx,dz):b.face,b.speed>.1?.53:.18)
    m.rotation.order='YXZ'
@@ -238,7 +238,7 @@ export function createHall(){
    m.position.set(x+Math.cos(b.face)*lean*.48,.055+b.y+lean*.155,z-Math.sin(b.face)*lean*.48)
    m.scale.set(b.scale,b.scale*(1+snooze*.022*Math.sin(phase*2)),b.scale)
    m.userData.pose(phase,turn?.83:0,pace,snooze>.42,nibble,working?.82:0)
-   b.next=t+(dist<6?.029:dist<11?.077:.19)
+   b.next=t+(b.flight>.05?.029:dist<6?.029:dist<11?.077:.19)
    if(!snooze&&dist<3.8&&(!closest||dist<closest.dist))closest={q,dist,x,z}
   }
   if(closest&&t-lastCall>8){

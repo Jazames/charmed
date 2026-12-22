@@ -111,11 +111,12 @@ function wicker(){
  return willow
 }
 /// <summary>Turn the buckles outwards on both ends of the bike, with a raised rack at the front.</summary>
-function carrier(root,front){
- const rack=group(root,0,front?.154:0,front?.098:0)
+export function carrier(root,front,side=0){
+ const rack=group(root,side,side?-.212:front?.154:0,front?.098:0)
+ if(side)for(const z of [-.9,-.64])rod(root,'#804126',.025,[.1,.9,z],[side,.68,z])
  if(front)rack.rotation.y=Math.PI
  const basket=new T.Mesh(new T.CylinderGeometry(.342,.268,.293,32,1,true),new T.MeshStandardMaterial({map:wicker(),side:T.DoubleSide}))
- basket.name=front?'Front basket':'Rear basket'
+ basket.name=side?'Side basket':front?'Front basket':'Rear basket'
  basket.scale.z=.823;basket.position.set(0,1.036,-.782);rack.add(basket)
  tube(rack,'#804126',0,.889,-.782,.269,.024,.222)
  for(let [y,r] of [[.905,.269],[1.181,.339]]){
@@ -126,7 +127,7 @@ function carrier(root,front){
   const strap=box(rack,'#804126',.145*j,1.036,-1.006,.025,.146,.017)
   strap.rotation.set(-.195,-.424*j,0)
   part(rack,'#e2a84c',.15*j,1.079,-1.03,.018)
-  rod(root,'#e2a84c',.013,[.07*j,.396,front?.68:-.68],[.198*j,front?1.018:.864,front?.915:-.817])
+  if(!side)rod(root,'#e2a84c',.013,[.07*j,.396,front?.68:-.68],[.198*j,front?1.018:.864,front?.915:-.817])
  }
 }
 /// <summary>Fit the selected frame with fenders, spokes, saddle, brass bell and wicker carriers.</summary>

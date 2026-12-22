@@ -16,7 +16,7 @@ import {tumblePose} from './fall.mjs'
 import {sites,valley,openStretch,occupiedSites,escortPose} from './world.mjs'
 import {createHall} from './hall.mjs'
 import {rooms,princeSpot,roomAt,annexes,places} from './castlePlan.mjs'
-import {residentScale} from './residents.mjs'
+import {residentScale,takesFlight} from './residents.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
 import {shops,princes,park,castlePrince,stops} from './town.mjs'
@@ -196,7 +196,7 @@ export function rebuild(s,p,person,resting){
   hall??=createHall();residents=hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
  royalRider=person&&!p.inside?prince(actors,person,true):null
- hero=createPlayer(actors,p.inside&&!s.ball?{...s,castleCamera:true}:s,true,p.inside?null:ridingPony(s));companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ hero=createPlayer(actors,p.inside&&!s.ball?{...s,castleCamera:true}:s,true,p.inside?null:ridingPony(s));companion(hero,s.pets[s.carry],p.inside?null:s);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
  shadow(hero.root,.49);shadow(hero.frame,hero.horse?.9:.58)
  groundPet=resting?placePet(resting,p.inside):null
  dish=null;reaching=0
@@ -559,27 +559,39 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   const scale=m.userData.wildScale
   let idleAngle=e.i===0?.7:Math.sin(e.i*23)*2.4
   let angle=idleAngle+.18*Math.sin(t*.56+e.i)
-  let stride=0
+  let stride=0,flight=0
   if(e.escape){
    const {time,angle:away}=e.escape
    angle=time<1.48?away:away+Math.PI
    stride=1.54*T.MathUtils.smoothstep(time,.06,.35)*(1-T.MathUtils.smoothstep(time,1.09,1.34))
+   if(takesFlight(a.id,e.escape.distance))flight=stride/1.54
   }else if(called){
    angle=Math.atan2(p.x-e.meeting.x,p.z-e.meeting.z)
-   stride=Math.min(1,progress*14,(1-progress)*12,Math.hypot(e.meeting.x-e.from.x,e.meeting.z-e.from.z))
+   const length=Math.hypot(e.meeting.x-e.from.x,e.meeting.z-e.from.z)
+   stride=Math.min(1,progress*14,(1-progress)*12,length)
+   if(takesFlight(a.id,length)){
+    flight=stride
+    stride+=.6*flight
+   }
+   e.returnDistance=0
   }else{
    let offset=Math.hypot(e.dx,e.dz)
    if(offset>.001){
+    e.returnDistance=Math.max(offset,e.returnDistance||0)
     angle=Math.atan2(-e.dx,-e.dz)
     let step=Math.min(1,dt*1.82/offset)
     e.dx*=1-step;e.dz*=1-step;stride=Math.min(1,offset*4)
-   }
+    if(takesFlight(a.id,e.returnDistance)){
+     flight=Math.min(1,(e.returnDistance-offset)*1.6,offset*1.6)
+     stride+=.6*flight
+    }
+   }else e.returnDistance=0
   }
   e.attention+=((called||stride?1:0)-e.attention)*(1-Math.exp(-dt*7))
   let diff=angle-e.heading
   e.heading+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*(e.escape?14:6)))
   m.rotation.y=e.heading;m.scale.setScalar(scale)
-  m.position.set(a.x+e.dx,.018+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
+  m.position.set(a.x+e.dx,.018+.66*flight+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
   if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
    const bite=called&&e.gift?Math.sin(Math.PI*T.MathUtils.smoothstep(e.gift,.4,.92)*2)**2:0
    let cue=m.userData.pose(t+e.i*2.734,e.attention,stride,false,bite)

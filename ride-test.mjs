@@ -1,5 +1,5 @@
 import {onFloor,places,worldPoint,annexes,entrance,restoreHall,portals,roomAt,basin,inSauna} from './game/castlePlan.mjs'
-import {berths,bowls,stepResidents,profile,residentScale} from './game/residents.mjs'
+import {berths,bowls,stepResidents,profile,residentScale,takesFlight} from './game/residents.mjs'
 import {showcase} from './game/clothing/wardrobe.mjs'
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
@@ -27,7 +27,7 @@ import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {saddle} from './game/saddle.mjs'
-import {city,basket,mountain,electric,hybrid,bikeFor,rideFor,selectRide,ridingPony,ponyId,price,purchase,validGarage} from './game/bikes.mjs'
+import {city,basket,mountain,electric,hybrid,bikeFor,rideFor,selectRide,ridingPony,ponyId,companionSeat,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices,icon} from './game/pictures.mjs'
 import {selectAnimalStyle} from './game/animalStyle.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
@@ -233,6 +233,17 @@ test('bike upgrades credit earlier purchases, swap for free and survive old and 
   }
  }
  assert.equal(validGarage({garage:{model:'hybrid',mountain:true}}),false)
+})
+
+test('a carried pet sits in an open basket without displacing either new friend',()=>{
+ const s=fresh()
+ assert.equal(companionSeat(s).z,-.782)
+ s.guest={id:0,name:'Pip'}
+ assert.ok(companionSeat(s).x>.5)
+ s.garage={basket:true}
+ assert.equal(companionSeat(s).z,.88)
+ s.frontGuest={id:3,name:'Maple'}
+ assert.ok(companionSeat(s).x>.5)
 })
 
 test('only a resident pony can be saddled and picking a bike preserves its upgrades and both guests',()=>{
@@ -583,6 +594,26 @@ test('every species has a suitable reachable bed and a daily routine independent
  const mock={userData:{fit:h=>h}}
  assert.ok(residentScale(40,mock)>residentScale(5,mock)&&residentScale(5,mock)>residentScale(0,mock))
 })
+test('flying birds use the open gates, land on arrival and walk short errands',()=>{
+ for(const id of [1,2,9,12,13,26,27,28,31]){
+  assert.equal(takesFlight(id,2),false)
+  assert.equal(takesFlight(id,4),true)
+ }
+ for(const id of [20,29,36,49])assert.equal(takesFlight(id,20),false)
+ const team=beds([animals[1],animals[9],animals[20]])
+ const flown=new Set(),landed=new Set()
+ for(let i=0;i<1200;i++){
+  stepResidents(team,entrance,.05,i*.05)
+  for(const b of team){
+   assert.ok(onFloor(b.x,b.z))
+   if(b.flight>.8&&b.y>.6)flown.add(b.q.id)
+   if(flown.has(b.q.id)&&!b.path.length&&b.flight<.01)landed.add(b.q.id)
+  }
+ }
+ assert.deepEqual([...flown].sort(),[1,9])
+ assert.equal(landed.size,2)
+})
+
 test('display one favorite per color, preserving the empty stand across saves',()=>{
  const s={...fresh(),closet:[garment(0,0),garment(1,4),garment(1,8)]}
  assert.equal(showcase(s)[0],null)

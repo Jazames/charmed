@@ -140,8 +140,9 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  const message='<p role="status">'+desc+'</p>'
  const top=interaction?'<section id="actions">'+wish+'<header>'+heading+message+'</header>':'<section id="panel">'+heading+wish+message
  const filters=id==='closet'?closetFilters(list,chosenFriend()):null
+ const petPicker=['friends','invitePet','castleCatch','opponents'].includes(id)
  const controls=list.map(a=>{
-  const name=(a.outfit||id==='kitchen'&&a.recipe!=null)?'<span class="tileName">'+a.name+'</span>':a.name
+  const name=(a.outfit||petPicker&&a.friend||id==='kitchen'&&a.recipe!=null)?'<span class="tileName">'+a.name+'</span>':a.name
   return '<button class="'+a.cls+'"><b>'+a.pic+'</b>'+name+'</button>'
  }).join('')
  $('menu').innerHTML=illustrated(brand+top+'<div class="grid">'+controls+'</div></section>')
@@ -149,7 +150,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  $('menu').dataset.screen=id
  const grid=$('menu').querySelector('.grid')
  choices=[...grid.querySelectorAll('button')]
- const count=list.findIndex(item=>!item.outfit&&item.recipe==null&&item.product==null)
+ const count=list.findIndex(item=>!(petPicker&&item.friend)&&!item.outfit&&item.recipe==null&&item.product==null)
  if(count>0||filters){
   shelf=carousel(grid,choices,count,idx,select,filters)
   idx=shelf.initial
@@ -288,7 +289,7 @@ function track(id,pendingSite){
  clearMissionRoute()
  delete s.shopTrip
  if(animals[id]&&s.pets.some(q=>q.id===id)){
-  if(p.inside)return friends(Math.floor(s.pets.findIndex(q=>q.id===id)/6)*6)
+  if(p.inside)return friends(s.pets.findIndex(q=>q.id===id))
   go();return returnHome()
  }
  delete s.goalSite
@@ -980,9 +981,9 @@ function startTable(kind,q){
  const exit=()=>{table.dispose();table=null;gameRoom()}
  table=tabletop(kind,q,{exit,restart:()=>startTable(kind,q),effect,nearby})
 }
-/// <summary>Browse castle residents and replay their arrival.</summary>
+/// <summary>Keep all residents on one wrapping shelf, focused on the selected friend.</summary>
 function friends(n=0){
- const list=s.pets.slice(n,n+6).map(q=>{
+ const list=s.pets.map(q=>{
   const label=q.name+' works in the '+R.job(q.id)+' and makes '+word(goods[q.id])
   const item=card(icon(animals[q.id].label)+(q.rare?'✨':'')+' → '+icon(goods[q.id]),petLabel(q.name)+(q.away?'<small>Away</small>':''),()=>{
    const i=s.pets.indexOf(q)
@@ -992,9 +993,7 @@ function friends(n=0){
   item.friend=q
   return item
  })
- if(n)list.push(card('◀','Previous',()=>friends(n-6)))
- if(s.pets.length>n+6)list.push(card('▶','Next',()=>friends(n+6)))
- show('friends','🐾 Friends','Pick a friend to see their home.',[...list,closeCard(go)],go)
+ show('friends','🐾 Friends','Pick a friend to bring along.',[...list,closeCard(go)],go,null,n)
 }
 /// <summary>Focus the requested recipe by ID even when learned recipes have gaps.</summary>
 function kitchen(preferred){
