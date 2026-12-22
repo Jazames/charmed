@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js'
 import {bicycle,rod,box} from '../art.mjs'
+import {saddle} from '../saddle.mjs'
 import {joint} from './surface.mjs'
 import {reach,walkCycle} from './motion.mjs'
 import {portrait,tones} from './face.mjs'
@@ -27,8 +28,9 @@ function pedal(frame,side){
  }
 }
 /// <summary>Construct the playable character. Only the vehicle is shared with the town scene.</summary>
-export function createPlayer(parent,s,bike){
- const root=joint(parent),frame=bike?joint(root):null,vehicle=bike?bicycle(frame,s):null
+export function createPlayer(parent,s,bike,pony=null){
+ const root=joint(parent),frame=bike?joint(root):null,vehicle=bike&&!pony?bicycle(frame,s):null
+ const horse=bike&&pony?saddle(frame,pony):null
  const pivot=joint(root),hips=joint(pivot),spine=joint(hips,0,.139),body=joint(spine,0,-.139)
  const head=joint(body,0,.938),skin=tones[s.skin],fabric=palette(s)
  const emote=s.display?null:portrait(head,s.skin,s.hair,fabric.main)
@@ -37,7 +39,7 @@ export function createPlayer(parent,s,bike){
  if(s.display)head.visible=false
  const limbs=[-1,1].map(side=>({
   side,leg:limb(pivot,false,skin,fabric,side),arm:limb(pivot,true,skin,fabric,side),
-  ...hand(pivot,skin,side),boot:shoe(pivot,fabric),turn:bike?pedal(frame,side):null
+  ...hand(pivot,skin,side),boot:shoe(pivot,fabric),turn:vehicle?pedal(frame,side):null
  }))
  const palms=limbs.map(l=>l.palm)
  const legs=[],gait=walkCycle()
@@ -51,6 +53,7 @@ export function createPlayer(parent,s,bike){
  function animate(t,p,attention=0,boarding=bike?1:0,whistle=0,sideStep=1,fall=null,pose=null){
   const phase=p.steps||0,crank=p.cadence||0,turn=p.steer||0
   const seat=ease(boarding,.03,.94),lift=Math.sin(Math.PI*seat)
+  const bounce=horse?.animate(t,p,seat)||0
   const walk=gait(t,phase,!!p.moving&&!p.bike,root.rotation.y,!!fall||seat===1)
   const {stride}=walk
   const tuck=fall?.tuck||0,crouch=fall?.crouch||0,prone=fall?.prone||0
@@ -60,13 +63,13 @@ export function createPlayer(parent,s,bike){
   pivot.rotation.x=angle
   pivot.position.set(0,1-Math.cos(angle)+(fall?.height||0),-Math.sin(angle))
   hips.position.set(sway-sideStep*lift*.081,
-   1.013+.143*seat+.096*lift-.033*stride**2-.485*crouch+.009*seat*Math.cos(2*crank),
+   1.013+(horse?.76+bounce:.143+.009*Math.cos(2*crank))*seat+(horse?.288:.096)*lift-.033*stride**2-.485*crouch,
    -.174*seat-.18*crouch)
-  spine.rotation.set(.384*seat+.157*lift+.72*tuck+.753*crouch+.036*attention,
+  spine.rotation.set((horse?.12:.384)*seat+.157*lift+.72*tuck+.753*crouch+.036*attention,
    -.202*sideStep*lift-.095*stride-idle*2.6+.029*Math.sin(t*1.2),
    -idle*1.27+sideStep*.1*lift+.052*stride+.071*dance*Math.sin(phase))
   spine.position.y=.139+.005*Math.sin(t*2.63)+.013*dance*Math.cos(phase*2)
-  head.rotation.set(-.339*seat+.023*Math.sin(1.93*t)+.246*attention-.078*whistle+.362*tuck-.32*crouch,
+  head.rotation.set((horse?-.09:-.339)*seat+.023*Math.sin(1.93*t)+.246*attention-.078*whistle+.362*tuck-.32*crouch,
    -.221*turn+.25*prone+.094*Math.sin(1.17*t)*(1-attention)+.19*dance*Math.sin(phase*.5),
    -.42*(p.lean||0)+.034*Math.sin(t*.98))
   const pain=fall?.wince||0,pluck=fall?.pears?.find(pear=>pear.grab>0)
@@ -92,7 +95,7 @@ export function createPlayer(parent,s,bike){
   for(const {side,leg,arm,palm,fingers,boot,turn:spin} of limbs){
    const lead=side===sideStep,step=side*stride,call=side===1?whistle:0
    const swing=Math.max(0,side*walk.lift)
-   hip.set(side*(.101+.03*seat),0,0).add(hips.position)
+   hip.set(side*(.101+(horse?.082:.03)*seat),0,0).add(hips.position)
    foot.set(side*(.112+.055*dance+idle*.54),.097+.132*swing,.269*step-idle*side*2.24)
    const mount=ease(boarding,lead?.1:.39,lead?.78:.985)
    const arc=Math.sin(Math.PI*mount)
@@ -101,6 +104,12 @@ export function createPlayer(parent,s,bike){
     foot.x+=arc*sideStep*(lead?.33:-.09)
     foot.y+=arc*(lead?.5:.134)
     foot.z+=arc*(lead?.21:-.053)
+   }
+   if(horse){
+    foot.lerp(line.set(side*horse.width*1.14,.977+bounce,.007),mount)
+    foot.x+=sideStep*arc*(lead?.43:-.12)
+    foot.y+=arc*(lead?.92:.21)
+    forward.x=side*.68*seat
    }
    if(pose?.seated){
     foot.set(side*(pose.straddle?.29:.14),pose.slide?.796:.455,pose.slide?.894:.486)
@@ -117,7 +126,7 @@ export function createPlayer(parent,s,bike){
    const grip=ease(boarding,lead?.035:.195,lead?.62:.79)
    const space=clothes.clearance
    grasp.set(side*(.321+space+.043*Math.abs(stride))+sway,.987+.044*Math.abs(step)+space*.46,.077-.222*step+space*.47+idle*side)
-   grasp.lerp(line.set(side*.304,1.294,.405),grip)
+   grasp.lerp(horse?line.set(side*.224,2.003+bounce,.235):line.set(side*.304,1.294,.405),grip)
    grasp.lerp(line.set(side*.118,1.239,.441),attention)
    if(call){
     line.set(.056,-.189,.224).applyQuaternion(head.quaternion).add(head.position)
@@ -155,8 +164,9 @@ export function createPlayer(parent,s,bike){
    palm.rotateX(.683*closed)
    fingers.rotation.z=-side*(.974*closed+.238*call)
   }
+  horse?.hold(palms,seat)
   clothes.drape?.(Math.max(ease(boarding,0,.71),tuck,crouch,pose?.seated?1:0),legs,dance,walk)
  }
  animate(0,{steps:0})
- return {root,frame,head,palms,body,animate}
+ return {root,frame,head,palms,body,animate,horse}
 }

@@ -11,6 +11,26 @@ export function bikeFor(s){
  return catalog.find(b=>b!==basket&&b.id===s.garage?.model)??city
 }
 
+export const ponyId=36
+const horse={horse:true,name:'Pony'}
+
+/// <summary>Keep a particular pony selected even if another resident leaves the roster.</summary>
+export function ridingPony(s){
+ if(s.mount==null)return
+ return s.pets.find((q,i)=>q.id===ponyId&&(q.site??ponyId)===s.mount&&!q.away&&s.carry!==i)
+}
+
+/// <summary>Keep the bicycle and its upgrades available if the pony is away or being carried.</summary>
+export function rideFor(s){return ridingPony(s)?horse:bikeFor(s)}
+
+/// <summary>Saddle a resident or switch back to the last bike without losing a passenger.</summary>
+export function selectRide(s,q){
+ if(!q){delete s.mount;return}
+ if(q.id!==ponyId||q.away||!s.pets.includes(q))return
+ if(s.pets[s.carry]===q)delete s.carry
+ s.mount=q.site??ponyId
+}
+
 /// <summary>Credit the first bike toward the pair, including when buying the other model separately.</summary>
 export function price(s,item){
  const g=s.garage
@@ -39,6 +59,7 @@ export function purchase(s,item){
  if(cost>s.coins)return false
  s.coins-=cost
  s.garage=fitting(s,item)
+ if(item!==basket)selectRide(s)
  return true
 }
 

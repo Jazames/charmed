@@ -310,7 +310,7 @@ export function grazer(parent,a,rare=false){
  const lean=Math.atan2(y,z)+Math.asin(min(.996,delta/reach))
  /// <summary>Plant each supporting hoof, fold the opposite leg and cant the head to chew.</summary>
  function pose(t,attention,stride,quiet,bite){
-  const phase=t*(id===5?6.8:8.64)
+  const phase=api.root.userData.ridePhase??t*(id===5?6.8:8.64)
   const walk=min(1.38,stride),rest=(1-attention)*(quiet?.13:1)*max(0,1-walk)
   const nod=rest*max(0,sin(t*.728))**.82
   const feed=id===16?-.34*nod:nod*lean

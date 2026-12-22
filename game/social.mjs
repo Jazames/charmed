@@ -2,10 +2,11 @@ import {animalTrip} from './world.mjs'
 import {greetings,invitation,foodThanks,packed} from './dialogue.mjs'
 import {animals,foods,word,goods,job} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
+import {ponyId} from './bikes.mjs'
 import {stops,princes,rides,castlePrince} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
-export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting}){
+export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting,ridePony}){
  let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
@@ -59,6 +60,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    return show('pet',petLabel(q.name),q.name+' is visiting '+host.name+'.',[...list,closeCard(go)],go,q)
   }
   const holding=s.carry===i
+  if(q.id===ponyId)list.push(card('🐴','Ride '+q.name,()=>ridePony(q),'main'))
   list.push(card('🐾',holding?'Send home':'Pick up',()=>{
    if(holding)delete s.carry
    else{
@@ -77,7 +79,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    if(p.inside)list.push(card('♟','Game room',()=>approachRoom('games')))
    list.push(card('👑','Visit a prince',()=>{s.carry=i;save();town(q)}))
   }
-  show('pet',petLabel(q.name),job(q.id)+' · '+word(goods[q.id]),[...list,closeCard(go)],go,q,holding?1:0)
+  show('pet',petLabel(q.name),job(q.id)+' · '+word(goods[q.id]),[...list,closeCard(go)],go,q,holding&&q.id!==ponyId?1:0)
  }
  /// <summary>Return a checked-in pet, leaving any previous companion safe at home.</summary>
  function pickup(q){

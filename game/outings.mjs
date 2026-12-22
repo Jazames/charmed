@@ -20,7 +20,7 @@ export function companion(hero,q){
  /// <summary>Lift the resident into the rider’s arms and transfer them to the sling when mounting.</summary>
  hero.carry=({seat=0,t,hide=false,walker})=>{
   bag.visible=!hide
-  bag.position.set(0,1.219+.14*seat+.012*Math.sin(t*4),.443-.692*seat)
+  bag.position.set(0,1.219+(hero.horse?.758:.14)*seat+.012*Math.sin(t*4),.443-(hero.horse?.985:.692)*seat)
   if(pickup){
    const {bed,start}=pickup,root=hero.root
    const u=MathUtils.smoothstep(t-start,.13,.89)

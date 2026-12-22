@@ -1,3 +1,4 @@
+import {ridingPony} from './bikes.mjs'
 import {river,road,bridges} from './paths.mjs'
 import {bank} from './pools.mjs'
 import {orchestra} from './waltz.mjs'
@@ -84,7 +85,7 @@ export function soundscape(ctx){
  const noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
  const samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=2*random()-1
- let nextNote=0,beat=0,nextCall=2,nextFoot=0,lastStep=0,nextCreature=0,nextWheel=0,nextLeaves=0
+ let nextNote=0,beat=0,nextCall=2,nextFoot=0,lastStep=0,nextCreature=0,nextWheel=0,lastHoof=0,nextLeaves=0
  /// <summary>Share a softly filtered noise bed for the wind, river and tires.</summary>
  function bed(hz,q){
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
@@ -284,7 +285,8 @@ export function soundscape(ctx){
   conduct(!!s.music&&!!s.ball,s.ball?.elapsed||0)
   if(!s.ball&&s.music&&ctx.state==='running')playMusic(now,menu,woods)
   const v=p.bike?min(1,abs(p.speed||0)/11):0
-  chain(menu||!s.sound?0:v,p.pedaling)
+  const horse=!!ridingPony(s)
+  chain(menu||!s.sound||horse?0:v,p.pedaling)
   if(menu||!s.sound)return
   const onRoad=road(p.x,p.z)<2.62
   const wood=abs(p.x-river)<11&&bridges.some(z=>abs(z-p.z)<3.5)
@@ -294,8 +296,16 @@ export function soundscape(ctx){
   const shore=max(0,1-max(0,bank(p.x,p.z))/14)
   breeze(p.inside?0:.006+bikeGain*v*v*.034,660+80*sin(now*.66),.22)
   water(p.inside?0:stream*.046+shore*(.018+.007*sin(now)),1050+249*sin(now*.81),.31)
-  tires(bikeGain*v*(wood?.067:cobbles?.055+.013*sin(p.steps*7):town?.032:.027),wood?121:cobbles?172:town?304:onRoad?390:810,.033)
-  if(v>.09&&now>=nextWheel){
+  tires(horse?0:bikeGain*v*(wood?.067:cobbles?.055+.013*sin(p.steps*7):town?.032:.027),wood?121:cobbles?172:town?304:onRoad?390:810,.033)
+  if(horse&&v>.04){
+   const beat=Math.floor(p.steps*.69/Math.PI)
+   if(beat!==lastHoof){
+    lastHoof=beat
+    const level=.043+v*.038,pan=beat%2?.21:-.21
+    voice(outside,onRoad?323:207,92,level,.107,0,'triangle',pan)
+    voice(outside,onRoad?1520:851,317,level*.75,.081,.036,'noise',-pan)
+   }
+  }else if(v>.09&&now>=nextWheel){
    nextWheel=now+(wood?.072:.133)/max(.22,v)
    if(wood||cobbles||town){
     voice(outside,wood?526:920,236,bikeGain*(wood?.091:.043)*v,.071,0,'noise')

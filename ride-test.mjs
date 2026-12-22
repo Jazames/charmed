@@ -26,7 +26,8 @@ import {shop,bikeShop,stops,rides,nearbyRide,castlePrince} from './game/town.mjs
 import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
-import {city,basket,mountain,electric,hybrid,bikeFor,price,purchase,validGarage} from './game/bikes.mjs'
+import {saddle} from './game/saddle.mjs'
+import {city,basket,mountain,electric,hybrid,bikeFor,rideFor,selectRide,ridingPony,ponyId,price,purchase,validGarage} from './game/bikes.mjs'
 import {petNames,nameChoices,icon} from './game/pictures.mjs'
 import {selectAnimalStyle} from './game/animalStyle.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
@@ -234,7 +235,47 @@ test('bike upgrades credit earlier purchases, swap for free and survive old and 
  assert.equal(validGarage({garage:{model:'hybrid',mountain:true}}),false)
 })
 
-test('electric speed, mountain traction and water limits apply on manual and guided rides',()=>{
+test('only a resident pony can be saddled and picking a bike preserves its upgrades and both guests',()=>{
+ const q={id:ponyId,site:homeSite(ponyId),name:'Pip'}
+ const s={...fresh(),garage:{model:'hybrid',basket:true,electric:true,mountain:true},guest:q}
+ selectRide(s,q)
+ assert.equal(rideFor(s),hybrid)
+ deliver(s);s.carry=0
+ s.guest={id:0,name:'Maple'};s.frontGuest={id:3,name:'Daisy'}
+ selectRide(s,q)
+ assert.equal(s.carry,undefined)
+ assert.equal(ridingPony(s),q)
+ assert.equal(rideFor(JSON.parse(JSON.stringify(s))).horse,true)
+ q.away='spa';assert.equal(rideFor(s),hybrid)
+ delete q.away
+ s.carry=0;assert.equal(rideFor(s),hybrid)
+ delete s.carry
+ s.pets=[];assert.equal(rideFor(s),hybrid)
+ s.pets=[q];assert.equal(ridingPony(s),q)
+ assert.ok(purchase(s,mountain))
+ assert.equal(rideFor(s),mountain)
+ assert.ok(s.garage.electric&&s.garage.basket)
+ assert.deepEqual([s.guest.name,s.frontGuest.name],['Maple','Daisy'])
+})
+
+test('both ponies keep the reins attached and the saddle follows the trot',()=>{
+ for(const realisticAnimals of [false,true]){
+  selectAnimalStyle({realisticAnimals})
+  const scene=new Scene(),ride=saddle(scene,{id:ponyId,rare:true})
+  const hands=[new Scene(),new Scene()]
+  assert.equal(ride.model.userData.realisticAnimals,realisticAnimals)
+  assert.equal(ride.animate(0,{steps:0,speed:0},0),0)
+  assert.ok(ride.animate(.2,{steps:2,speed:10},1)>.03)
+  ride.hold(hands,1)
+  scene.updateMatrixWorld(true)
+  scene.traverse(m=>assert.ok(m.matrixWorld.elements.every(Number.isFinite)))
+ }
+})
+
+test('electric speed, mountain and pony traction and water limits apply on manual and guided rides',()=>{
+ const s={pets:[{id:ponyId}]}
+ selectRide(s,s.pets[0])
+ const pony=rideFor(s)
  for(const auto of [false,true]){
   const speed=(bike,slow,x=0,z=180,inPlants=false)=>{
    const p={x,z,face:0,steps:0};stop(p);p.inPlants=inPlants
@@ -245,6 +286,10 @@ test('electric speed, mountain traction and water limits apply on manual and gui
    }
    return p.speed
   }
+  assert.equal(speed(pony,true),speed(city,false))
+  assert.equal(speed(pony,false),speed(pony,true))
+  for(const rough of [false,true])assert.ok(Math.abs(speed(pony,rough,0,180,true)/speed(pony,rough)-.85)<.001)
+  assert.ok(speed(pony,true,...pools[0])<=1.85)
   assert.ok(speed(city,true)<speed(city,false))
   assert.equal(speed(mountain,true),speed(city,false))
   for(const bike of [city,electric,mountain,hybrid])for(const rough of [false,true]){

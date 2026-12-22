@@ -13,7 +13,7 @@ import {lane,road,offRoad,bridges} from './paths.mjs'
 import {soundscape} from './sound.mjs'
 import {launch,advanceFall,standUp} from './fall.mjs'
 import {cycle,guide,stop,turnTo} from './cycle.mjs'
-import {catalog,bikeFor,basket,price,purchase,validGarage,bikeIcon} from './bikes.mjs'
+import {catalog,bikeFor,ponyId,ridingPony,selectRide,rideFor,basket,price,purchase,validGarage,bikeIcon} from './bikes.mjs'
 import {commandHistory,controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
@@ -178,7 +178,7 @@ function choose(i,pointer=false){
 }
 /// <summary>Keep the set-down animation attached to this player while the roster is unchanged.</summary>
 function refreshWorld(person){
- if(resting&&(resting.walker!==p||s.carry!=null||resting.q.away||s.pets[resting.i]!==resting.q))resting=null
+ if(resting&&(resting.walker!==p||!p.inside&&resting.q===ridingPony(s)||s.carry!=null||resting.q.away||s.pets[resting.i]!==resting.q))resting=null
  residents=rebuild(s,p,person,resting)
 }
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
@@ -406,21 +406,21 @@ function context(){
  const vendor=shops.find(v=>distance(p,v)<5.2)
  if(vendor&&(!friend||s.goal===-2||s.shopTrip))return [vendor.icon+' '+vendor.name,()=>market(vendor),vendor===stops.spa?'spa':vendor===stops.play?'play':'shop']
  if(friend)return ['👟 Hop off',mount,'hop',friend.a]
- if(!p.bike&&s.carry!=null)return ['🚲 Ride together',mount,'ride']
- return returning||s.guest&&s.goalSite==null?['🏰 Home',ride,'home']:['🚲 Guide',ride,'guide']
+ if(!p.bike&&s.carry!=null)return [rideIcon()+' Ride together',mount,'ride']
+ return returning||s.guest&&s.goalSite==null?['🏰 Home',ride,'home']:[rideIcon()+' Guide',ride,'guide']
 }
 /// <summary>Trigger the primary outdoor action.</summary>
 function act(){if(!menu)context()[1]()}
 /// <summary>Park on the side away from the animal, even when approaching it in reverse.</summary>
 function alongside(a){
- const c=Math.cos(p.face),s=Math.sin(p.face)
+ const c=Math.cos(p.face),sin=Math.sin(p.face),gap=ridingPony(s)?1.31:.86
  let side=1,along=-.81
  if(a){
   const angle=Math.atan2(a.x-p.x,a.z-p.z)-p.face
   if(Math.sin(angle)>.11)side=-1
   if(Math.cos(angle)<0)along=.81
- }else if(p.park&&(p.park.x-p.x)*c-(p.park.z-p.z)*s<0)side=-1
- return {x:p.x+.86*side*c+along*s,z:p.z-.86*side*s+along*c,face:p.face,side}
+ }else if(p.park&&(p.park.x-p.x)*c-(p.park.z-p.z)*sin<0)side=-1
+ return {x:p.x+gap*side*c+along*sin,z:p.z-gap*side*sin+along*c,face:p.face,side}
 }
 /// <summary>Choose the open side of the pair for the camera when a bike is parked nearby.</summary>
 function meetingAngle(a,angle){
@@ -428,7 +428,12 @@ function meetingAngle(a,angle){
  const dx=p.park.x-p.x,dz=p.park.z-p.z
  return face-Math.PI+(dx*Math.cos(face)-dz*Math.sin(face)<0?-angle:angle)
 }
-/// <summary>Roll the bicycle alongside the rider. Keep parked coordinates on foot and save only the destination pose.</summary>
+/// <summary>Use the pony's greeting in place of a gear click.</summary>
+function mountSound(){
+ if(ridingPony(s))nearby('hello',ponyId,0,0,0)
+ else effect('bike')
+}
+/// <summary>Bring the mount alongside the rider. Keep parked coordinates on foot and save only the destination pose.</summary>
 function mount(next=null){
  if(transfer)return
  pad.releaseMotion();keys={}
@@ -443,7 +448,7 @@ function mount(next=null){
   p.park=beside
   if(a)p.yaw=meetingAngle(a,.77)
  }
- effect('bike')
+ mountSound()
 }
 /// <summary>Finish the step before accepting movement. Keep one early whistle or guided-ride request.</summary>
 function stepAcross(dt){
@@ -544,7 +549,7 @@ function naming(offset=0){
    q.name=name;go()
    if(R.hasSeat(s))return passengerBook(go)
    if(!p.bike)mount()
-   if(!s.tutorial)toast(R.passengers(s).map(pet=>petLabel(pet.name)).join(' & ')+' 🚲 🏰','Ride home to the castle.')
+   if(!s.tutorial)toast(R.passengers(s).map(pet=>petLabel(pet.name)).join(' & ')+' '+rideIcon()+' 🏰','Ride home to the castle.')
   })
  })
  list.push(card('↻','More names',()=>naming(offset+4<choices.length?offset+4:0),'wide'))
@@ -560,7 +565,7 @@ function beginGate(out){
  p={...initial(),z:out?194.56:191.58,x:out?0:saved.x,face:out?Math.PI:0,yaw:out?0:Math.PI,bike:!out&&riding}
  if(out){menu='';$('menu').innerHTML='';refreshWorld()}
  $('hud').hidden=true;$('notice').hidden=true
- if(!out&&riding)effect('bike')
+ if(!out&&riding)mountSound()
 }
 /// <summary>Ease the rider from pedals to flagstones, or reverse the trip to mount and roll out.</summary>
 function gateStep(dt){
@@ -572,7 +577,7 @@ function gateStep(dt){
  const seat=out?smooth(1.08,2.09):c.riding?1-smooth(.02,.99):0
  const roll=out?smooth(2.07,3.09):0
  const end=out?3.09:c.riding?2.12:1.14
- if(out&&old<1.08&&t>=1.08)effect('bike')
+ if(out&&old<1.08&&t>=1.08)mountSound()
  p.x=out?0:c.saved.x*(1-smooth(0,.9))
  p.z=191.58+2.98*walk-4.4*roll
  p.bike=seat>.5;p.steps=(out?1-walk:walk)*7.3+roll*11
@@ -616,7 +621,7 @@ function welcome([q,...rest],lessons){
  const lesson=index<0?null:lessons.splice(index,1)[0]
  const next=rest.length?()=>welcome(rest,lessons):()=>{go();resumeStory(true)}
  const discovery=lesson?' You learned '+(shades.includes(lesson)?lesson+' outfits':word(lesson))+'!':''
- show('arrival',petLabel(q.name),q.name+' lives in the '+R.job(q.id)+'.'+discovery,[
+ show('arrival',petLabel(q.name),q.name+' lives in the '+R.job(q.id)+'.'+discovery+(q.id===ponyId?' Ride '+q.name+' from Settings or the pet menu!':''),[
   card('+1 '+icon(goods[q.id])+(lesson?' ✦ '+reward(lesson):''),rest.length?'Next friend':'🏰 Castle',next,'wide main','One '+word(goods[q.id])+'. Continue.')
  ],next,q)
 }
@@ -934,7 +939,7 @@ function castle(){
  const needSnack=next&&!s.bag[snack],needColor=dye!==s.color
  const tip=needSnack?'Pack '+word(foods[snack])+'.':needColor?'Wear '+shades[dye]+'.':next?'Ready for the '+word(next.label)+'!':'Choose a room.'
  const list=[
-  card('🚲'+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',depart),
+  card(rideIcon()+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',depart),
   card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>approachRoom('kitchen')),
   card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>approachRoom('sewing')),
   card('📖','Library',()=>approachRoom('book')),
@@ -1074,7 +1079,7 @@ function sell(){trade(false)}
 function bikes(selected=0,message=''){
  const list=catalog.map((item,i)=>{
   const cost=price(s,item)
-  const equipped=item===basket?s.garage?.basket:bikeFor(s)===item
+  const equipped=item===basket?s.garage?.basket:rideFor(s)===item
   const status=equipped?'Fitted':cost?'💰 '+cost:'Ride for free'
   const tile=card(bikeIcon(item),item.name+'<small>'+item.detail+'</small><span class="price">'+status+'</span>',()=>{
    if(equipped)return
@@ -1092,7 +1097,16 @@ function bikes(selected=0,message=''){
 }
 /// <summary>Use the current flower and player position when opening a social menu.</summary>
 function visits(){
- return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting})
+ return social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting,ridePony})
+}
+/// <summary>Show the current mount in travel prompts.</summary>
+function rideIcon(){return ridingPony(s)?'🐴':'🚲'}
+/// <summary>Use the normal gate or mounting animation when leaving with a pony.</summary>
+function ridePony(q){
+ selectRide(s,q)
+ go()
+ if(p.inside)depart()
+ else if(!p.bike)mount()
 }
 /// <summary>Ride with the prince to the specific wild animal he found, using the normal trail and bike.</summary>
 function startOuting(person,{site,animal}){
@@ -1191,6 +1205,15 @@ function settings(idx=0){
   s.realisticAnimals=!on
   save();refreshWorld(escortPrince(s,p));settings(index)
  },'wide animalStyle','More realistic animals'))
+ const current=ridingPony(s),pony=current||s.pets.find(q=>q.id===ponyId&&!q.away)
+ if(pony){
+  const rideIndex=list.length
+  list.push(card(current?'🚲':'🐴','Ride '+(current?bikeFor(s).name:pony.name),()=>{
+   selectRide(s,current?null:pony)
+   if(!p.inside&&!p.bike)p.park=alongside()
+   stop(p);save();refreshWorld(escortPrince(s,p));settings(rideIndex)
+  }))
+ }
  show('settings','⚙️ Settings','Choose what to change.',list,go,{id:sample.id,rare:s.rare?.includes(sample.id)},idx)
  choices[nameIndex].setAttribute('role','switch')
  choices[nameIndex].setAttribute('aria-checked',String(readNames))
@@ -1291,7 +1314,7 @@ function input(code){
  if(code==='pet')petButton()
  if(code==='start')settings()
  if(code==='ride')ride()
- if(code==='bell'&&p.bike)effect('bell')
+ if(code==='bell'&&p.bike)ridingPony(s)?mountSound():effect('bell')
  if(code==='cruise'&&p.bike){auto=false;p.cruise=!p.cruise;sound(p.cruise?880:440)}
 }
 /// <summary>Lower the pet onto a walkable spot within reach without changing the adoption baskets.</summary>
@@ -1311,6 +1334,7 @@ function setDown(){
   const score=Math.abs(across)+.3*Math.cos(turn)-(occupied?3:0)
   if(score>best){spot=candidate;best=score}
  }
+ if(!p.inside&&q.id===ponyId&&s.mount===(q.site??ponyId))selectRide(s)
  resting={...spot,q,i,walker:p,fromX:p.x+.44*Math.sin(p.face),fromZ:p.z+.44*Math.cos(p.face),start:performance.now()/1000}
  delete s.carry
  walkTo=null;keys={};pad.releaseMotion();stop(p)
@@ -1331,6 +1355,12 @@ function takePet(i,bed){
  bar.innerHTML=illustrated('<button>🎾 Catch</button><button>♟ Games</button><button>💧 Spa</button><button>🎠 Park</button><button>🐾 '+(usingPad?'RS':'P')+' · More</button>')
  const actions=[()=>approachRoom('catch'),()=>approachRoom('games'),()=>visitStore('spa'),()=>visitStore('play'),petButton]
  Array.from(bar.children).forEach((button,k)=>button.onclick=actions[k])
+ if(q.id===ponyId){
+  const button=document.createElement('button')
+  button.textContent='🐴 Ride '+q.name
+  button.onclick=()=>ridePony(q)
+  bar.prepend(button)
+ }
  bar.hidden=false;hudAt=0
  clearTimeout(quickTimer)
  quickTimer=setTimeout(()=>bar.hidden=true,8200)
@@ -1503,10 +1533,10 @@ function move(dt){
    if(outing&&sites[outing.site]===end)discover(end)
    return
   }
-  guide(p,path,dt,offRoad(p.x,p.z),remaining,bikeFor(s))
+  guide(p,path,dt,offRoad(p.x,p.z),remaining,rideFor(s))
   if(tickTrail(path.length))pathDots(path)
  }else if(p.bike){
-  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),pedalStep,bikeFor(s))
+  cycle(p,dt,Math.min(1,Math.max(-1,x)),Math.min(1,Math.max(0,-z,axis[5]||0)),Math.min(1,Math.max(0,z,axis[4]||0)),offRoad(p.x,p.z),pedalStep,rideFor(s))
  }else{
   let dx=x*Math.cos(p.yaw)+z*Math.sin(p.yaw),dz=z*Math.cos(p.yaw)-x*Math.sin(p.yaw),len=Math.hypot(dx,dz)
   p.moving=len>.01
@@ -1606,10 +1636,10 @@ function hud(t){
  showLesson(s.tutorial?trailLesson(s,{pad:usingPad,auto,moving:p.moving,transfer,action:verb,near,target,distance:d,
   destination:a===home?'home':a.icon?'shop':a}):null)
  const waiting=target&&!target.escape&&(progress<1||target.miss)
- $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → 🚲':'🚲 → 👟'):(waiting?'':primaryKey()+'　')+label)
+ $('action').innerHTML=illustrated(transfer?(p.bike?'👟 → '+rideIcon():rideIcon()+' → 👟'):(waiting?'':primaryKey()+'　')+label)
  const carrying=!p.bike&&s.carry!=null
  $('mount').hidden=!!transfer||action===mount&&!carrying
- $('mount').innerHTML=carrying?'B · Set down':illustrated('B '+(p.bike?'👟':'🚲'))
+ $('mount').innerHTML=carrying?'B · Set down':illustrated('B '+(p.bike?'👟':rideIcon()))
  const hint=verb==='hop'?'hop off':verb==='castle'?'enter':verb==='guide'||verb==='home'?'':verb
  const byBike=!p.bike&&p.park&&distance(p,p.park)<1.7
  if(transfer||target?.gift)overhead()

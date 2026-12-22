@@ -9,6 +9,7 @@ import {landscape} from './landscape.mjs'
 import * as T from './vendor/three.module.js'
 import {ornament} from './finery.mjs'
 import {part,group,pet,tube,release,batchParts} from './art.mjs'
+import {ridingPony} from './bikes.mjs'
 import {createPlayer} from './player/player.mjs'
 import {pearEffects} from './pricklyPear.mjs'
 import {tumblePose} from './fall.mjs'
@@ -195,19 +196,24 @@ export function rebuild(s,p,person,resting){
   hall??=createHall();residents=hall.sync(s,resting);hall.scene.add(actors);labelPrince(castlePrince(s))
  }else scene.add(actors)
  royalRider=person&&!p.inside?prince(actors,person,true):null
- hero=createPlayer(actors,s,true);companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
- shadow(hero.root,.49);shadow(hero.frame,.58)
+ hero=createPlayer(actors,s,true,p.inside?null:ridingPony(s));companion(hero,s.pets[s.carry]);hero.root.traverse(m=>{if(m.isMesh)m.castShadow=true})
+ shadow(hero.root,.49);shadow(hero.frame,hero.horse?.9:.58)
  groundPet=resting?placePet(resting,p.inside):null
  dish=null;reaching=0
  riders=passengers(s).map((q,i)=>{
   const passenger=pet(hero.frame,animals[q.id],q.rare)
   const size=passenger.userData.fit(.76,.95,.43)
-  const seat=T.MathUtils.clamp(1.59-size*passenger.userData.height,.958,1.14)+(i?.154:0)
-  const z=i?.88:-.782,angle=i?.4:-Math.PI*.86
+  const x=hero.horse?(i?1:-1)*(hero.horse.width+.092):0
+  const seat=hero.horse?1.393:T.MathUtils.clamp(1.59-size*passenger.userData.height,.958,1.14)+(i?.154:0)
+  const z=hero.horse?-.794:i?.88:-.782,angle=hero.horse?Math.sign(x)*1.64:i?.4:-Math.PI*.86
   passenger.scale.setScalar(size);passenger.rotation.y=angle
-  passenger.position.set(0,seat,z)
-  part(hero.frame,'#efabb4',0,seat-.018,z,.299,.069,.234)
-  return {passenger,seat,z,angle,side:i?-1:1}
+  passenger.position.set(x,seat,z)
+  if(hero.horse){
+   part(hero.frame,'#57312b',x,seat-.15,z,.262,.191,.254)
+   part(hero.frame,'#efbb52',x,seat-.049,z,.269,.069,.26)
+  }
+  part(hero.frame,'#efabb4',x,seat-.018,z,hero.horse?.24:.299,.069,.234)
+  return {passenger,seat,x,z,angle,side:i?-1:1}
  })
  const taken=occupiedSites(s)
  for(let e of entries){
@@ -333,16 +339,16 @@ function parkBike(p,transfer,seat,y){
  const spare=1-T.MathUtils.smoothstep(seat,.1,.79)
  const roll=1-T.MathUtils.smoothstep(seat,0,.53)
  frame.position.set((dx*c-dz*s)*spare,(surface(x,z)-y)*spare,(dx*s+dz*c)*roll)
- frame.rotation.set(0,turnTo(0,face-viewFace,spare),-.116*spare,'YXZ')
+ frame.rotation.set(0,turnTo(0,face-viewFace,spare),hero.horse?0:-.116*spare,'YXZ')
  frame.scale.setScalar(scale)
 }
 /// <summary>Jump down from the parked basket and follow the rider into the hall.</summary>
-function escort(p,c,t,{passenger,seat,z,side,angle}){
+function escort(p,c,t,{passenger,seat,x,z,side,angle}){
  const start=(c.riding?.71:0)+(side<0?.13:0)
  const hop=T.MathUtils.smoothstep(c.time,start,start+.61)
  const trail=T.MathUtils.smoothstep(c.time,start+.5,start+1.25)
  const frame=hero.frame
- v.set(0,seat,z)
+ v.set(x,seat,z)
  frame.localToWorld(v)
  v.x+=(side*.86-v.x)*hop
  v.z+=(p.z-.55-v.z)*hop
@@ -473,12 +479,13 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   viewFace=p.face;framing=false
  }else{
   const spread=Math.hypot(focusX,focusZ)
-  const dir=viewYaw,dist=5.35+.5*mounted-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
+  const liftSeat=hero.horse?.62*mounted:0
+  const dir=viewYaw,dist=5.35+.5*mounted+liftSeat*2.1-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
   const lift=fall?fall.height*.76-fall.crouch*.41-fall.prone*.34:0
-  const cameraY=Math.max(surface(x,z)+1.12,y+2.34-.5*closeup+viewPitch+lift+(fall?.prone||0)*2.42)
+  const cameraY=Math.max(surface(x,z)+1.12,y+2.34+liftSeat-.5*closeup+viewPitch+lift+(fall?.prone||0)*2.42)
   camera.position.set(x,cameraY,z)
-  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67-.63*closeup+lift-(fall?.prone||0)*.71,p.z+focusZ+.33*mounted*Math.sin(dir))
+  camera.lookAt(p.x+focusX-.33*mounted*Math.cos(dir),y+1.67+liftSeat-.63*closeup+lift-(fall?.prone||0)*.71,p.z+focusZ+.33*mounted*Math.sin(dir))
  }
  camera.fov+=(54+Math.min(6,Math.max(0,p.speed||0)*.62)-camera.fov)*blend;camera.updateProjectionMatrix()
  sun.position.set(p.x-11,y+16,p.z+8);sun.target.position.set(p.x,y,p.z)
@@ -491,12 +498,12 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  hero.root.rotation.order='YXZ'
  let slope=surface(p.x+Math.sin(p.face)*.68,p.z+Math.cos(p.face)*.68)-surface(p.x-Math.sin(p.face)*.68,p.z-Math.cos(p.face)*.68)
  hero.root.rotation.x=fall?0:-mounted*Math.atan(slope/1.36)
- hero.root.rotation.z=p.bike?p.lean||0:0
+ hero.root.rotation.z=p.bike?(p.lean||0)*(hero.horse?.31:1):0
  const serving=target&&!menu&&!target.miss&&(hasSeat(s)||target.gift)
  reaching+=((serving?progress:0)-reaching)*(1-Math.exp(-dt*8))
  const whistle=target&&!target.escape&&progress<.11?T.MathUtils.smoothstep(target.time,-.17,-.063)*(1-T.MathUtils.smoothstep(target.time,.03,.2)):0
  parkBike(p,transfer,fall?0:seat,y)
- if(fall){
+ if(fall&&!hero.horse){
   hero.frame.rotation.x=fall.pitch
   hero.frame.position.y+=Math.sin(fall.pitch)*.68
  }

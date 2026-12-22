@@ -404,6 +404,7 @@ function build(parent,a,rare){
  root.userData.height=headY+headSize*(bunny?1.185:id===39?1.05:small?.914:.732)
  /// <summary>Layer a jaw bite or alternating digging strokes over the base motion.</summary>
  root.userData.pose=(t,attention=0,stride=0,quiet=false,bite=0,dig=0)=>{
+  r.ridePhase=root.userData.ridePhase
   let cue=animate(r,t,attention,stride,quiet)
   if(dig&&id===45)for(const {leg,s,j} of feet){
    if(!j)continue

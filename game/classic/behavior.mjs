@@ -24,7 +24,7 @@ export function animate(r,time,attention,stride,quiet){
  const active=free*rest,work=span(u,.16,4.64,.56)*active
  const pause=span(u,5.02,8.36,.6)*active
  const look=span(u,5.39,6.64)*.64-span(u,6.8,8.06)*.58
- const cycle=t*(hooves?8:13),step=sin(cycle),leap=abs(sin(t*7.4))
+ const cycle=r.ridePhase??t*(hooves?8:13),step=sin(cycle),leap=abs(sin(r.ridePhase??t*7.4))
  const blink=beat(t%3.73,1.74,.117)+beat(u,7.31,.104)
  let dip=0,tilt=.055*sin(t*1.67)+.112*attention,yaw=look*active,roll=0
  let y=0,x=0,z=0,mouth=0,flap=0,raise=0,legLift=0,scuff=0,neckPitch=0
