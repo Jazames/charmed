@@ -9,8 +9,10 @@ A single-player 3D bicycle adventure for young children. Three flower slots hold
 On Windows with Python 3 installed, double-click Play.cmd. Otherwise run the following from this repository and visit [the local game](http://127.0.0.1:4173/).
 
 ```sh
-python -m http.server 4173 --bind 127.0.0.1 --directory game
+python serve.py
 ```
+
+The launcher serves `.mjs` files as JavaScript even if Windows associates them with plain text. If another server is running on port 4173, stop it with Ctrl+C first. Keep using the same address as before to see your flower saves. Browsers store [localhost](http://localhost:4173/) and [127.0.0.1](http://127.0.0.1:4173/) saves separately.
 
 Use a WebGL 2 browser with hardware acceleration. Click once or press a keyboard key if the browser blocks sound. A short tap on a connected controller may be needed before the browser exposes it.
 

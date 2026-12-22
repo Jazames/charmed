@@ -35,6 +35,6 @@ The waistband stays pinned. Each ring samples the thighs and shins at its own he
 ## Checking changes
 
 1. Run `node --test ride-test.mjs player-test.mjs`.
-2. From the project root, run `python -m http.server 4173 --bind 127.0.0.1 --directory game`.
+2. From the project root, run `python serve.py`.
 3. With Playwright and Chromium available, run `node browser-test.cjs`. Inspect the silhouette during a full turn, a long stride, pedaling, mounting, a tumble, an offering and a waltz.
 4. Run `node render-icons.cjs --wardrobe-only` when the player art changes. Each of the 30 sheets contains 12 swatches. Update the portrait cache key in `game/clothing/wardrobe.mjs` when publishing changed sheets.
