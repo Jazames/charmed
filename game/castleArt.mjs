@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube,group,rod,batchParts} from './art.mjs'
-import {interiors,plots,trees,localPoint,bedrooms} from './castlePlan.mjs'
+import {interiors,plots,trees,localPoint,bedrooms,saunaDoor} from './castlePlan.mjs'
 import {colors} from './rules.mjs'
 export const oak='#a56543',wood='#633849',gold='#e6ae58',cream='#fff0cb',jade='#246964',wine='#973657',ink='#32324a'
 export const sides=[-1,1],tau=2*Math.PI
@@ -29,6 +29,24 @@ export function surface(parent,x,z,width,depth,style,base,accent,y=.003){
    rect('#441d2f7a',u,v,1.99,.024);rect('#41162177',u,v,.024,.5)
    for(let n=0;n<7;n++)rect('#47182518',u+random(),v+random()*.5,random(),.018)
   }
+ }else if(style==='slate'){
+  // Shared jittered nodes keep irregular flagstones interlocked across the floor.
+  const tiles=['#8c9793','#a4afa8','#879391','#969d92','#a7aba1']
+  const cols=Math.ceil(width),rows=Math.ceil(depth*1.32)
+  let previous
+  for(let j=0;j<=rows;j++){
+   const row=Array.from({length:cols+1},(_,i)=>[
+    -w+i*width/cols+(i&&i<cols?.42*(random()-.5):0),
+    -d+j*depth/rows+(j&&j<rows?.35*(random()-.5):0)])
+   if(previous)for(let i=1;i<=cols;i++){
+    ctx.beginPath();ctx.moveTo(...previous[i-1]);ctx.lineTo(...previous[i])
+    ctx.lineTo(...row[i]);ctx.lineTo(...row[i-1]);ctx.closePath()
+    ctx.fillStyle=tiles[Math.floor(random()*tiles.length)];ctx.fill()
+    ctx.strokeStyle='#596964';ctx.lineWidth=.037;ctx.stroke()
+   }
+   previous=row
+  }
+  for(let i=0;i<8000;i++)rect(random()>.5?'#ffffff24':'#3138271c',random()*width-w,random()*depth-d,.018+random()*.055,.031)
  }else if(style==='grass'||style==='rug'){
   for(let n=0;n<width*depth*86;n++)rect(random()>.5?'#fffab330':'#2241281c',random()*width-w,random()*depth-d,.036,.04+random()*.135)
  }else{
@@ -42,7 +60,7 @@ export function surface(parent,x,z,width,depth,style,base,accent,y=.003){
   }
   ctx.restore()
  }
- if(style!=='grass'){
+ if(style!=='grass'&&style!=='slate'){
   line('#65394888',.125,.19);line('#fee6a3',.19,.054);line(accent,.33,.09)
   if(style==='rug'){
    line('#ffe19d',.45,.034)
@@ -119,17 +137,23 @@ function wall(parent,r,side,panels,doors){
  const length=edge?14:r.width,library=r.id==='book',bath=r.id==='bath'
  const h=library?7.65:bedrooms.includes(r.id)?4.65:5.1
  const gap=front?2.15:0,mid=-r.offset
- const spans=back&&bath?[[-6,-4.28],[-1.72,1.72],[4.28,6]]:gap?[[-length/2,mid-gap],[mid+gap,length/2]]:[[-length/2,length/2]]
+ const spans=back&&bath?[[-6,saunaDoor-1.28],[saunaDoor+1.28,1.72],[4.28,6]]:gap?[[-length/2,mid-gap],[mid+gap,length/2]]:[[-length/2,length/2]]
  for(const [start,end] of spans){
   const x=(start+end)/2,w=(end-start)/2
   box(base,r.paint,x,h/2,0,w,h/2,.124)
   if(bath){
-   for(let j=0;j<8;j++){
-    for(let i=start;i<end;i+=1.4){
-     const bw=Math.min(1.4,end-i)/2
-     box(base,['#90a5a8','#b7c7c8','#869da6','#b2bab4'][(j+Math.floor(i+7))%4],i+bw,.32+j*.64,.129,bw-.016,.305,.032)
+   // Stagger the joints and vary the exposed face, thickness and tilt of each fieldstone.
+   for(let j=0;j<9;j++){
+    for(let u=start;u<end-.01;){
+     const n=Math.sin(u*9.79+j*47.2)
+     const width=Math.min(end-u,u===start&&j%2?.57:1.20+.365*n)
+     const hue=['#697879','#819191','#9ea9a2','#8b897f','#768887'][Math.floor((n+1)*2.49)]
+     const rock=part(base,hue,u+width/2,.281+j*.565,.119,width*.597,.384+.036*n,.166+.044*n,'rock',.064*n)
+     rock.rotation.y=n*.089
+     u+=width
     }
    }
+   continue
   }else if(!library){
    box(base,wood,x,.5,.128,w,.495,.04)
    for(let i=start+.47;i<end;i+=.84)box(base,oak,i,.52,.19,.34,.362,.04)
@@ -167,13 +191,13 @@ function wall(parent,r,side,panels,doors){
 }
 /// <summary>Build textiles, doors and sight lines independently of the movable residents.</summary>
 export function architecture(root){
- const panels=[],doors=[],shells=[]
+ const panels=[],doors=[],shells=[],boundaries=[]
  const frustum=new T.Frustum(),projection=new T.Matrix4()
  for(const r of interiors){
   const g=frame(root,r)
   const lawn=r.id==='meadow',tile=['closet','ballroom','kitchen'].includes(r.id),bath=r.id==='bath'
   const floor=lawn?['grass','#80ad55','#9bc369']:tile?['diamond','#fff1db',r.id==='closet'?'#eadad5':'#e4c591']:
-   bath?['mosaic','#969fa5','#a8b8ba']:['plank',r.id==='book'?'#ad6643':'#c78a58',gold]
+   bath?['slate','#838e8a','#a7aca1']:['plank',r.id==='book'?'#ad6643':'#c78a58',gold]
   surface(g,0,0,r.width,14,...floor)
   const walls=[0,1,2,3].map(side=>wall(g,r,side,panels,doors))
   const bounds=new T.Box3().setFromCenterAndSize(
@@ -203,25 +227,36 @@ export function architecture(root){
    tube(halls,jade,x,.05,z,1.54,.012,1.54)
    for(let i=0;i<8;i++)box(halls,i%2?cream:gold,x,.068+i*.001,z,.1,.004,i%2?1.09:1.34).rotation.y=i*tau/16
   }
-  for(const x of [-1,1]){
-   const column=group(halls,x*2.8,0,-30+sign*18)
-   for(const y of [.28,.66])tube(column,gold,0,y,0,.353,.105,.353)
-   tube(column,cream,0,.96,0,.258,.96,.258)
-   part(column,gold,0,2,0,.34)
-  }
   for(const along of [true,false]){
-   const length=along?13:18,edge=along?18:13
-   const rail=group(halls,along?0:sign*edge,0,-30+(along?sign*edge:0))
-   if(!along)rail.rotation.y=Math.PI/2
+   const span=along?13:18,edge=along?18:13
+   const wall=group(root,along?0:sign*edge,0,-30+(along?sign*edge:0))
+   if(!along)wall.rotation.y=Math.PI/2
+   const base=group(halls,wall.position.x,0,wall.position.z)
+   base.rotation.y=wall.rotation.y
+   wall.name='Courtyard wall'
+   boundaries.push({wall,along})
+   // The plinth stays visible even when the camera cuts away a wall.
    for(const k of sides){
-    const width=length-2.5
-    for(const [y,h,c] of [[.24,.23,cream],[.94,.07,gold]])box(rail,c,k*(2.5+width*.5),y,0,width*.5,h,.178)
-    for(let j=0;j<=Math.floor(width/.69);j++)tube(rail,cream,k*(2.5+j*.69),.6,0,.077,.4,.077)
-    for(const u of [2.52,length-.26]){
-     box(rail,stone[2],k*u,.6,0,.28,.6,.28)
-     part(rail,cream,k*u,1.4,0,.274)
+    const n=along?4:6,w=(span-2.5)/n
+    box(base,stone[2],k*(span+2.5)/2,.18,0,(span-2.5)/2,.185,.231)
+    for(let j=0;j<n;j++){
+     const u=k*(2.5+w*(j+.5))
+     box(wall,stone[(j+2)%4],u,1.963,0,w/2,1.65,.162)
+     box(wall,stone[2],u,3.654,0,w/2,.106,.249)
+     box(wall,wood,u,3.812,0,w/2,.094,.28)
+     box(wall,stone[3],k*(2.5+j*w),1.993,0,.16,1.784,.274)
+     for(const face of sides){
+      box(wall,oak,u,1.975,face*.179,.734,1.176,.031)
+      box(wall,'#387080',u,2.124,face*.216,.594,.885,.018)
+      box(wall,gold,u,2.117,face*.241,.036,.906,.024)
+      box(wall,cream,u,2.294,face*.241,.598,.035,.024)
+      box(wall,stone[1],u,1.136,face*.243,.782,.087,.128)
+     }
     }
+    for(const y of [.45,3.5])box(wall,gold,k*(span+2.5)/2,y,0,(span-2.5)/2,.048,.211)
    }
+   arch(wall,0,2.55,-.17,2.505)
+   batchParts(wall)
   }
  }
  for(const side of sides){
@@ -236,6 +271,10 @@ export function architecture(root){
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(const {g,bounds} of shells)g.visible=frustum.intersectsBox(bounds)
+  for(const {wall,along} of boundaries){
+   const axis=along?'z':'x',at=wall.position[axis]
+   wall.visible=(p[axis]-at)*(camera.position[axis]-at)>0
+  }
   for(const {base,r,side} of panels){
    if(!base.parent.visible)continue
    const lens=localPoint(r,camera.position),pos=localPoint(r,p)
@@ -251,6 +290,87 @@ export function architecture(root){
   }
  }
  return {shells,frameRooms}
+}
+/// <summary>Build one colored mesh per flower bed so distant blossoms are culled as a group.</summary>
+export function roseBorder(parent,x,z){
+ const positions=[],colors=[],indices=[],tint=new T.Color()
+ const greens=['#245c3d','#317247','#518d46','#75a549']
+ const petals=[['#9b163e','#e12853','#ff7792'],['#b63247','#fa6658','#ffc496'],['#952452','#e5508d','#ffafbc']]
+ /// <summary>Append a tinted point in bed coordinates.</summary>
+ function vertex(u,y,v,c){
+  positions.push(u,y,v)
+  tint.set(c)
+  colors.push(tint.r,tint.g,tint.b)
+  return positions.length/3-1
+ }
+ /// <summary>Fold two halves around a central vein, tapering from stem to tip.</summary>
+ function leaf(u,y,v,a,w,length,rise,c,light){
+  const dx=Math.cos(a),dz=Math.sin(a)
+  const tip=vertex(u+dx*length,y+rise,v+dz*length,light)
+  const base=vertex(u,y,v,c)
+  const left=vertex(u+dx*length*.48-dz*w,y+rise*.68+.04,v+dz*length*.48+dx*w,c)
+  const right=vertex(u+dx*length*.48+dz*w,y+rise*.68,v+dz*length*.48-dx*w,light)
+  indices.push(base,left,tip,base,tip,right)
+ }
+ /// <summary>Arrange overlapping, cupped petals around a tightly rolled center.</summary>
+ function rose(u,y,v,angle,palette){
+  for(let layer=0;layer<3;layer++){
+   const count=6-layer,r=.189-layer*.054
+   for(let i=0;i<count;i++){
+    const a=angle+layer*.78+i*tau/count,dx=Math.cos(a),dz=Math.sin(a)
+    const h=y+layer*.043
+    const root=vertex(u,h-.062,v,palette[0])
+    const left=vertex(u+r*(.62*dx-.64*dz),h+.051,v+r*(.62*dz+.64*dx),palette[1])
+    const right=vertex(u+r*(.62*dx+.64*dz),h+.041,v+r*(.62*dz-.64*dx),palette[1])
+    const tip=vertex(u+r*dx,h+.083,v+r*dz,palette[2])
+    const curl=vertex(u+r*.54*dx,h+.078,v+r*.54*dz,palette[0])
+    indices.push(root,left,curl,curl,left,tip,curl,tip,right,root,curl,right)
+   }
+  }
+ }
+ /// <summary>Spread six pale petals beneath a flared, orange-edged trumpet and upright blades.</summary>
+ function daffodil(u,v,seed){
+  const y=.824+.078*Math.sin(seed*3),c=seed%3?'#ffe060':'#fff6dc'
+  for(let i=0;i<4;i++)leaf(u,.446,v,seed+i*1.55,.036,.163,.27+.067*Math.sin(i+seed),greens[1],greens[3])
+  leaf(u,.443,v,seed,.019,.029,y-.443,greens[2],greens[1])
+  const base=vertex(u,y,v,'#da6c10')
+  const lip=[]
+  for(let i=0;i<6;i++){
+   const a=seed+tau*i/6
+   leaf(u,y,v,a,.064,.16,.038,'#ffbf2b',c)
+   lip.push(vertex(u+.065*Math.cos(a),y+.126,v+.065*Math.sin(a),i%2?'#ffb41c':'#ff910b'))
+  }
+  for(let i=0;i<6;i++)indices.push(base,lip[i],lip[(i+1)%6])
+ }
+ for(let shrub=-1;shrub<=1;shrub++){
+  const cx=shrub*1.715,cz=.126*Math.sin(x+shrub)
+  for(let i=0;i<9;i++){
+   const a=i*2.4+shrub+x,r=i===0?0:.564+.14*Math.sin(i*1.15)
+   const u=cx+r*Math.cos(a),v=cz+r*Math.sin(a),y=1.619-.56*r+.092*Math.cos(i*4)
+   for(let j=0;j<3;j++){
+    const h=.484+(y-.58)*j/3
+    leaf(cx+(u-cx)*j/3,h,cz+(v-cz)*j/3,a,.047,r/3+.01,(y-.48)/3,'#415936',greens[0])
+   }
+   for(let j=0;j<13;j++){
+    const h=y-.106-j*.047
+    leaf(u,h,v,j*2.4+a,.125,.306+.069*Math.sin(j*1.3),.112,greens[j%2],greens[1+(i+j)%3])
+   }
+   rose(u,y,v,a,petals[(shrub+1+(z< -30?1:0))%3])
+  }
+ }
+ for(const side of sides){
+  for(let i=-6;i<=6;i++)daffodil(i*.427,side*(1.084+.113*Math.sin(i*2.4)),i+9+side)
+  for(let j=-1;j<=1;j++)daffodil(side*2.62,j*.49,j+7)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geometry.setIndex(indices);geometry.computeVertexNormals()
+ const flowers=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ flowers.position.set(x,0,z)
+ flowers.name='Roses and daffodils'
+ parent.add(flowers)
+ return flowers
 }
 /// <summary>Fill the sunny court with flower beds, orchard trees, grazing hay, a pond and low play obstacles.</summary>
 export function courtyard(root){
@@ -268,12 +388,7 @@ export function courtyard(root){
  for(const [x,z,w,d] of plots){
   box(g,stone[2],x,.22,z,w-.22,.21,d-.19)
   box(g,'#75442c',x,.431,z,w-.41,.03,d-.38)
-  for(let i=-5;i<=5;i++)for(let j=-2;j<=2;j++){
-   const u=x+i*.53+.064*Math.sin(j),v=z+j*.52,a=Math.sin(9*i+11*j+z)
-   part(g,j%2?'#59873b':'#4c7430',u,.58,v,.345,.18,.314,'rock')
-   part(g,colors[(i+5+Math.abs(j)*2)%12],u,.808+.133*a,v,.17,.168,.17,'rock')
-   part(g,cream,u,.96+.133*a,v,.064,.056,.063,'rock')
-  }
+  roseBorder(g,x,z)
  }
  for(const [x,z] of trees){
   tube(g,oak,x,1.33,z,.32,1.35,.32)

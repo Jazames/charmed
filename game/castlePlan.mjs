@@ -42,8 +42,13 @@ export const bedrooms=['bedroom','royal','meadow','lodge']
 export const princeSpot=worldPoint(places.royal,1.75,1.85)
 export const visitPrince={id:'spouse',...worldPoint(places.royal,.5,2.1),face:half}
 export const portals=[{x:0,z:-12},{x:0,z:-48},{x:-13,z:-30},{x:13,z:-30}]
+export const saunaDoor=-3.58
+// Shared shoreline for the rain pool, including the narrower inlet below the falls.
+export const poolEdge=[[-4.74,-6.12],[-2.42,-6.12],[-2.25,-4.68],[-1.49,-4.29],
+ [.27,-3.96],[1.38,-3.17],[1.74,-1.78],[1.24,-.5],[.86,.73],[.67,1.85],
+ [-.33,2.47],[-2.58,2.47],[-3.79,2.11],[-4.68,1.18],[-4.88,-.34],[-4.43,-2.11],[-4.87,-3.53]]
 export const annexes=[
- {id:'sauna',icon:'♨️',name:'Sauna',...worldPoint(places.bath,-3,-9.5),door:worldPoint(places.bath,-3,-7),face:-half},
+ {id:'sauna',icon:'♨️',name:'Sauna',...worldPoint(places.bath,-3,-9.5),door:worldPoint(places.bath,saunaDoor,-7),face:-half},
  {id:'washroom',icon:'🚽',name:'Toilet',...worldPoint(places.bath,3,-9.5),door:worldPoint(places.bath,3,-7),face:-half}]
 /// <summary>Find the wing around an interaction, including the two annexes of the baths.</summary>
 export function roomAt(p){
@@ -55,7 +60,13 @@ export function roomAt(p){
 /// <summary>Test the basins and their walk-in steps, in the same frame as the stonework.</summary>
 export function basin(p){
  const {u,v}=localPoint(places.bath,p)
- if(Math.abs(u+1.45)<2.97&&Math.abs(v+.65)<3.05)return 'pool'
+ if(u< -5||u>5.1||v< -6.15||v>3.1)return
+ let wet=false
+ for(let i=0,j=poolEdge.length-1;i<poolEdge.length;j=i++){
+  const [x,z]=poolEdge[i],[a,b]=poolEdge[j]
+  if((z>v)!==(b>v)&&u<x+(v-z)*(a-x)/(b-z))wet=!wet
+ }
+ if(wet)return 'pool'
  if(Math.hypot(u-3.35,v-1.46)<1.61)return 'tub'
 }
 /// <summary>Change into swimwear in the sauna, as well as in both pools.</summary>
@@ -87,7 +98,7 @@ const obstacles={
  closet:[[-4.6,0,1.14,4.8],[4.6,0,1.14,4.8]],
  friends:[[0,-1.7,2.3,1.54]],sell:[[0,-1,2.3,1.42]],
  bedroom:[[0,-.5,1.69,2.17]],royal:[[0,-1,1.69,2.17],[-4,-1,1,2]],
- bath:[[-1.45,-4.45,2.12,.94],[4.9,-2.8,.95,2.13]],
+ bath:[[-1.74,-5.24,.38,.84],[-5.36,-5.16,.4,.81],[4.9,-2.8,.95,2.13]],
  ballroom:[[0,-5,3.24,1.15]]
 }
 for(const r of interiors){
@@ -101,7 +112,7 @@ for(const r of interiors){
  for(const args of obstacles[r.id]||[])paint(...args)
  if(r.id==='bath')for(const u of [-3,3]){
   paint(u,-9.66,2.45,2.38,true)
-  paint(u,-6.36,1.03,1.84,true)
+  paint(u<0?saunaDoor:u,-6.36,1.03,1.84,true)
  }
 }
 // Planted parterres, tree pits, water and agility structures leave the central cross clear.

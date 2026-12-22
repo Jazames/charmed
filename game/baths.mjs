@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {group,part,box,tube,rod,batchParts} from './art.mjs'
 import {cream,gold,wood,oak,tau,sides,surface,plant} from './castleArt.mjs'
-import {localPoint,places} from './castlePlan.mjs'
+import {localPoint,places,saunaDoor,poolEdge} from './castlePlan.mjs'
 const stone='#a2afae',edge='#e0e1d3',blue='#48b7bf',deep='#226f84'
 /// <summary>Set a bank of washstands under a shared beveled mirror.</summary>
 function vanities(g){
@@ -54,30 +54,81 @@ function annex(g){
   divider.visible=p.u*camera.u>0
  }
 }
+/// <summary>Animate many splashes of one color in a single draw using room-local transforms.</summary>
+function spray(room,drops){
+ const first=drops[0]
+ const geometry=first.geometry.type==='SphereGeometry'?new T.SphereGeometry(1,8,5):first.geometry
+ const batch=new T.InstancedMesh(geometry,first.material,drops.length)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ room.add(batch)
+ for(const drop of drops)drop.removeFromParent()
+ /// <summary>Refresh the transforms after advancing the water and steam.</summary>
+ return ()=>{
+  for(let i=0;i<drops.length;i++){
+   drops[i].updateMatrix()
+   batch.setMatrixAt(i,drops[i].matrix)
+  }
+  batch.instanceMatrix.needsUpdate=true
+  batch.boundingSphere=null
+ }
+}
 /// <summary>Circulate the overhead rain, waterfall, whirlpool bubbles and steam without per-frame allocations.</summary>
 export function bathhouse(shell){
  const room=shell.g,g=group(room)
  const annexView=annex(room)
  vanities(g)
- const x=-1.45,z=-.65
- for(const s of sides){
-  for(let j=0;j<9;j++){
-   const shift=(j-4)*.69
-   box(g,j%2?stone:edge,x+s*3.08,.239,z+shift,.176,.223,.33)
-   if(s===1&&Math.abs(j-4)<2)continue
-   box(g,j%2?stone:edge,x+shift,.239,z+s*3.11,.33,.223,.19)
+ const x=-1.45
+ const rim=['#677571','#82938b','#a1aca0','#a4a694','#869895']
+ // Preserve the uneven shoreline all the way to the narrow inlet under the sauna arch.
+ const shape=new T.Shape(poolEdge.map(([u,v])=>new T.Vector2(u,-v)))
+ const waterSurface=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:blue,roughness:.23}))
+ waterSurface.rotation.x=-Math.PI/2;waterSurface.position.y=.241;room.add(waterSurface)
+ for(let i=1;i<poolEdge.length;i++){
+  const [a,b]=poolEdge[i],[c,d]=poolEdge[(i+1)%poolEdge.length]
+  if(b===2.47&&d===b)continue
+  const length=Math.hypot(c-a,d-b),count=Math.ceil(length/.729)
+  for(let j=0;j<count;j++){
+   const u=(j+.5)/count,angle=Math.atan2(b-d,c-a)
+   const h=.213+.058*Math.sin(i*7+j*2)
+   const rock=part(g,rim[(i+j)%5],a+(c-a)*u,h,b+(d-b)*u,length/count*.689,h+.067,.238,'rock')
+   rock.rotation.set(.13*Math.cos(i),angle,.079*Math.sin(j+i),'YXZ')
   }
  }
  for(let j=0;j<3;j++)box(g,edge,x,.112+.1*j,3.348-.344*j,1.029,.112,.178)
- box(g,deep,x,.081,z,2.992,.075,3.04)
- box(g,blue,x,.178,z,2.992,.064,3.04)
- for(let j=0;j<5;j++)for(let i=-3;i<=3;i++){
-  const y=.3+j*.6
-  box(g,(i+j)%2?stone:'#758994',x+i*.604,y,-4.656,.29,.284,.566)
+ // The lintel bridges the sauna opening. Keep the central passage clear to the cedar floor.
+ const cliff=group(room)
+ for(const sign of sides){
+  for(let j=0;j<6;j++){
+   const f=Math.cos(j*4.3+sign)
+   const rock=part(cliff,rim[(j+sign+5)%5],saunaDoor+sign*(1.712+.111*f),.314+j*.535,-6.137+.096*f,
+    .579+.089*f,.418,.873,'rock')
+   rock.rotation.set(.16*f,.235*Math.sin(j),-.169*f)
+  }
+  plant(cliff,saunaDoor+sign*1.572,-6.41,.56,3.42)
  }
- box(g,edge,x,3.081,-4.33,2.165,.102,.795)
- box(g,blue,x,2.156,-3.54,1.7,.908,.059)
- for(const s of sides)plant(g,x+s*1.611,-4.51,.81,3.181)
+ for(let j=-4;j<=4;j++){
+  const r=part(cliff,rim[(j+5)%5],saunaDoor+j*.48,3.136+.098*Math.cos(j),-6.42,.452,.394,.668,'rock')
+  r.rotation.x=.24*Math.cos(j*2.41)
+ }
+ batchParts(cliff)
+ // Separate translucent ribbons leave the arch visible through the water.
+ const falls=group(room),curtain=new T.MeshStandardMaterial({
+  color:'#64cee3',transparent:true,opacity:.57,roughness:.18,depthWrite:false,side:T.DoubleSide
+ })
+ const sheet=new T.PlaneGeometry(1,1)
+ falls.name='Waterfall'
+ const curtains=[]
+ for(const side of sides){
+  const half=group(falls,saunaDoor,0,-6.17)
+  curtains.push({side,half})
+  for(let i=0;i<6;i++){
+   const ribbon=new T.Mesh(sheet,curtain)
+   ribbon.position.set(side*(i+.5)*.192,1.742,-.027*Math.cos(i*2.13))
+   ribbon.rotation.x=-.124
+   ribbon.scale.set(.202,3.08+.132*Math.sin(i),1)
+   half.add(ribbon)
+  }
+ }
  for(const [y,c,rad] of [[.43,stone,1.789],[.867,edge,1.815],[.982,deep,1.633],[1.002,'#5baead',1.553]]){
   tube(g,c,3.35,y,1.46,rad,y<.5?.418:.071,rad)
  }
@@ -105,14 +156,12 @@ export function bathhouse(shell){
   water.push(drop)
  }
  // Rain and bubbles use one instanced draw per shape, regardless of how many droplets fall.
- const falling=new T.InstancedMesh(water[0].geometry,water[0].material,water.length)
- room.add(falling);rain.clear();falling.frustumCulled=false
+ const falling=spray(room,water)
  const shimmer=group(room),foam=[]
  for(let j=0;j<20;j++){
-  const u=x+(j-9.5)*.168
-  box(g,j%2?'#8ed1d8':'#61c3cc',u,1.637,-3.48,.085,1.488,.049)
-  const strand=box(shimmer,'#ceffff',u,1.17,-3.419,.033,.275,.035)
-  const splash=part(shimmer,'#c4f6fb',u,.299,-3.121,.251,.132,.296)
+  const u=saunaDoor+(j-9.5)*.115
+  const strand=box(shimmer,'#ceffff',u,1.17,-6.026,.017,.171+.131*Math.sin(j)**2,.021)
+  const splash=part(shimmer,'#c4f6fb',u,.299,-5.825+.117*Math.sin(j*7),.149,.132,.247)
   const a=j*tau/20
   const bubble=part(shimmer,'#e1ffff',3.35+1.154*Math.cos(a),1.121,1.46+1.138*Math.sin(a),.052)
   foam.push({strand,splash,bubble})
@@ -123,23 +172,37 @@ export function bathhouse(shell){
   const a=j*2.4
   steam.push(part(vapors,'#ffead6',-5.17+.225*Math.cos(a),1.35,-8.63+.212*Math.sin(a),.04))
  }
+ const ripples=['strand','splash','bubble'].map(key=>spray(room,foam.map(row=>row[key])))
+ const mist=spray(room,steam)
  batchParts(g)
  return (t,camera,p)=>{
   const pos=localPoint(places.bath,p),eye=localPoint(places.bath,camera.position)
   if(!room.visible)return
   annexView(pos,eye)
+  cliff.visible=(pos.v+6.2)*(eye.v+6.2)>0
+  const opening=1-T.MathUtils.smoothstep(Math.hypot(pos.u-saunaDoor,pos.v+6.37),.91,2.82)
+  for(const {side,half} of curtains){
+   half.scale.x=1-opening*.72
+   half.position.x=saunaDoor+side*opening*.836
+  }
+  curtain.opacity=cliff.visible?.57:.23
   for(let i=0;i<water.length;i++){
    const drop=water[i]
    drop.position.y=4.186-(i*.418+t*5.39)%3.884
-   drop.updateMatrix();falling.setMatrixAt(i,drop.matrix)
   }
-  falling.instanceMatrix.needsUpdate=true
+  falling()
   foam.forEach(({strand,splash,bubble},i)=>{
-   strand.position.y=2.892-(i*.887+t*3.41)%2.38
+   const offset=(i-9.5)*.115,drop=(i*.887+t*3.41)%2.487
+   strand.position.x=saunaDoor+offset*(1-opening*.72)+Math.sign(offset)*opening*.836
+   strand.position.y=2.972-drop
+   strand.position.z=-6.241+drop*.124
+   splash.position.x=strand.position.x
    splash.scale.y=.134+.093*Math.sin(t*7+i*7)
    bubble.scale.setScalar(.082+.065*Math.sin(t*4+i))
    bubble.position.y=1.134+.078*Math.cos(t*3.45+i)
   })
+  for(const update of ripples)update()
   steam.forEach((p,i)=>{p.position.y=1.18+(t+i*.151)%1.75;p.scale.setScalar(.073+.051*Math.cos(t*4+i))})
+  mist()
  }
 }
