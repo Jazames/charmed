@@ -3,7 +3,7 @@ import {loft,print,bead,cord,joint,fuse,blend} from './surface.mjs'
 export const tones=['#ffceaf','#dc976d','#a65d43','#673d35']
 const ink='#24142c',gold='#ffca60'
 /// <summary>Paint the features in frontal projection. Keeping them on the skin avoids floating eyes on turns.</summary>
-function expression(ctx,skin,hair,blink,smile,purse){
+function expression(ctx,skin,hair,blink,smile,purse,hurt=0,breath=0){
  const shade=tones[skin],iris=['#905333','#543e62','#468186','#549075','#8554ad'][hair]
  ctx.fillStyle=shade;ctx.fillRect(0,0,880,880)
  ctx.save();ctx.translate(440,440)
@@ -50,11 +50,28 @@ function expression(ctx,skin,hair,blink,smile,purse){
   fill(ink,'M60 69 Q137 -42 254 -7 Q288 2 318 -29 L298 -1 L332 -17 Q310 18 270 45 Q293 26 261 15 Q161 -27 60 69')
   ctx.restore()
   if(blink>.52)fill(ink,'M65 66 Q167 111 286 49 L310 36 Q241 132 65 66')
+  if(hurt){
+   glow(217,129,123,62,'#dd393455')
+   ctx.translate(164,-76);ctx.rotate(.34*hurt);ctx.translate(-164,76)
+  }
   ctx.translate(0,14*blink-16*smile+side*7)
   fill(hair===2?'#844627':'#371d32','M66 -78 C116 -85 207 -121 278 -60 Q223 -82 188 -79 C123 -68 79 -47 66 -78')
   ctx.restore()
  }
  fill('#8a374486','M-29 168 Q-14 165 -8 175 L-27 172 M29 168 Q14 165 8 175 L27 172')
+ if(hurt||breath){
+  ctx.translate(0,239)
+  if(hurt){
+   ctx.scale(.62+.52*hurt,.52+.53*hurt)
+   fill('#813047','M-108 27Q-37 -79 93 -13 Q122 6 76 23 Q-4 6 -94 45 Z')
+   fill('#fff6df','M-89 24Q-16 -57 91 -5 L77 10 Q11 -6 -89 29')
+   fill('#ae6c62','M-85 21Q-9 -30 87 1 Q-13 -22 -85 24')
+  }else{
+   ctx.scale(1,.4+.67*breath)
+   spot('#b43c51',0,0,42);spot('#63273d',0,0,32)
+  }
+  ctx.restore();return
+ }
  ctx.translate(0,255);ctx.scale(1+.22*smile-.72*purse,1+smile*.65+purse*.4)
  fill('#b43c51','M-96 -19 Q-43 -19 -17 -23 Q-6 -23 0 -17 Q9 -25 25 -22 L96 -25 Q8 51 -96 -19')
  fill('#f0707b','M-74 -9 Q-5 4 76 -14 Q8 55 -74 -9')
@@ -92,11 +109,13 @@ export function portrait(head,skin,hair,accent){
  fuse(jewelry)
  let previous=0
  /// <summary>Repaint only on the few frames where the expression actually changes.</summary>
- return function emote(blink,smile,purse){
-  const b=Math.round(5*blink),s=Math.round(4*smile),p=Math.round(4*purse),key=b*100+s*10+p
+ return function emote(blink,smile,purse,grimace=0,exhale=0){
+  const hurt=Math.round(grimace*4),breath=Math.round(exhale*5)
+  blink=Math.max(blink,grimace*.74,exhale)
+  const b=Math.round(5*blink),s=Math.round(4*smile),p=Math.round(4*purse),key=b*100+s*10+p+hurt*1000+breath*10000
   if(key===previous)return
   previous=key
-  expression(map.image.getContext('2d'),skin,hair,b/5,s/4,p/4)
+  expression(map.image.getContext('2d'),skin,hair,b/5,s/4,p/4,hurt/4,breath/5)
   map.needsUpdate=true
  }
 }

@@ -81,9 +81,13 @@ export function createPlayer(parent,s,bike,pony=null){
    spine.rotation.z-=pain*.41+twist*.114
    head.rotation.x+=Math.abs(twist)*.48-.36*pain
    head.rotation.z+=pain*.51
+   spine.position.y+=.046*fall.breath
+   spine.rotation.x-=.14*fall.breath
+   head.rotation.x-=.17*fall.breath
+   head.rotation.y-=.27*twist
   }
   const blink=Math.max(pain,1-Math.abs(t%4.29-2.36)*9,1-Math.abs(t%7.351-1.14)*10,prone)
-  emote?.(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle)
+  emote?.(pose?.sleep?1:blink,Math.max(attention,dance,bike?0:.5),whistle,fall?.grimace,fall?.breath)
   const speed=Math.min(1,Math.abs(p.speed||0)*.17)
   const breeze=.084*Math.sin(t*2.1)+stride*.265+turn*.47+lift*sideStep*.37
   tail?.(t,breeze,.046+.34*speed-prone*.14+lift*.13)

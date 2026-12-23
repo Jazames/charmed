@@ -429,7 +429,7 @@ export function draw(s,p,menu,target,progress,dt,onCue,transfer,tumble,crossing,
    renderer.setRenderTarget(backdrop)
   }
   const fall=tumble?tumblePose(tumble,reducedMotion.matches):null
-  if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan}
+  if(fall)p={...p,x:fall.x,z:fall.z,yaw:p.yaw+fall.pan,park:fall.bike??p.park,steps:p.steps+(fall.spin||0)}
   if(p.inside){
    bubbleRoot.hidden=true;framing=false
    hall.draw(renderer,hero,p,t,dt,menu,camera.aspect,(cam,actor)=>{
@@ -481,7 +481,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
  }else{
   const spread=Math.hypot(focusX,focusZ)
   const liftSeat=hero.horse?.62*mounted:0
-  const dir=viewYaw,dist=5.35+.5*mounted+liftSeat*2.1-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
+  const dir=viewYaw,dist=5.35-2.97*(fall?.close||0)+.5*mounted+liftSeat*2.1-.7*closeup+Math.max(0,spread-1)*1.34,offset=1.23*mounted
   const x=p.x+focusX+Math.sin(dir)*dist+offset*Math.cos(dir),z=p.z+focusZ+Math.cos(dir)*dist-offset*Math.sin(dir)
   const lift=fall?fall.height*.76-fall.crouch*.41-fall.prone*.34:0
   const cameraY=Math.max(surface(x,z)+1.12,y+2.34+liftSeat-.5*closeup+viewPitch+lift+(fall?.prone||0)*2.42)

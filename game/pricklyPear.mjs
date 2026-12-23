@@ -85,10 +85,10 @@ export function pearEffects(scene){
  const root=group(scene),point=new T.Vector3(),from=new T.Vector3()
  root.visible=false
  const chunks=pads.map(([,,,r],i)=>part(root,green[i],0,0,0,r*.58,r,r*.28))
- const fruit=magenta.map(paint=>{
+ const fruit=green.slice(3).map(paint=>{
   const g=group(root)
   part(g,paint,0,0,0,.085,.125,.085)
-  for(let j=0;j<5;j++)part(g,'#ffdb62',.041*Math.sin(j*1.257),.106,.041*Math.cos(j*1.257),.027,.029,.027)
+  for(let j=0;j<5;j++)part(g,'#cae189',.041*Math.sin(j*1.257),.106,.041*Math.cos(j*1.257),.027,.029,.027)
   for(const side of [-1,1])for(let j=0;j<3;j++)part(g,'#fff3ae',.038*(j-1),.039*Math.sin(j*3),side*.077,.011,.011,.02)
   batchParts(g)
   return g

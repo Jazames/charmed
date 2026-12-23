@@ -127,6 +127,10 @@ test('a cactus breaks once, three fruit come off in sequence and the rider can l
  assert.ok(!plant.broken)
  launch(fall,11,1.2,.08)
  assert.ok(plant.broken)
+ const first=tumblePose({...fall,time:.14}),hop=tumblePose({...fall,time:fall.takeoff+.23})
+ assert.ok(first.z<start.z&&first.seat===1&&hop.bike.z<plant.z&&hop.bike.z>fall.park.z)
+ assert.ok(hop.height>0&&hop.grimace>0)
+ assert.ok(tumblePose({...fall,time:4.36}).breath>.9)
  assert.notEqual(treeImpact(start,0,-1.2)?.cactus,plant)
  assert.ok(clear(fall.landing.x,fall.landing.z))
  for(let i=0;i<3;i++){
