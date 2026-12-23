@@ -49,12 +49,28 @@ setInterval(save,5000)
 /// <summary>Activate synthesis on the first input permitted by the browser.</summary>
 function wake(){
  if(!audio&&window.AudioContext){
-  try{audio=new AudioContext();mix=soundscape(audio);enableNames(audio)}
+  try{
+   audio=new AudioContext();mix=soundscape(audio);enableNames(audio)
+   audio.addEventListener('statechange',titleVolume)
+   titleVolume()
+  }
   catch{return}
  }
  if(audio?.state==='suspended')audio.resume().catch(()=>{})
 }
-for(let event of ['pointerdown','keydown'])window.addEventListener(event,()=>{wake();retryName()})
+const speaker=$('creditSound')
+/// <summary>Keep the title music in step with the opening speaker without changing any rider's settings.</summary>
+function titleVolume(){
+ if(intro||menu!=='slots')return
+ const muted=speaker.dataset.choice==='off'
+ mix?.pause(muted||graphicsLost)
+ speaker.showSound(!muted&&audio?.state==='running')
+}
+speaker.addEventListener('click',()=>{wake();titleVolume()})
+for(let event of ['pointerdown','keydown'])window.addEventListener(event,e=>{
+ if(speaker.contains(e.target))return
+ wake();retryName()
+})
 $('enableNames').onclick=()=>{wake();retryName()}
 /// <summary>Play a short melody through the effects bus.</summary>
 function sound(...notes){if(s.sound)mix?.chime(...notes)}
@@ -147,6 +163,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  walkTo=null;releaseCamera()
  $('quickPet').hidden=true
  const entering=menu!==id
+ if(menu==='slots'&&id!=='slots')mix?.pause(graphicsLost)
  pad.releaseMotion()
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
  if(id==='library'){
@@ -205,6 +222,7 @@ function refreshWorld(person){
 }
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
+ if(menu==='slots')mix?.pause(graphicsLost)
  reading=null;delete $('menu').dataset.screen
  shelf?.dispose();shelf=null
  interaction?.theater?.dispose()
@@ -252,6 +270,7 @@ function slots(){
  list.push(card('📂','Import a backup',()=>$('importer').click(),'wide'))
  list.push(card('📖','How to play',()=>howToPlay(slots),'wide'))
  show('slots','Choose your flower','Pick a flower for your adventure.',list)
+ if(!$('credit'))titleVolume()
 }
 /// <summary>Edit the appearance and pack a starter sandwich.</summary>
 function create(idx=0){
@@ -1560,7 +1579,7 @@ canvas.addEventListener('webglcontextlost',event=>{
  event.preventDefault();graphicsLost=true;mix?.pause(true);brake();toast('⏳ Restoring graphics')
 })
 canvas.addEventListener('webglcontextrestored',()=>{
- graphicsLost=false;mix?.pause(false);pad.reset(null,true);toast('✅ Graphics restored')
+ graphicsLost=false;mix?.pause(false);titleVolume();pad.reset(null,true);toast('✅ Graphics restored')
 })
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
 /// <summary>Orbit the rider independently of movement, including while waiting after a crash.</summary>
@@ -1744,7 +1763,7 @@ function advanceTo(t,background){
  axis=focused&&!background?pad.poll(t):[0,0,0,0]
  if(intro){
   if(background)return
-  if(!intro.frame(t))intro=null
+  if(!intro.frame(t)){intro=null;titleVolume()}
   else if($('menu').style.visibility==='hidden')return
  }
  if(shelf&&t>=repeatAt&&focused&&!background){
@@ -1758,7 +1777,7 @@ function advanceTo(t,background){
   simulate(t,dt);remaining-=dt
  }
  if(catchUp&&seconds>60&&!menu)R.tick(s,seconds-60)
- mix?.update(s,p,menu)
+ if(!intro)mix?.update(s,p,menu)
  if(!background&&interaction?.finish&&interaction.theater.finished)interaction.finish()
  if(!background)interaction?.voice?.update(Math.min(.25,seconds))
  if(!background)draw(s,sittingPose(p,sitting),menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
@@ -1770,7 +1789,8 @@ function frame(t){
 }
 setInterval(()=>{if(document.hidden)advanceTo(performance.now(),true)},250)
 usePad(false);slots()
-intro=openingCredit($('credit'),$('menu'))
+intro=openingCredit($('credit'),$('menu'),speaker)
+if(speaker.dataset.choice==='on')wake()
 // Prime the actual title scene before the wipe so shader compilation cannot stall the reveal.
 draw(s,p,menu,target,progress,0,nearby)
 requestAnimationFrame(frame)

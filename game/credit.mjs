@@ -123,7 +123,37 @@ function rule(c,label,y,size,gap,span){
  c.fillStyle='#813956';c.fillText(label.toUpperCase(),size*.09,size*.36)
  c.restore()
 }
-/// <summary>Pop each credit into place, keeping the completed words still for reading.</summary>
+/// <summary>Clip the ink to quick diagonal strokes, with a moving gold nib at the leading edge.</summary>
+function writeLine(c,t,start,duration,y,span,height,paint){
+ const progress=clamp((t-start)/duration)
+ if(!progress)return
+ c.save();c.translate(0,y)
+ if(progress===1){paint();c.restore();return}
+ const width=span*2,steps=Math.ceil(width/(height*.58)),stride=width/steps
+ const step=progress*steps,whole=Math.floor(step),part=step-whole
+ const x=-span+whole*stride,top=-height*.82,bottom=height*.34
+ // Alternate which end of the stroke leads, keeping both edges of the ink moving forward.
+ const down=whole%2===0,lead=part*(1-part)*(down?1:-1)
+ const upper=x+stride*(part+lead)+height*.18,lower=x+stride*(part-lead)
+ const tip=.5-.33*Math.cos(step*Math.PI)
+ const tipX=upper+(lower-upper)*tip,tipY=top+(bottom-top)*tip
+ const clip=new Path2D()
+ clip.moveTo(-span,top);clip.lineTo(upper,top)
+ clip.lineTo(lower,bottom);clip.lineTo(-span,bottom);clip.closePath()
+ c.save();c.clip(clip);paint();c.restore()
+ // The nib follows the leading edge of the ink.
+ c.translate(tipX,tipY);c.rotate(.68+.1*Math.sin(step))
+ const s=Math.min(y<-200?.77:1.06,height/65)*ease(progress,0,.075)*ease(1-progress,0,.075)
+ c.scale(s,s)
+ line(c,'M0 0L-8 -18L-4 -31H4L8 -18Z','#8c5132',1.5,'#ffca56')
+ line(c,'M0 0V-14','#653435',1.4)
+ dot(c,0,-15,2.5,'#733643')
+ line(c,'M-5 -30Q-15 -67 0 -105Q23 -76 10 -61L5 -62L9 -57Q6 -39 -5 -30Z','#74294b',1.8,'#d84c7c')
+ line(c,'M-3 -31Q6 -65 0 -99M2 -75L-5 -84M2 -57L9 -69','#ffbbac',1.9)
+ line(c,'M-5 -31H5V-24H-5Z','#8c5132',1.3,'#ffcd63')
+ c.restore()
+}
+/// <summary>Bounce each of the three hearts onto the card.</summary>
 function show(c,t,start,y,paint){
  if(t<=start)return
  const k=ease(t,start,start+.38)
@@ -215,12 +245,75 @@ function drain(c,t,w,h){
   dot(c,x-step*.05,y-step*.1,step*.045,colors[3],step*.08,.45)
  }
 }
+/// <summary>Reuse the transparent menu art, including the bike and flowers on the five-column sheets.</summary>
+function sprayArt(){
+ const load=path=>{
+  const image=new Image()
+  image.src='./'+path+'.webp'
+  return image
+ }
+ const harvest=load('harvest'),treasures=load('treasures')
+ return {
+  squirrel:[load('friends/0')],bike:[harvest,20],
+  flowers:[[harvest,24],[harvest,7],[treasures,15],[harvest,9],[harvest,11],[harvest,3]]
+ }
+}
+/// <summary>Launch an illustration without letting a late image delay the opening.</summary>
+function illustration(c,[image,tile],x,y,size,angle){
+ if(!size||!image.complete||!image.naturalWidth)return
+ const side=image.naturalWidth/(tile==null?1:5),cell=tile??0
+ c.save();c.translate(x,y);c.rotate(angle)
+ c.drawImage(image,cell%5*side,Math.floor(cell/5)*side,side,side,-size/2,-size/2,size,size)
+ c.restore()
+}
+const ribbons=['#ffcc37','#7a43cc','#fff8cb','#1699bd','#e9394c','#ffed83']
+/// <summary>Scatter tumbling paper and blossoms from the muzzle, followed by the two large souvenirs.</summary>
+function spray(c,art,t,w,h,originX,originY){
+ const size=Math.min(w,h),vertical=w<h
+ const scatter=ease(t,0,.7)
+ if(!scatter)return
+ c.save()
+ for(let i=0;i<116;i++){
+  const f=clamp((t-.013*(i%11))/.89)
+  if(!f)continue
+  const a=i*2.4,r=(.23+.82*((i*31)%113)/113)*f*(2-f)
+  const x=originX*(1-f)+Math.cos(a)*w*r+Math.sin(12*t+i)*17*f
+  const y=originY*(1-f)+Math.sin(a)*h*r+h*(.93*t*t-.77*t)
+  const flip=Math.cos(15*t+i*71),length=size*(.012+.024*(i%7)/7)*ease(f,0,.25)
+  c.save()
+  c.translate(x,y);c.rotate(a+t*(i%2?6:-7))
+  c.fillStyle=ribbons[i%ribbons.length]
+  c.scale(length,length*(.18+.82*Math.abs(flip)))
+  c.fillRect(-.5,-.24,1,.48)
+  c.fillStyle=flip<0?'#43235140':'#ffffff88';c.fillRect(-.5,-.24,.52,.48)
+  c.restore()
+ }
+ // Offset each ring to leave the center open for the squirrel and the bike.
+ for(let i=0;i<22;i++){
+  const u=clamp((t-.02*(i%9))/.81),a=tau*(i%11)/11+.31*Math.floor(i/11)
+  const travel=u*(2-u),r=(i<11?.59:.39)*travel
+  const x=originX*(1-travel)+w*Math.cos(a)*r
+  const y=originY*(1-travel)+h*(Math.sin(a)*r-.68*u*(1-u)+1.82*Math.max(0,t-.76)**2)
+  const width=size*(.083+.064*(i%4)/3)*travel
+  illustration(c,art.flowers[i%art.flowers.length],x,y,width,a+t*(i%2?3:-4))
+ }
+ for(const bike of [true,false]){
+  const u=clamp((t-(bike?.09:.025))/.76),travel=u*(2-u)
+  const x=originX*(1-travel)+w*(vertical?.108:.166)*(bike?1:-1)*travel
+  const y=originY*(1-travel)+h*((bike?.12:-.11)*(vertical?1.42:1)*travel-.29*Math.sin(u*Math.PI)+2.7*Math.max(0,t-.72)**2)
+  const width=size*(bike?.395:.348)*u*(1.65-.65*u)
+  const angle=(bike?1:-1)*(.14+1.9*(1-u)**2+1.2*Math.max(0,t-.84))
+  illustration(c,bike?art.bike:art.squirrel,x,y,width,angle)
+ }
+ c.restore()
+}
+
 /// <summary>Fit a portrait stack or landscape spread to the current canvas.</summary>
 function pageScale(w,h,portrait){
  return portrait?Math.min(w/645,h/970):Math.min(w/1070,h/710)
 }
 /// <summary>Render the inscription, pivot and wipe at an absolute time so slow devices keep the same timing.</summary>
-function paintCredit(c,paper,t,portrait){
+function paintCredit(c,paper,t,portrait,art){
  const w=paper.width,h=paper.height
  const scale=pageScale(w,h,portrait)
  const reach=Math.hypot(w,h)*.5/scale
@@ -229,65 +322,130 @@ function paintCredit(c,paper,t,portrait){
  if(shot<.67)c.drawImage(paper,0,0)
  c.save();c.scale(scale,scale)
  const width=w/scale,height=h/scale
+ const axleX=portrait?0:325,axleY=portrait?57:-16
+ const zoom=portrait?1.12:1.02
+ const muzzleY=axleY-14*zoom
  c.translate(width/2,height/2)
  c.lineJoin=c.lineCap='round'
  if(shot<.65){
-  c.save();c.globalAlpha=1-ease(turn,.02,.79)
+  c.save()
   const top=portrait?-348:-228
-  show(c,t,-.1,top,()=>{
+  writeLine(c,t,0,.46,top+38,266,100,()=>{
+   c.translate(0,-38)
    words(c,'A girl dad',0,38,97,475)
    for(const side of [-1,1]){
     star(c,side*211,-5,13);star(c,side*230,-20,6);dot(c,side*215,13,3,'#c98137')
    }
   })
-  show(c,t,.44,top+92,()=>rule(c,'with a',0,22,75,75))
-  show(c,t,.84,portrait?-132:19,()=>{
-   words(c,'slop cannon',portrait?0:-164,0,portrait?100:113,portrait?505:573,true)
+  writeLine(c,t,.48,.34,top+92,190,48,()=>rule(c,'with a',0,22,75,75))
+  c.save();c.translate(portrait?0:-174,0)
+  writeLine(c,t,.84,.66,portrait?-132:19,portrait?280:319,150,()=>{
+   words(c,'slop cannon',0,0,portrait?100:113,portrait?505:573,true)
   })
-  show(c,t,1.61,portrait?275:181,()=>{
-   if(portrait){
-    words(c,'and three opinionated',0,-25,46,526)
-    words(c,'daughters',0,39,61,490)
-   }else words(c,'and three opinionated daughters',0,0,54,917)
-  })
+  c.restore()
+  if(portrait){
+   writeLine(c,t,1.61,.49,250,279,64,()=>words(c,'and three opinionated',0,0,46,526))
+   writeLine(c,t,2.1,.27,314,172,85,()=>words(c,'daughters',0,0,61,490))
+  }else writeLine(c,t,1.61,.76,181,482,80,()=>words(c,'and three opinionated daughters',0,0,54,917))
   const row=portrait?367:234
-  for(let i=0;i<3;i++)show(c,t,2.01+i*.11,row,()=>{
+  for(let i=0;i<3;i++)show(c,t,2.28+i*.08,row,()=>{
    heart(c,(i-1)*29,i===1?-3:0,i===1?12:9,['#ee7894','#d76099','#81b770'][i])
   })
-  show(c,t,2.52,row+46,()=>rule(c,'presents',0,26,110,104))
+  writeLine(c,t,2.52,.48,row+46,246,54,()=>rule(c,'presents',0,26,110,104))
   c.restore()
   if(t>.84){
    const entry=ease(t,.84,1.42),wind=ease(t,4.45,4.9),recoil=shot<=0?0:Math.sin(Math.PI*clamp(shot/.35))
    c.save()
-   const x=(1-turn)*(portrait?0:307)+(1-entry)**2*width*.67
-   const y=(1-turn)*(portrait?57:-16)-Math.sin(entry*Math.PI)*34+turn*6
-   c.translate(x,y)
-   const zoom=(portrait?1.12:1.02)+turn*.54+.18*wind
+   c.translate(axleX+(1-entry)**2*width*.67,axleY-Math.sin(entry*Math.PI)*34)
    c.scale(zoom,zoom)
-   c.rotate((1-entry)*.2-.06*Math.sin(turn*Math.PI))
+   c.rotate((1-entry)*.2)
    cannon(c,t,turn,wind*(1-ease(shot,0,.09)),recoil)
    c.restore()
   }
  }
  if(shot>0){
-  c.translate(0,reach*.23*ease(shot,.65,1.74))
+  const close=1-ease(shot,0,.63)
+  c.translate(axleX*close,muzzleY*close+reach*.23*ease(shot,.65,1.74))
   burst(c,shot,reach)
  }
  c.restore()
  if(shot>=.64){
   c.save();c.scale(scale,scale);drain(c,shot-.68,width,height);c.restore()
  }
+ if(shot>0){
+  c.save();c.translate(w/2,h/2);c.scale(scale,scale)
+  spray(c,art,shot,width,height,axleX,muzzleY)
+  c.restore()
+ }
+}
+
+/// <summary>Keep the pencil, fuse and shot on the animation clock, even after a late unmute.</summary>
+function creditSound(button,control){
+ const track=new Audio()
+ button.append(track)
+ let enabled=control.dataset.choice!=='off',elapsed=0,closed=false,url
+ // Local HTTP servers may ignore range requests. A buffered clip can always seek.
+ control.clip?.then(clip=>{
+  if(closed)return
+  if(!clip){setEnabled(false);return}
+  url=URL.createObjectURL(clip)
+  track.src=url
+ })
+ delete control.clip
+ /// <summary>Reflect autoplay permission and manual changes on the speaker button.</summary>
+ function setEnabled(on){
+  enabled=on
+  control.showSound(on)
+  if(!on)track.pause()
+ }
+ /// <summary>Seek before playing so an unmute never replays earlier sounds.</summary>
+ function play(){
+  setEnabled(true)
+  if(!url)return
+  track.currentTime=elapsed
+  track.play().catch(error=>{
+   if(!closed&&error.name!=='AbortError')setEnabled(false)
+  })
+ }
+ /// <summary>Start on the first visible frame and correct drift if decoding fell behind.</summary>
+ function sync(seconds){
+  elapsed=seconds
+  if(!url||!enabled)return
+  if(track.paused&&!track.ended)play()
+  else if(track.readyState>=2&&!track.seeking&&Math.abs(track.currentTime-elapsed)>.16)track.currentTime=elapsed
+ }
+ /// <summary>Pause while the tab is hidden. The next visible frame sets the resume point.</summary>
+ function pause(){if(document.hidden)track.pause()}
+ /// <summary>Toggle just the title effects without touching a household's sound settings.</summary>
+ function toggle(){
+  if(control.dataset.choice==='on')play()
+  else setEnabled(false)
+ }
+ /// <summary>Stop immediately when skipping, including a pending autoplay request.</summary>
+ function stop(){
+  closed=true
+  document.removeEventListener('visibilitychange',pause)
+  track.pause()
+  if(url)URL.revokeObjectURL(url)
+  control.removeEventListener('click',toggle)
+ }
+ document.addEventListener('visibilitychange',pause)
+ control.addEventListener('click',toggle)
+ return {sync,stop}
 }
 
 /// <summary>Play once on boot, never when returning to the save picker from a ride.</summary>
-export function openingCredit(button,menu){
+export function openingCredit(button,menu,soundButton){
  const surface=button.querySelector('canvas'),c=surface.getContext('2d')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const hint=button.querySelector('span')
+ const art=still?null:sprayArt()
+ const sound=still?null:creditSound(button,soundButton)
  let paper,began,finished=false,painted=false
  /// <summary>Remove the whole overlay before enabling any save buttons.</summary>
  function skip(){
   if(finished)return
+  sound?.stop()
   finished=true;button.remove();menu.inert=false;menu.style.visibility=''
   surface.width=surface.height=0;paper=null
  }
@@ -297,8 +455,9 @@ export function openingCredit(button,menu){
  function frame(now){
   if(finished)return false
   began??=now
-  const t=Math.max(0,(now-began)/1000)
+  const elapsed=Math.max(0,(now-began)/1000),t=elapsed/1.5
   if(t>=(still?2.95:6.66)){skip();return false}
+  sound?.sync(elapsed)
   const ratio=Math.min(devicePixelRatio||1,2000/innerWidth,1600/innerHeight)
   const w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio))
   const portrait=w/h<1.04
@@ -311,7 +470,7 @@ export function openingCredit(button,menu){
   if(t>(still?2.52:5.55))menu.style.visibility=''
   if(t>4.9)hint.hidden=true
   if(!still||!painted){
-   paintCredit(c,paper,still?3.32:t,portrait)
+   paintCredit(c,paper,still?3.32:t,portrait,art)
    painted=still&&document.fonts.check('32px Berkshire')
   }
   return true

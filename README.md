@@ -6,7 +6,7 @@ A single-player 3D bicycle adventure for young children. Three flower slots hold
 
 ## Play
 
-The opening credit plays once on page load. Click, tap, press Space, Enter or Esc, or press A on a controller to skip to the flower menu. Reduced motion replaces the shot with a still and a fade. The intro uses [Berkshire Swash](game/vendor/BerkshireSwash-OFL.txt), bundled under the SIL Open Font License.
+The ten-second opening credit plays once on page load. Use the speaker in the upper right or press M from the first loading screen through the flower menu to toggle the intro sounds and title music. If the browser blocks autoplay, tap the speaker to hear the rest of the intro. Each rider keeps their own in-game audio settings. Click, tap, press Space, Enter or Esc, or press A on a controller to skip to the flower menu. Reduced motion shows a silent still with a short fade. The intro uses [Berkshire Swash](game/vendor/BerkshireSwash-OFL.txt), bundled under the SIL Open Font License.
 
 On Windows with Python 3 installed, double-click Play.cmd. Otherwise run the following from this repository and visit [the local game](http://127.0.0.1:4173/).
 
@@ -232,7 +232,7 @@ Regional planting and sandstone formations live in `game/habitats.mjs`. Their se
 
 Run `node --test ride-test.mjs player-test.mjs campaign-test.mjs worksite-test.mjs` with Node 24 to check construction, terrain and collision changes across saves, player animation, all guided routes, bridge clearance, tree impacts, flower contact, animal distribution, water speed limits, gate access, names, production, ball eligibility, progression and legacy saves. It uses the same seeded scenery as the game and needs no packages.
 
-Run `node credit-browser-test.cjs` with Playwright and Chromium to check the title animation, splash, reduced motion and skip controls.
+Run `node credit-browser-test.cjs` with Playwright and Chromium to check the title animation, sound, splash, reduced motion and skip controls.
 
 Run `node picker-browser-test.cjs` with Playwright and Chromium to check the kitchen, outfit carousel, keyboard and gamepad navigation, and retrying a mallard outing in an isolated save.
 

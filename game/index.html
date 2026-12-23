@@ -9,6 +9,12 @@
 @font-face{font-family:Berkshire;src:url('./vendor/BerkshireSwash-Regular.ttf') format('truetype');font-display:swap}
 #credit{position:fixed;inset:0;z-index:60;width:100%;height:100%;padding:0;min-height:0;border-radius:0;background:transparent;box-shadow:none;transform:none;outline-offset:-6px}
 #credit canvas{cursor:pointer;background:transparent}
+#creditSound{position:fixed;z-index:61;top:8%;right:11%;width:clamp(36px,6.6vmin,54px);aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:1.5px solid #c68a38;background:#fff9e7;color:#833855;box-shadow:0 2px 0 #ae673d50}
+#creditSound:hover,#creditSound:focus-visible{background:#ffedc6}
+#creditSound svg{display:block;width:64%;margin:auto}
+#creditSound.playing .off,#creditSound:not(.playing) .on{display:none}
+body:not(:has(#credit)) #creditSound{top:1.5%;right:1.25%;width:clamp(36px,5.4vmin,48px)}
+body:not(:has(#credit,#menu[data-screen=slots])) #creditSound{display:none}
 #credit span{position:absolute;right:12%;bottom:11%;font:600 clamp(12px,1.06vw,18px) 'Segoe UI',sans-serif;color:#864053;text-shadow:0 1px #fff8e0}
 #credit:hover span,#credit:focus-visible span{text-decoration:underline}
 body:has(#credit){background:#fff4da}
@@ -492,13 +498,50 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 <div id="menu"></div>
 <button id="credit" aria-label="A girl dad with a slop cannon and three opinionated daughters presents. Skip intro">
  <canvas aria-hidden="true"></canvas><span>Skip ›</span>
-</button><button id="standUp" hidden></button><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
+</button>
+<button id="creditSound" type="button" title="Unmute (M)" aria-label="Unmute" aria-keyshortcuts="M">
+ <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/>
+  <path class="on" d="M15 9q3 3 0 6M18 6q6 6 0 12"/>
+  <path class="off" d="m16 9 6 6m0-6-6 6"/>
+ </svg>
+</button>
+<button id="standUp" hidden></button><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
 <input type="file" hidden id="importer" accept=".json">
 <script>
+// The crown can be visible for a while on a first visit. Accept sound input before the modules load.
+{
+ const speaker=document.getElementById('creditSound')
+ /// <summary>Share the visible and accessible state before, during and after the credit.</summary>
+ speaker.showSound=on=>{
+  const label=on?'Mute':'Unmute'
+  speaker.setAttribute('aria-label',label)
+  speaker.title=label+' (M)'
+  speaker.classList.toggle('playing',on)
+ }
+ /// <summary>Keep a deliberate mute separate from the browser blocking autoplay.</summary>
+ speaker.onclick=()=>{
+  const on=!speaker.classList.contains('playing')
+  speaker.dataset.choice=on?'on':'off'
+  speaker.showSound(on)
+ }
+ window.addEventListener('keydown',event=>{
+  if(event.ctrlKey||event.altKey||event.metaKey)return
+  if(event.code!=='KeyM'&&!(event.target===speaker&&['Space','Enter'].includes(event.code)))return
+  if(!speaker.getClientRects().length)return
+  event.preventDefault();event.stopImmediatePropagation()
+  if(!event.repeat)speaker.click()
+ },true)
+}
 // Keep the entire game on one revision, even if the browser has an older module cached.
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
+// Fetch the short clip while the scene loads, including on servers without range support.
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ document.getElementById('creditSound').clip=fetch('./credit.mp3?v='+build)
+  .then(response=>response.ok?response.blob():null).catch(()=>null)
+}
 const modules='credit cannon pronunciation seating library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
