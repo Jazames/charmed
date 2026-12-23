@@ -51,7 +51,7 @@ export function spaDay(s,q,petOnly){
  spa??=createSpa()
  spa.begin(s,q,petOnly)
 }
-export const brush=environment.brush
+export const brush=environment.brush,plantCells=environment.clusters
 // The world pauses in menus. Keep a soft still of it on the GPU and draw the
 // animated model at a higher resolution without redrawing the whole valley.
 const backdrop=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace})
@@ -624,6 +624,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
 }
 /// <summary>Keep menu animation independent of the paused outdoor simulation.</summary>
 function drawPreview(menu,t){
+  model.visible=menu!=='library'
   const settle=reducedMotion.matches?1:T.MathUtils.smoothstep(t-start,0,.28)
   model.scale.setScalar(.968+.032*settle)
   model.position.set(-1.58*camera.aspect,-1.93-.09*(1-settle),0)

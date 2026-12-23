@@ -1,3 +1,5 @@
+import {readLibrary} from './library.mjs'
+import {observe,restoreJournal,visit} from './journal.mjs'
 import {discovery,wear,greetings,foodGift,outfitGift} from './dialogue.mjs'
 import {carousel,colorFilter,friendGroups} from './carousel.mjs'
 import {orders} from './orders.mjs'
@@ -18,7 +20,7 @@ import {commandHistory,controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
+import {entries,plantCells,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,hallRoute,visitPrince,princeSpot,entrance,restoreHall,places,annexes,roomAt,worldPoint,localPoint,basin} from './castlePlan.mjs'
 import {stepResidents,pickupReach} from './residents.mjs'
@@ -33,7 +35,7 @@ let shelf=null,choices=[],repeatAt=0
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['story','uniform','combat','pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
  'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
-let transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
+let reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -144,6 +146,12 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  const entering=menu!==id
  pad.releaseMotion()
  $('notice').hidden=true;stop(p);menu=id;buttons=list;back=cancel;auto=false;keys={};$('hud').hidden=true
+ if(id==='library'){
+  $('menu').dataset.screen=id
+  reading=readLibrary($('menu'),s,{leave:go,store:visitStore,plan:planFriend,rideTo:mapRide,
+   turn:()=>effect('page'),readName:name=>readChoice({say:name})})
+  return
+ }
  const wish=p.inside&&['kitchen','closet','sew','fit','castle'].includes(id)?wishLine(chosenFriend()):''
  const brand=['slots','create'].includes(id)?'<div id="brand">Charmed<span>A BICYCLE FAIRY TALE</span></div>':''
  const heading='<h2>'+title+'</h2>'
@@ -194,6 +202,7 @@ function refreshWorld(person){
 }
 /// <summary>Restore outdoor controls and refresh the rider and trail.</summary>
 function go(){
+ reading=null;delete $('menu').dataset.screen
  shelf?.dispose();shelf=null
  interaction?.theater?.dispose()
  interaction=null
@@ -222,7 +231,8 @@ function slots(){
   return card(pic,d?'♥ '+d.pets.length:'New ride',()=>{
    slot=i
    if(!d)return create()
-   s=d;R.upgrade(s);restoreWorld(s)
+   s=d;R.upgrade(s);restoreWorld(s);restoreJournal(s)
+   if(s.mapPin&&!freePosition(s.mapPin))delete s.mapPin
    p=d.position||initial()
    if(!Number.isInteger(s.carry)||!s.pets[s.carry]||s.pets[s.carry].away)delete s.carry
    restoreBall(s,p)
@@ -267,6 +277,7 @@ function goal(){
  if(returning||s.guest&&(!R.hasSeat(s)||s.goalSite==null))return home
  if(trip(s))return trip(s)
  if(s.siege?.visitJail)return jail
+ if(s.mapPin)return {...s.mapPin,icon:'🚩',name:'Map waypoint',waypoint:true}
  if(Object.hasOwn(stops,s.shopTrip))return stops[s.shopTrip]===castlePrince(s)?home:stops[s.shopTrip]
  return s.goal===-2?shop:chosenFriend()||home
 }
@@ -358,28 +369,25 @@ function visitStore(which){
  if(p.inside)approachRoom('exit')
  else ride()
 }
-/// <summary>Keep a habitat in the book once at least one of its friends is attainable.</summary>
-function book(tier=animals[s.goal]?.tier??0,exit=go){
- if(s.guest)return passengerBook(exit)
- const available=animals.filter(a=>R.canPrepare(s,a))
- const pages=[...new Set(available.map(a=>a.tier))]
- const page=Math.max(0,pages.indexOf(tier))
- const group=available.filter(a=>a.tier===pages[page])
- const list=group.map(a=>{
-  const adopted=s.pets.some(q=>q.id===a.id),color=favorite(s,a)
-  const item=card(icon(a.label)+' '+dot(color)+' '+icon(foods[a.food]),word(a.label)+(adopted?' ♥':''),()=>track(a.id),'',
-   word(a.label)+' likes '+shades[color]+' and '+word(foods[a.food]))
-  item.friend=a
-  return item
- })
- if(pages.length>1){
-  const turn=step=>()=>book(pages[(page+step+pages.length)%pages.length],exit)
-  list.push(card('◀','Previous',turn(-1)),card('▶','Next',turn(1)))
+/// <summary>Plan for this exact encounter and visit any missing teacher first.</summary>
+function planFriend(i){
+ clearMissionRoute();delete s.shopTrip
+ s.pendingSite=s.plannedSite=i
+ prepareGoal(s)
+ returning=false;go()
+ approachRoom(suggestedRoom())
+ if(lessonHint(s))toast(lessonHint(s))
+}
+/// <summary>Take a sightseeing ride without overwriting the household's current animal goal.</summary>
+function mapRide({x,z}){
+ const pin={x,z}
+ if(!freePosition(pin)||inGate(pin)||!route({x:0,z:187.18},pin).length){
+  toast('Choose open ground near this spot.')
+  return false
  }
- if(!p.inside)list.push(card('🏰','Home',()=>{go();returnHome()}))
- list.push(card('🏘️','Town & princes',()=>visits().town()),card('🛍️','Shop',()=>visitStore('market')),card('🚲','Bike shop',()=>visitStore('bike')),closeCard(exit))
- const title=R.zones[pages[page]]+(pages.length>1?' · '+(page+1)+'/'+pages.length:'')
- show('book','📖 '+title,s.tutorial?'The dot shows a favorite color. The picture beside it shows a favorite snack. Choose a friend.':'Choose a friend.',list,exit,null,Math.max(0,group.findIndex(a=>a.id===s.goal)))
+ clearMissionRoute();delete s.shopTrip
+ s.mapPin=pin;returning=false;go();approachRoom('exit')
+ return true
 }
 /// <summary>Whistle at the animal actually in reach, even on a return trip.</summary>
 function nearest(){
@@ -540,7 +548,7 @@ function feed(){
  const a=target.a
  if(!R.offer(s,a,target.i))return
  rideTogether(s,p)
- s.goal=a.id;delete s.goalSite;delete s.shopTrip
+ s.goal=a.id;delete s.goalSite;delete s.shopTrip;delete s.mapPin;delete s.plannedSite
  // The unnamed guest is already recoverable if the tab closes during the handoff.
  save();stop(p);keys={};target.gift=.001
  $('hud').hidden=true;$('notice').hidden=true
@@ -604,7 +612,7 @@ function gateStep(dt){
   const finished=s.tutorial==='pack'&&!s.shopTrip&&suggestedRoom()==='exit'
   if(finished)delete s.tutorial
   p=initial();p.z=187.18;go()
-  if(s.shopTrip||outing||trip(s)||s.siege?.visitJail)return ride()
+  if(s.shopTrip||outing||trip(s)||s.siege?.visitJail||s.mapPin||s.plannedSite!=null&&chosenFriend()&&R.ready(s,chosenFriend()))return ride()
   if(finished)toast('📖 Tutorial complete! Visit the castle library to plan a ride.')
   else if(!s.tutorial)hint()
   return
@@ -641,6 +649,7 @@ function welcome([q,...rest],lessons){
 }
 /// <summary>Use the regular gate, collision and route logic for military errands.</summary>
 function clearMissionRoute(){
+ delete s.mapPin;delete s.plannedSite
  if(!s.siege)return
  delete s.siege.riding;delete s.siege.visitJail
 }
@@ -777,7 +786,7 @@ function partyHud(){
 }
 /// <summary>Recommend one useful stop without taking control of the player's feet.</summary>
 function suggestedRoom(){
- if(s.shopTrip||trip(s)||s.siege?.visitJail)return 'exit'
+ if(s.mapPin||s.shopTrip||trip(s)||s.siege?.visitJail)return 'exit'
  const next=chosenFriend()
  if(next&&!s.bag[next.food])return 'kitchen'
  if(next&&s.color!==favorite(s,next))return 'sewing'
@@ -1090,6 +1099,7 @@ function trade(buy,vendor=shop,selected=0){
 function sell(){trade(false)}
 /// <summary>Preview the actual equipment and only charge for upgrades this flower does not own.</summary>
 function bikes(selected=0,message=''){
+ visit(s,bikeShop)
  const list=catalog.map((item,i)=>{
   const cost=price(s,item)
   const equipped=item===basket?s.garage?.basket:rideFor(s)===item
@@ -1167,6 +1177,7 @@ function helpOnOuting(e,{person,present}){
 }
 /// <summary>Open the correct counter or conversation on arrival.</summary>
 function market(vendor=shop){
+ visit(s,vendor===shops[2]?stops.play:vendor)
  if(s.shopTrip){delete s.shopTrip;save()}
  if(vendor===bikeShop)return bikes()
  if(vendor===shops[1])return visits().spa()
@@ -1270,8 +1281,10 @@ function ride(){
  if(!p.bike){mount('ride');return}
  releaseCamera();stop(p);navigate();auto=true
 }
-/// <summary>Open the habitat of the current goal.</summary>
-function openBook(){if(p.inside&&roomAt(p)===places.book)book(animals[s.goal]?.tier||0)}
+/// <summary>The encyclopedia is available only while physically in the library.</summary>
+function openBook(){
+ if(p.inside&&roomAt(p)===places.book)show('library','','',[],go)
+}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
  if(tumble){
@@ -1286,6 +1299,7 @@ function input(code){
   if(code==='y'||code==='ride'||code==='a'&&(!transfer.rising||s.guest))transfer.next=code
   return
  }
+ if(menu==='library')return reading(code)
  if(table)return table.input(code)
  if(menu==='combat'){
   if(code==='a')interaction.slash()
@@ -1545,6 +1559,10 @@ function move(dt){
    if(end===home)return beginGate(false)
    if(end===trip(s))return campaign().arrive()
    if(end===jail)return campaign().story()
+   if(end.waypoint){
+    delete s.mapPin;navigate();effect('arrive');save();toast('🚩 Waypoint reached')
+    return
+   }
    if(end.icon){market(end);return}
    p.yaw=Math.atan2(p.x-goal().x,p.z-goal().z)+.64;effect('arrive')
    if(outing&&sites[outing.site]===end)discover(end)
@@ -1634,6 +1652,7 @@ function hud(t){
  if(t<hudAt)return
  hudAt=t+95
  if(p.inside)return indoorHud()
+ observe(s,p,entries,plantCells)
  const a=goal(),d=Math.round(distance(p,a)),angle=Math.atan2(a.x-p.x,p.z-a.z)+p.yaw
  $('guide').hidden=!!target
  if(!target){

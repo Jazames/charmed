@@ -1,3 +1,5 @@
+import {restoreJournal,volumes,observe,visit,region} from './game/journal.mjs'
+import {mapBounds} from './game/library.mjs'
 import {onFloor,places,worldPoint,annexes,entrance,restoreHall,portals,roomAt,basin,inSauna} from './game/castlePlan.mjs'
 import {berths,bowls,stepResidents,profile,residentScale,takesFlight} from './game/residents.mjs'
 import {showcase} from './game/clothing/wardrobe.mjs'
@@ -1258,4 +1260,39 @@ test('every species has one Friends filter and the middle All button restores it
  assert.deepEqual(friendGroups.filter((_,i)=>filter.has(i)).map(([name])=>name),['Birds'])
  filter.toggle(-1)
  assert.ok(filter.has(-1))
+})
+
+test('the castle library remembers sightings, plants, prices and older residents without revealing the invasion',()=>{
+ const s=fresh(),owl=46
+ s.pets=[{id:12,name:'Pip'}]
+ assert.equal(volumes(s).length,4)
+ assert.ok(!volumes(s)[0].pages.some(p=>p.id===13))
+ const a=sites[owl]
+ const plants=new Map([[Math.floor(a.x/22)+'/'+Math.floor(a.z/22)+'/herbs',[{...a,type:firstHerb}]]])
+ const entries=[{a,i:owl,dx:0,dz:0}]
+ for(let i=0;i<2;i++)observe(s,a,entries,plants)
+ visit(s,bikeShop)
+ const loaded=JSON.parse(JSON.stringify(s))
+ restoreJournal(loaded)
+ assert.deepEqual(loaded.journal.sites,[12,owl])
+ assert.ok(loaded.journal.visits.includes('bike'))
+ assert.equal(volumes(loaded)[3].pages[0].plant,0)
+ assert.ok(volumes(loaded)[0].pages.some(p=>p.id===13))
+ assert.deepEqual(volumes(loaded)[1].pages.find(p=>p.id===3).map.pins,[12,owl])
+ loaded.siege={stage:'warning'}
+ assert.equal(volumes(loaded)[4].title,'Wartime preparations')
+})
+test('all atlas markers fall inside their regional maps and a plan follows the selected sibling',()=>{
+ for(const [i,a] of sites.entries()){
+  const {x,z,width,height}=mapBounds(region(i))
+  assert.ok(a.x>x&&a.x<x+width&&a.z>z&&a.z<z+height)
+ }
+ const s=fresh()
+ s.pets=animals.slice(0,14).map(({id})=>({id}))
+ s.pendingSite=46
+ prepareGoal(s)
+ assert.equal(destination(s),sites[46])
+ s.mapPin={x:12000,z:0}
+ restoreJournal(s)
+ assert.equal(s.mapPin,undefined)
 })

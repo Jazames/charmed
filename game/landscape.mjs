@@ -392,5 +392,5 @@ export function landscape(scene){
   range.value=lite?31:46
   for(const mesh of groups)mesh.visible=camera.position.distanceToSquared(mesh.boundingSphere.center)<(range.value+mesh.boundingSphere.radius-6)**2
  }
- return {update,setWorks,visit:grove.visit,timber,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
+ return {update,setWorks,clusters,visit:grove.visit,timber,brush:(x,z,p)=>brushFlowers(clusters,x,z,p,performance.now()/1000)}
 }

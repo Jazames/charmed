@@ -388,6 +388,60 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 #menu[data-screen=castle] .grid{grid-template-columns:repeat(4,minmax(0,1fr));font-size:clamp(12px,1.04vw,17px)}
 #menu[data-screen=castle] .grid button{padding:.49em .16em}
 @media(max-width:690px){#hud #hallMap{width:67px;bottom:14%}#menu[data-screen=castle] .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Castle library */
+#menu[data-screen=library]:not(:empty){display:grid;place-items:center;pointer-events:auto;background:radial-gradient(ellipse,#21111c66,#1a101fce);font-size:clamp(13px,min(1.51vw,2.44vh),22px);color:#4e332b}
+#menu .bindings{width:min(88vw,32em);text-align:center;filter:drop-shadow(0 .8em .7em #180e1a73)}
+.bindings h1{color:#ffedbc;font:700 2.1em Georgia,serif;text-shadow:0 2px 5px #211220;margin:0 0 .58em}
+#menu .bindings .spine{display:flex;align-items:center;justify-content:center;position:relative;width:96%;min-height:0;height:min(12vh,3.1em);padding:0 12%;gap:.65em;border:2px solid #351d19;border-radius:12px 18px 16px 10px;color:#ffe39b;font:700 1.38em Georgia,serif;text-shadow:0 2px 1px #231118;background:linear-gradient(180deg,#16081088,#fff3c82b 12%,transparent 32%,#19081a38 73%,#ffdf8c22 86%,#160713b8),var(--leather);box-shadow:inset 0 0 0 .22em #180b102b,inset 0 0 0 .26em #eec976aa,0 .15em .22em #1d121acc}
+#menu .spine:before,#menu .spine:after{content:"";width:.27em;height:100%;position:absolute;border-inline:2px solid #e4b760;box-shadow:0 0 0 3px #30152666}
+.spine:before{left:7%}.spine:after{right:7%}
+.spine:nth-of-type(odd){margin-left:4%;rotate:.5deg}
+#menu .spine:nth-of-type(3){width:90%;margin-left:5%}
+#menu .bindings .shut{margin-top:1.4em}
+#menu .folio{display:grid;grid-template-columns:40% 60%;width:min(92vw,57em);height:min(86vh,37em);padding:.6em;border-radius:1em;background:var(--leather);border:.16em solid #c69853;box-shadow:0 1.1em 2.3em #140b16aa,inset 0 0 .45em #110713cf}
+.folio .leaf{min-height:0;min-width:0;display:flex;flex-direction:column;gap:.72em;padding:1.45em 1.65em;border-radius:.48em .13em .13em .48em;background:linear-gradient(90deg,#fae7c0,#fff7df 12%,#fff6dd 87%,#d5b684 99%,#8f6542);box-shadow:0 .18em #c4a472,0 .27em #f7e9ca,0 .39em #aa875a}
+.folio .detail{border-radius:.13em .48em .48em .13em;background:linear-gradient(90deg,#af885b,#f7e3bb 7%,#fff6dd 19%,#fff7df 88%,#f6dfb7)}
+#menu .folio h3,#menu .folio h4{font:700 1.54em Georgia,serif;color:#6d273d;margin:0;padding-bottom:.45em;border-bottom:3px double #be9658}
+#menu .folio h4{font-size:1em;margin-top:.95em;padding-bottom:.2em}
+.folio .chapters,.folio .paper{overflow:auto;scrollbar-color:#bf9961 transparent;scrollbar-width:thin;overscroll-behavior:contain;flex:1;min-height:0;padding:.38em}
+#menu .folio button,#menu .shut{font-size:.92em;min-height:2.44em;border:1px solid #ae814c;background:#fffbeb;color:#572b2f;border-radius:.62em;padding:.4em .72em;box-shadow:0 2px #8c69363d}
+#menu .chapter span{min-width:1.5em;color:#986443;font:italic 1.14em Georgia}
+#menu .folio .chapter{display:flex;align-items:center;gap:.6em;width:100%;text-align:left;min-height:2.8em;margin:.16em 0;background:none;border-color:transparent;box-shadow:none}
+#menu .folio .chapter[aria-current]{background:#ebd5a3;color:#492030}
+#menu .folio .plan,#menu .folio .shut{background:var(--leather);color:white}
+#menu .folio .xref{color:#135d58;text-decoration:underline;text-underline-offset:.18em}
+#menu .folio .paper button:not(.mapDot){margin:.25em .27em .25em 0}
+#menu[data-screen=library] button.lit,#menu[data-screen=library] button:focus-visible{outline:.16em solid #ffbf38;outline-offset:1px;box-shadow:0 0 0 .27em #652d18;z-index:3;transform:none}
+#menu .bindings .spine.lit{transform:translateX(-.42em)}
+.folio .paper{animation:appear .2s ease-out;line-height:1.5}
+.folio .paper p{font-size:1em;margin:.84em 0}
+.folio .portrait{display:flex;align-items:center;gap:1em;margin-top:1em}
+.folio .portrait>.friend{width:6em;height:6em;object-fit:contain}
+.folio small{display:block;font-size:.84em;color:#835435}
+.folio i{display:inline-block;height:1em;width:1em;border-radius:100%;vertical-align:middle;border:1px solid #623427}
+.folio .entry{margin:.52em 0;padding:.32em 0}
+.folio .entry.marked{background:#f4dfac}
+.folio .entry small{display:inline-block}
+.folio .entry strong{display:block}
+.folio .herb{font-size:5em;text-align:center}
+.folio .pageTools{display:flex;gap:.6em;align-items:center;justify-content:center;padding-top:.72em;border-top:3px double #be9658}
+.folio .atlas{position:relative;width:min(100%,61vh);margin:.9em auto;border:2px solid #9d7946;border-radius:.45em;box-shadow:0 3px 4px #784f2726}
+.folio .atlas svg{display:block;width:100%;aspect-ratio:1.45;cursor:crosshair;border-radius:.35em}
+#menu .folio button.mapDot{position:absolute;translate:-50% -50%;min-height:0;padding:.04em;border:2px solid #613d23;border-radius:50%;background:#fff9e3}
+#menu .folio .mapDot.current{background:#ffdd69}
+.folio .mapDot .friend{width:1.6em;height:1.6em}
+.folio .flag{position:absolute;color:#912743;font-size:2em;text-shadow:0 1px 2px white;translate:-16% -85%;pointer-events:none}
+@media(max-width:660px),(max-height:480px){
+ #menu .folio{width:98vw;height:96vh;grid-template-columns:36% 64%;font-size:12px}
+ .folio .leaf{padding:.62em;gap:.5em}
+ #menu .folio h3{font-size:1.15em}
+ #menu .folio .chapter{padding:.42em;gap:.3em}
+ .folio .chapter .friend{display:none}
+ .folio .pageTools{gap:.45em}
+ #menu .folio .pageTools button{padding:.28em .55em}
+ .bindings h1{font-size:1.5em}
+ #menu .bindings .spine{font-size:1.1em}
+}
 </style>
 <canvas></canvas><div id="bubbles"></div>
 <div id="chatter" hidden></div>
@@ -431,7 +485,7 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
+const modules='library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'
