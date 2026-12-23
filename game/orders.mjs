@@ -1,5 +1,5 @@
-import {greetings,reports,wear,findFriend,pack} from './dialogue.mjs'
-import {animals,word,favorite} from './rules.mjs'
+import {greetings,reports,advice,findFriend} from './dialogue.mjs'
+import {animals,word} from './rules.mjs'
 import {stops} from './town.mjs'
 import {icon} from './pictures.mjs'
 import {warning,demand,protest,uniforms,assignment,buildPost,trip,muster,answer,rescue,victory} from './campaign.mjs'
@@ -74,7 +74,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   if(a.teacher){
    const b=a.teacher
    const first=b.id!==a.id&&!a.post?.ids.includes(b.id)
-   text=[text,findFriend(b,first),wear(favorite(s,b)),pack(b.food)].join(' ')
+   text=[text,first&&findFriend(b),advice(s,b)].filter(Boolean).join(' ')
    list.push(card(icon(b.label),'Find '+word(b.label),()=>track(b.id),'main'))
   }else if(a.post){
    list.push(card(icon(animals[s.pets[a.i].id].label),'Take '+s.pets[a.i].name+' to '+a.post.name,()=>takeAlong(a),'main'))

@@ -1,10 +1,10 @@
 import {onFloor} from './game/castlePlan.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,animals,homeSite,firstFriend,make,offer,deliver,favorite} from './game/rules.mjs'
+import {fresh,animals,homeSite,firstFriend,make,offer,deliver,favorite,garment,shades} from './game/rules.mjs'
 import {petNames} from './game/pictures.mjs'
 import {beds} from './game/hall.mjs'
-import {occupiedSites,route,freePosition} from './game/world.mjs'
+import {occupiedSites,route,freePosition,sites} from './game/world.mjs'
 import {beginCampaign,assignment,posts,trip,buildPost,muster,answer,rescue,victory,validCampaign} from './game/campaign.mjs'
 import {siegeView} from './game/siegeView.mjs'
 import {Matrix4,Vector3} from './game/vendor/three.module.js'
@@ -12,7 +12,7 @@ import {princeDialogue} from './game/names.mjs'
 import {warning,demand,protest} from './game/campaign.mjs'
 import {readFileSync} from 'node:fs'
 import {voiceScript} from './prince-lines.mjs'
-import {discovery,wear,sentences} from './game/dialogue.mjs'
+import {advice,sentences} from './game/dialogue.mjs'
 import {battlefield,advanceBattle} from './game/battle.mjs'
 
 /// <summary>Give each pet an identity and simulate a reload at any checkpoint.</summary>
@@ -110,7 +110,7 @@ test('replay ignores cancelled audio and the last sentence triggers exactly one 
  shot.update(.4)
  shot.update(10)
  assert.equal(cuts,1)
- const text=discovery(animals[31])+' '+wear(6)
+ const text=advice(fresh(),animals[31],true)
  const outing=princeDialogue(text,true)
  await wait()
  const queue=sources.slice(2)
@@ -258,4 +258,31 @@ test('reject incomplete campaigns and malformed prisoner records before importin
  for(let i=0;i<3;i++)answer(s,true)
  s.siege.captured.pets[0].name=''
  assert.equal(validCampaign(s,q=>!!q.name),false)
+})
+
+test('the prince notices the actual outfit, wardrobe, lessons and food before giving advice',()=>{
+ const tiger=animals[44],s=household()
+ assert.match(advice(s,tiger),/The tiger likes lilac\. This would be a lovely chance to sew a new lilac dress\./)
+ s.closet.push(garment(4,7))
+ assert.match(advice(s,tiger),/that lilac outfit you made/)
+ s.color=4;s.bag[tiger.food]=1
+ const ready=advice(s,tiger,true)
+ assert.match(ready,/wearing just the right color/)
+ assert.match(ready,/brought a golden mango sandwich/)
+ assert.doesNotMatch(ready,/sew|whistle/)
+ const beginner=fresh()
+ assert.doesNotMatch(advice(beginner,tiger,true),/sew/)
+ beginner.start=5
+ assert.match(advice(beginner,animals[0],true),/squirrel likes orange/)
+})
+
+test('every reachable introduction and wardrobe suggestion has a matching recorded sentence',()=>{
+ const bank=new Set(voiceScript())
+ for(const [start] of shades.entries())for(const a of sites){
+  const s={...fresh(),start}
+  for(const state of [s,{...s,pets:animals},{...s,color:favorite(s,a),bag:s.bag.map(()=>1)},
+   {...s,closet:[garment(favorite(s,a),1)]}]){
+   for(const line of sentences(advice(state,a,true)))assert.ok(bank.has(line),line)
+  }
+ }
 })

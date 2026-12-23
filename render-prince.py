@@ -27,7 +27,7 @@ def record(text):
     for name, spoken in pronunciations.items():
         text = text.replace(name, spoken)
     samples = np.concatenate([chunk.audio_float_array for chunk in voice.synthesize(
-        text, syn_config=SynthesisConfig(length_scale=1.04))])
+        text, syn_config=SynthesisConfig(length_scale=1.07, noise_scale=.55, noise_w_scale=.33))])
     active = np.flatnonzero(abs(samples) > .006)
     samples = samples[max(0, active[0]-1200):active[-1]+2400]
     samples = np.pad(samples, (400, 1900))

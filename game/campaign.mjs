@@ -5,17 +5,17 @@ export const warning="There's an invading army of skeletons coming towards us, w
 export const demand="The general demands all our pets and all our food. If we refuse, the skeletons will attack!"
 export const protest="Please, don't surrender! They'll take me too. We can protect our friends together."
 export const posts=[
- {name:'Fern Forest',icon:'🪵',x:-220,z:-135,ids:[11],job:'Lumber camp',order:'Take a beaver to Fern Forest. We need logs for the palisade.'},
- {name:'Snowcap foothills',icon:'⛏️',x:-110,z:-245,ids:[45],job:'Iron mine',order:'Take a badger to the foothills. We need iron for your sword.'},
- {name:'Star Hill',icon:'🔭',x:57,z:-160,ids:[1,2,9,12,13,20,26,27,28,31],job:'Lookout post',order:'Bring a bird up Star Hill to keep watch for the enemy.'}
+ {name:'Fern Forest',icon:'🪵',x:-220,z:-135,ids:[11],job:'Lumber camp',order:'Could you take a beaver to Fern Forest? Together you could gather logs for our fence.'},
+ {name:'Snowcap foothills',icon:'⛏️',x:-110,z:-245,ids:[45],job:'Iron mine',order:'A badger could dig up iron for your sword. Will you take one to the Snowcap foothills?'},
+ {name:'Star Hill',icon:'🔭',x:57,z:-160,ids:[1,2,9,12,13,20,26,27,28,31],job:'Lookout post',order:'A bird could see the army from Star Hill. Would you take one up there to keep watch?'}
 ]
 export const recruits=[
- {id:42,job:'Guard the gate',order:'A rhino can hold the gate. Bring one home to lead our defense.'},
- {id:44,job:'Scout the flanks',order:'We need a tiger from Jade Jungle to pounce on the fast scouts.'},
- {id:40,job:'Protect the pets',order:'An elephant can stand between the skeletons and our little friends.'}
+ {id:42,job:'Guard the gate',order:'Who better than a rhino to guard the castle gate?'},
+ {id:44,job:'Scout the flanks',order:'I bet a tiger from Jade Jungle could catch even the fastest scout!'},
+ {id:40,job:'Protect the pets',order:'An elephant could shelter our smallest friends. Shall we ask one to help?'}
 ]
-export const sewingOrder='Visit the sewing room and choose your field uniform.'
-export const practiceOrder='Take your bike to the training field and knock down three straw targets.'
+export const sewingOrder='I found some uniform patterns for you. Shall we pick one out in the sewing room?'
+export const practiceOrder='I set up three straw targets on the training field. Would you like to try knocking them down on your bike?'
 export const uniforms=[
  {title:'Roman legionary',icon:'🏛️',style:9,main:'#a22c34',trim:'#eecb80',metal:'#ffcb67'},
  {title:'Medieval knight',icon:'🛡️',style:6,main:'#42679e',trim:'#ebeaff',metal:'#c7dff5'},

@@ -173,7 +173,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    const question='Let '+carried.name+' stay with '+person.name+'?'
    show('gift',question,greetings.hello,[
     closeCard(back),card('♥','Give '+carried.name+'<small>Take your friend home any time.</small>',()=>{
-     const q=carried;q.away=key;delete s.carry;carried=null;thanks(greetings.meet,{pet:q})
+     const q=carried;q.away=key;delete s.carry;carried=null;thanks(greetings.pet,{pet:q})
     })
    ],back,carried,0,{person})
   }))

@@ -1,7 +1,7 @@
 import {sit,seatNear,relax,sittingPose} from './seating.mjs'
 import {readLibrary} from './library.mjs'
 import {observe,restoreJournal,visit} from './journal.mjs'
-import {discovery,wear,greetings,foodGift,outfitGift} from './dialogue.mjs'
+import {advice,greetings,foodGift,outfitGift} from './dialogue.mjs'
 import {carousel,colorFilter,friendGroups} from './carousel.mjs'
 import {orders} from './orders.mjs'
 import {jail} from './regiment.mjs'
@@ -1165,7 +1165,7 @@ function discover(a){
  const {person,site}=outing
  s.outingCount=(s.outingCount||0)+1
  const q={id:a.id,rare:s.rare?.includes(a.id)}
- const tip=discovery(a)+' '+wear(favorite(s,a))+(R.ready(s,a)?'':' '+greetings.help)
+ const tip=advice(s,a,true)
  const meet=()=>{
   s.escort={key:Object.keys(stops).find(k=>stops[k]===person),site}
   p.face=Math.atan2(a.x-p.x,a.z-p.z)
