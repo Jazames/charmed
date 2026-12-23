@@ -134,10 +134,10 @@ export function createHall(){
  const shadowShape=new T.CircleGeometry(1,16).rotateX(-Math.PI/2)
  const shade=new T.MeshBasicMaterial({color:0x311d34,transparent:true,opacity:.21,depthWrite:false})
  let members=[],lastCall=-10,party=null,active=null,previousStyle
- let resident,royal,companion,swimmer,swimKey
+ let resident,royal,companion,swimmer,swimKey,bather
  /// <summary>Settle the prince in the private bedroom, with his gifted animal in the courtyard.</summary>
  function settlePrince(s){
-  release(household);royal=companion=null
+  release(household);royal=companion=bather=null
   resident=castlePrince(s)
   if(!resident)return
   royal=prince(household,resident)
@@ -149,6 +149,21 @@ export function createHall(){
    companion.scale.setScalar(residentScale(q.id,companion))
    companion.position.set(3,.04,-21)
   }
+ }
+ /// <summary>Use a swim shirt and shorts for the walk from the hall and the shared bath.</summary>
+ function joinBath(guest,t){
+  if(bather)bather.root.visible=!!guest
+  if(!guest)return
+  royal.root.visible=false
+  if(!bather){
+   bather=prince(household,resident,false,true)
+   bather.root.name='Bath visitor'
+  }
+  const rest=guest.sitting||0
+  const floor=basin(guest)==='tub'?-.16:.04
+  bather.root.position.set(guest.x,floor+(guest.target.height-.816-floor)*rest,guest.z)
+  bather.root.rotation.y=guest.face
+  bather.animate(t,guest,0,0,0,1,null,{rest})
  }
  /// <summary>Turn to greet the princess from beside the bed.</summary>
  function greetPlayer(p,t,dt){
@@ -254,19 +269,21 @@ export function createHall(){
   back.visible=camera.position.z> -8.7;left.visible=camera.position.x> -10.8;right.visible=camera.position.x<10.8
   hero.frame.visible=false
   const water=!party&&basin(p)
-  const swim=!!water||!party&&inSauna(p)
+  const swim=!!water||!party&&(inSauna(p)||p.spot?.kind==='hot tub')
   const actor=swim?swimmer:hero
   hero.root.visible=!menu&&!swim
   swimmer.root.visible=swim&&!menu
-  actor.root.position.set(p.x,water?(water==='pool'?-.87:-.16):.04,p.z)
+  const floor=water?(water==='pool'?-.87:-.16):.04
+  const y=p.spot?floor+(p.spot.height-.902-floor)*p.sitting:floor
+  actor.root.position.set(p.x,y,p.z)
   actor.root.rotation.set(0,p.face,0)
   const lifting=actor.carry?.({t,hide:!!active,walker:p})||0
-  if(!active?.dancing)actor.animate(t,p,actor.carry&&!active?1:0,0,0,1,lifting?{crouch:lifting}:null)
+  if(!active?.dancing)actor.animate(t,p,actor.carry&&!active?1:0,0,0,1,lifting?{crouch:lifting}:null,p.sitting?{seated:true,rest:p.sitting}:null)
   if(party)party.draw(hero,p,camera,menu)
   else{
-   if(royal)greetPlayer(p,t,dt)
+   if(royal){greetPlayer(p,t,dt);joinBath(p.guest,t)}
    building.frameRooms(camera,p,members,dt)
-   rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p)
+   rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p,p.guest)
    if(!menu){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     animatePets(p,t,dt,onCue)

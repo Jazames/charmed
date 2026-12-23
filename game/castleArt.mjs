@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {part,box,tube,group,rod,batchParts} from './art.mjs'
-import {interiors,plots,trees,localPoint,bedrooms,saunaDoor} from './castlePlan.mjs'
+import {interiors,plots,trees,localPoint,bedrooms,bathDoors} from './castlePlan.mjs'
 import {colors} from './rules.mjs'
 export const oak='#a56543',wood='#633849',gold='#e6ae58',cream='#fff0cb',jade='#246964',wine='#973657',ink='#32324a'
 export const sides=[-1,1],tau=2*Math.PI
@@ -132,12 +132,15 @@ export function plant(g,x,z,size=1,y=.03){
 /// <summary>Make one independent cutaway wall so the camera can see the room from any side.</summary>
 function wall(parent,r,side,panels,doors){
  const front=side===2,back=side===0,edge=!back&&!front
- const base=group(parent,edge?(side===1?-1:1)*r.width/2:0,0,edge?0:back?-7:7)
+ // Each cutaway owns the inner half of a partition. Stop side panels short of the end caps.
+ const inset=.13
+ const base=group(parent,edge?(side===1?-1:1)*(r.width/2-inset):0,0,edge?0:back?inset-7:7-inset)
  base.rotation.y=side*Math.PI/2
- const length=edge?14:r.width,library=r.id==='book',bath=r.id==='bath'
+ const length=edge?13.48:r.width-.012,library=r.id==='book',bath=r.id==='bath'
  const h=library?7.65:bedrooms.includes(r.id)?4.65:5.1
  const gap=front?2.15:0,mid=-r.offset
- const spans=back&&bath?[[-6,saunaDoor-1.28],[saunaDoor+1.28,1.72],[4.28,6]]:gap?[[-length/2,mid-gap],[mid+gap,length/2]]:[[-length/2,length/2]]
+ const [sauna,toilet]=bathDoors
+ const spans=back&&bath?[[-5.994,sauna.u-1.01],[sauna.u+1.01,toilet.u-1.01],[toilet.u+1.01,5.994]]:gap?[[-length/2,mid-gap],[mid+gap,length/2]]:[[-length/2,length/2]]
  for(const [start,end] of spans){
   const x=(start+end)/2,w=(end-start)/2
   box(base,r.paint,x,h/2,0,w,h/2,.124)
@@ -158,7 +161,8 @@ function wall(parent,r,side,panels,doors){
    box(base,wood,x,.5,.128,w,.495,.04)
    for(let i=start+.47;i<end;i+=.84)box(base,oak,i,.52,.19,.34,.362,.04)
   }
-  for(const y of [.126,.98,h-.27,h-.08])box(base,y===h-.08?wood:gold,x,y,.18,w,.069,.098)
+  // Return the mouldings into the adjacent wall without two coincident top faces.
+  for(const y of [.126,.98,h-.27,h-.08])box(base,y===h-.08?wood:gold,x,y,.18,edge?w-.148:w,.069,.098)
  }
  if(front){
   const top=bedrooms.includes(r.id)?2.49:2.95
@@ -228,7 +232,7 @@ export function architecture(root){
    for(let i=0;i<8;i++)box(halls,i%2?cream:gold,x,.068+i*.001,z,.1,.004,i%2?1.09:1.34).rotation.y=i*tau/16
   }
   for(const along of [true,false]){
-   const span=along?13:18,edge=along?18:13
+   const span=along?13.28:17.72,edge=along?18:13
    const wall=group(root,along?0:sign*edge,0,-30+(along?sign*edge:0))
    if(!along)wall.rotation.y=Math.PI/2
    const base=group(halls,wall.position.x,0,wall.position.z)

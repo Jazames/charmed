@@ -113,7 +113,7 @@ export function createPlayer(parent,s,bike,pony=null){
     forward.x=side*.68*seat
    }
    if(pose?.seated){
-    foot.set(side*(pose.straddle?.29:.14),pose.slide?.796:.455,pose.slide?.894:.486)
+    foot.lerp(shoulder.set(side*(pose.straddle?.29:.14),pose.slide?.796:.455,pose.slide?.894:.486),pose.rest??1)
    }
    foot.x+=side*(.07*tuck+.105*crouch+.105*prone)
    foot.y+=.56*tuck
@@ -133,6 +133,7 @@ export function createPlayer(parent,s,bike,pony=null){
     line.set(.056,-.189,.224).applyQuaternion(head.quaternion).add(head.position)
     grasp.lerp(toPivot(line),call)
    }
+   if(pose?.rest&&!attention)grasp.lerp(line.set(side*.21,1.106,.337),pose.rest)
    if(pose?.swing)grasp.set(side*.54,1.55,0)
    if(pose?.straddle)grasp.set(side*.193,1.45,.42)
    if(pose?.slide)grasp.set(side*.31,1.19,.25)

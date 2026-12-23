@@ -1,9 +1,10 @@
+import {sit,seatNear,relax,chairs,sauna,tub,toilet,sittingPose} from './game/seating.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Scene,Frustum,Matrix4} from './game/vendor/three.module.js'
 import {architecture,courtyard} from './game/castleArt.mjs'
 import {bathhouse} from './game/baths.mjs'
-import {places,basin,worldPoint,saunaDoor,onFloor,annexes,inSauna,walkHall} from './game/castlePlan.mjs'
+import {places,basin,worldPoint,saunaDoor,onFloor,annexes,inSauna,walkHall,hallRoute} from './game/castlePlan.mjs'
 import {fresh,animals,garment,deliver} from './game/rules.mjs'
 import {stepResidents} from './game/residents.mjs'
 import {createHall} from './game/hall.mjs'
@@ -16,24 +17,91 @@ const brush=new Proxy({},{get:(obj,key)=>obj[key]??(()=>brush)})
 globalThis.document={createElement:()=>({getContext:()=>brush})}
 globalThis.Path2D=class{}
 
-test('walk from the pool under the falls to the sauna as the water parts',()=>{
+test('the baths have a dry aisle, a corner waterfall and two independently closing doors',()=>{
  const scene=new Scene(),camera=new PerspectiveCamera(),building=architecture(scene)
  const bath=building.shells.find(shell=>shell.r===places.bath)
- const animate=bathhouse(bath),p=worldPoint(places.bath,saunaDoor,-3.25)
- const waterfall=bath.g.getObjectByName('Waterfall')
- assert.ok(waterfall)
+ const animate=bathhouse(bath)
+ assert.ok(bath.g.getObjectByName('Waterfall'))
+ assert.equal(basin(worldPoint(places.bath,3.35,1.46)),undefined)
+ assert.equal(basin(worldPoint(places.bath,-3.56,4.43)),'tub')
  camera.position.set(-22,9,-48)
- animate(0,camera,p)
- assert.equal(basin(p),'pool')
- assert.equal(waterfall.children[0].scale.x,1)
- for(let i=0;i<30;i++){
-  walkHall(p,-.15,0)
-  animate(i/10,camera,p)
-  assert.ok(onFloor(p.x,p.z))
-  if(i===20)assert.ok(waterfall.children[0].scale.x<.34)
+ for(const [u,name] of [[saunaDoor,'sauna'],[3,'washroom']]){
+  const p=worldPoint(places.bath,u,-5.05)
+  const door=bath.g.getObjectByName(name+' door')
+  for(let i=0;i<34;i++){
+   walkHall(p,-.15,0)
+   animate(i/10,camera,p)
+   assert.ok(onFloor(p.x,p.z))
+   assert.equal(basin(p),undefined)
+   if(i===11)assert.ok(door.position.x< -1.99)
+  }
+  assert.ok(Math.abs(door.position.x)<.01)
+  assert.equal(inSauna(p),u<0)
+  assert.equal(seatNear(p),u<0?sauna:toilet)
  }
- assert.ok(inSauna(p))
- assert.ok(Math.abs(p.z-annexes[0].door.z)<.01)
+ for(const to of annexes){
+  let p=worldPoint(places.bath,0,6.5)
+  const path=hallRoute(p,to)
+  assert.ok(path.length)
+  for(const step of path){
+   for(let i=0;i<=40;i++)assert.equal(basin({x:p.x+(step.x-p.x)*i/40,z:p.z+(step.z-p.z)*i/40}),undefined)
+   p=step
+  }
+ }
+ const aisle=worldPoint(places.bath,3,4)
+ for(let i=0;i<95;i++){
+  walkHall(aisle,-.15,0)
+  assert.equal(basin(aisle),undefined)
+ }
+ assert.equal(seatNear(aisle),toilet)
+})
+
+test('all chairs have a walkable approach and the prince joins only peaceful shared baths after ten seconds',()=>{
+ assert.equal(chairs.length,13)
+ for(const c of chairs){
+  const near={x:c.x-Math.sin(c.face)*.9,z:c.z-Math.cos(c.face)*.9}
+  assert.ok(onFloor(near.x,near.z),JSON.stringify(c))
+  assert.equal(seatNear(near),c)
+ }
+ for(const spot of [sauna,tub,toilet,chairs[0]]){
+  const session=sit(spot)
+  const s={...fresh(),spouse:'leo'}
+  relax(session,s,10)
+  assert.equal(session.guest,null)
+  for(let i=0;i<600;i++){
+   relax(session,s,1/60)
+   const g=session.guest
+   if(g&&g.path.length>1)assert.ok(onFloor(g.x,g.z),JSON.stringify(g))
+  }
+  if(spot===sauna||spot===tub){
+   assert.equal(session.guest.sitting,1)
+   assert.ok(Math.hypot(session.guest.x-spot.x,session.guest.z-spot.z)>1)
+  }else assert.equal(session.guest,null)
+  for(const state of [{},{spouse:'leo',siege:{stage:'prepare'}}]){
+   const blocked=sit(spot)
+   relax(blocked,state,15)
+   assert.equal(blocked.guest,null)
+  }
+ }
+})
+
+test('the seated visitor renders once in swimwear and returns home when the rider stands',()=>{
+ const hall=createHall(),s={...fresh(),spouse:'leo'}
+ const hero=createPlayer(hall.scene,s,true),renderer={clear(){},render(scene){scene.updateMatrixWorld(true)}}
+ hall.sync(s)
+ for(const spot of [tub,sauna]){
+  const session=sit(spot)
+  const p={...places.bath,inside:true,pitch:0,yaw:0,steps:0}
+  relax(session,s,10)
+  for(let i=0;i<190;i++)relax(session,s,.05)
+  hall.draw(renderer,hero,sittingPose(p,session),20,.05,false,1.6,()=>{},()=>{})
+  const bather=hall.scene.getObjectByName('Bath visitor')
+  assert.equal(bather.visible,true)
+  assert.equal(bather.position.x,session.guest.target.x)
+  bather.traverseVisible(m=>assert.ok(m.matrixWorld.elements.every(Number.isFinite)))
+  hall.draw(renderer,hero,p,21,.05,false,1.6,()=>{},()=>{})
+  assert.equal(bather.visible,false)
+ }
 })
 
 test('each bed has one mesh of roses and daffodils and only the near garden wall cuts away',()=>{

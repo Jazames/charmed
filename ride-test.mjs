@@ -528,7 +528,7 @@ test('the courtyard has four gates, solid walls and furnished wings',()=>{
  assert.equal(roomAt(p).id,'book')
  assert.equal(onFloor(places.kitchen.cx,places.kitchen.cz),false)
  assert.equal(basin(worldPoint(places.bath,-1,0)),'pool')
- assert.equal(basin(worldPoint(places.bath,3.36,1.5)),'tub')
+ assert.equal(basin(worldPoint(places.bath,-3.56,4.43)),'tub')
  assert.ok(!inGate({x:3,z:192})&&inGate({x:0,z:192}))
  const old={x:-8,z:3}
  restoreHall({},old);assert.equal(old.z,entrance.z)

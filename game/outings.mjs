@@ -63,8 +63,9 @@ export function companion(hero,q,s){
  }
 }
 /// <summary>Give the princes different suits, hair and jeweled coronets.</summary>
-export function prince(root,person,bike=false){
- const model=rider(root,{...person,style:6,cut:4,prince:true},bike,true)
+export function prince(root,person,bike=false,swim=false){
+ const model=rider(root,{...person,style:swim?3:6,cut:4,prince:true,swim},bike,true)
+ if(swim)return model
  const crown=group(model.root,0,bike?2.034:2.114,bike?.21:-.048)
  tube(crown,gold,0,0,0,.22,.054,.22)
  for(let i=0;i<8;i++){

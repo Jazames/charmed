@@ -43,7 +43,7 @@ export function bodice(body,c,f,skin,prince=false){
  top.finish()
 }
 /// <summary>Shape sleeves and forearms along the shoulder, elbow, wrist and glove line.</summary>
-export function armMesh(arm,c,f,sign){
+export function armMesh(arm,c,f,sign,forearm=ivory){
  const puff=[0,5,10,11,13,16,17,24].includes(f),bag=f===2||f===19
  const r=puff?.112:bag?.103:.084
  const profile=[
@@ -54,12 +54,12 @@ export function armMesh(arm,c,f,sign){
   [-.375,.12,.076,.038],[-.406,.124,.091,.034],[-.437,.126,.105,.041]
  ]
  const seam=puff?6:10
- const sleeve=loft(arm,profile.length,i=>i<seam?c:i<=seam+1?gold:ivory)
+ const sleeve=loft(arm,profile.length,i=>i<seam?c:i<=seam+1?gold:forearm)
  profile.forEach(([y,x,z,w],i)=>sleeve.ring(i,x*sign,y,z,w,w*1.05,i>10?.38:0,puff&&i<6?.091:0))
  sleeve.finish()
 }
 /// <summary>Wrap one stocking or trouser leg around a bent knee without a visible joint or separate kneecap.</summary>
-export function legMesh(parent,c,f){
+export function legMesh(parent,c,f,calf=ivory){
  const skirt=hasSkirt(f),jeans=[1,7,18].includes(f),shorts=f===3,wide=f===2||f===19
  const dye=jeans?denim:c,stitch=jeans?'#e0b885':'#fff1cc'
  const flare=f===18?.11:wide?.098:jeans?.072:.043
@@ -71,7 +71,7 @@ export function legMesh(parent,c,f){
   [1.56,.058,1.08],[1.78,.046,1.05],[1.893,.042,1],[1.915,.041,1],[1.95,.041,1],[2.02,.044,1],[2.05,.017,1]
  ]
  const leg=loft(parent,profile.length,(i,j)=>{
-  if(skirt||shorts&&i>6)return ivory
+  if(skirt||shorts&&i>6)return calf
   if(shorts&&i===6||!shorts&&i===17)return stitch
   if(!shorts&&j===5&&jeans)return '#537098'
   return dye

@@ -344,8 +344,15 @@ export function rider(parent,s,bike,townGuest=false){
  bodice(body,c,f,skin,s.prince)
  if(f===6)part(body,white,0,.38,.127,.078,.115,.021,'cone').rotation.x=Math.PI
  if(f===7)box(body,denim,0,.182,.107,.12,.16,.036)
- tube(body,gold,0,.005,0,.163,.025,.132)
- part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
+ if(s.swim){
+  // Sport rash guard, contrast trim and matching knee-length swim shorts.
+  tube(body,'#f4fbff',0,.019,0,.168,.029,.139)
+  tube(body,'#183a57',0,-.031,0,.179,.027,.146)
+  tube(body,'#fff3ce',0,.495,0,.123,.018,.112)
+ }else{
+  tube(body,gold,0,.005,0,.163,.025,.132)
+  part(body,'#2a9daf',0,.007,.133,.048,.054,.023)
+ }
  if(!dress){
   const fabric=[1,7,18].includes(f)?denim:c
   part(g,fabric,0,.911,0,.195,.131,.136)
@@ -371,24 +378,25 @@ export function rider(parent,s,bike,townGuest=false){
    part(head,new T.Color(skin).multiplyScalar(.58),sign*x,y,z,.004)
   }
   let arm=group(body,sign*(s.prince?.247:.196),.419,0);arms.push(arm)
-  if(s.prince){
+  if(s.prince&&!s.swim){
    part(arm,c,0,.013,0,.098,.069,.099)
    tube(arm,gold,0,.055,0,.092,.014,.088)
   }
   const hand=[sign*.126,-.443,.105]
-  armMesh(arm,c,f,sign)
-  part(arm,white,...hand,.048,.056,.042)
-  for(let i=0;i<4;i++)part(arm,white,hand[0]+sign*.006,hand[1]-.034,hand[2]-.028+i*.019,.029,.04-.006*Math.abs(i-1),.014)
+  const handColor=s.swim?skin:white
+  armMesh(arm,c,f,sign,s.swim?skin:undefined)
+  part(arm,handColor,...hand,.048,.056,.042)
+  for(let i=0;i<4;i++)part(arm,handColor,hand[0]+sign*.006,hand[1]-.034,hand[2]-.028+i*.019,.029,.04-.006*Math.abs(i-1),.014)
   // Preserve the grip joint after batching removes the individual glove meshes.
   palms.push(group(arm,...hand))
-  part(arm,white,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
+  part(arm,handColor,hand[0]-sign*.046,hand[1]+.01,hand[2]+.026,.026,.04,.028)
   if([25,26,29].includes(f))sleeves.push(drapedSleeve(arm,c,f,sign))
   batchParts(arm)
-  const fit=legMesh(riderPivot,c,f)
+  const fit=legMesh(riderPivot,s.swim?'#183a57':c,f,s.swim?skin:undefined)
   let shoe=group(riderPivot)
-  part(shoe,c,0,0,.044,.078,.061,.139)
-  part(shoe,gold,0,-.043,.045,.077,.021,.14)
-  part(shoe,gold,0,.046,.117,.044,.022,.03)
+  part(shoe,s.swim?skin:c,0,0,.044,.078,.061,.139)
+  if(!s.swim)part(shoe,gold,0,-.043,.045,.077,.021,.14)
+  if(!s.swim)part(shoe,gold,0,.046,.117,.044,.022,.03)
   legs.push({sign,fit,shoe,crank:bike?tube(frame,gold,0,0,0,.017,1,.017):null})
  }
  const lips=group(head,0,-.144,.23)
@@ -396,7 +404,7 @@ export function rider(parent,s,bike,townGuest=false){
  part(lips,'#fbb7a4',0,-.009,.001,.027,.004,.005)
  const jewelry=group(body),headdress=group(head)
  for(let j=-5;j<=5;j++)part(headdress,'#9b3346',j*.012,-.145+j*j*.00069,.23,.009,.007,.008)
- tailor(jewelry,headdress,g,c,f,bike,{part,tube,box,rod},townGuest)
+ if(!s.swim)tailor(jewelry,headdress,g,c,f,bike,{part,tube,box,rod},townGuest)
  batchParts(jewelry);batchParts(headdress)
  let bikeParts=bike?bicycle(frame):null
  let flutter=[0,5,9,11,20,21,23].includes(f)?mantle(g,c,s.guest):null
@@ -438,6 +446,7 @@ export function rider(parent,s,bike,townGuest=false){
    arms[j].rotation.x-=dance*(1.4+side*.26)+talk*(j?.25:.69)
    arms[j].rotation.y+=side*dance*.29
    arms[j].rotation.z+=side*(dance*.42+talk*.2)
+   if(pose?.rest)arms[j].rotation.x-=pose.rest*.73
    if(pose?.violin){
     const stroke=Math.sin(pose.bow)
     arms[j].rotation.set(j?-1.54-.33*stroke:-1.397,j?-.574:.29,j?-.142:.366,'YXZ')
@@ -454,6 +463,7 @@ export function rider(parent,s,bike,townGuest=false){
    const hip=new T.Vector3(sign*(.095+.059*step),.92-.03*step,0).add(g.position)
    const foot=shoe.position
    foot.set(sign*.103,.082+(p.moving&&!p.bike?.18*Math.max(0,sign*Math.cos(p.steps)):0),sign*.322*stride)
+   if(pose?.rest)foot.lerp(new T.Vector3(sign*.149,.46,.452),pose.rest)
    foot.x+=sign*dance*(.05+.052*Math.sin(p.steps))
    if(bike){
     const pedal=new T.Vector3(sign*.176,.509+.175*Math.cos(a),.014+.175*Math.sin(a))

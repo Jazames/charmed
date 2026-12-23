@@ -1,3 +1,4 @@
+import {sit,seatNear,relax,sittingPose} from './seating.mjs'
 import {readLibrary} from './library.mjs'
 import {observe,restoreJournal,visit} from './journal.mjs'
 import {discovery,wear,greetings,foodGift,outfitGift} from './dialogue.mjs'
@@ -35,7 +36,7 @@ let shelf=null,choices=[],repeatAt=0
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['story','uniform','combat','pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
  'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
-let reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
+let sitting=null,reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
 let audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -135,6 +136,7 @@ function friendFilters(list){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
+ sitting=null
  shelf?.dispose();shelf=null
  if(interaction?.theater!==scene.theater)interaction?.theater?.dispose()
  if(interaction?.line)sayName(null)
@@ -794,6 +796,7 @@ function suggestedRoom(){
 }
 /// <summary>Walk to a selected sign from anywhere on the open floor.</summary>
 function approachRoom(id,uniform=false){
+ sitting=null
  $('quickPet').hidden=true
  if(!p.inside||crossing)return
  if(menu)go()
@@ -836,9 +839,19 @@ function pickUpAction(friend){
   takePet(friend.i,friend)
  },'pick up']
 }
+/// <summary>Return to the free floor position where the rider selected the seat.</summary>
+function standFromSeat(){
+ sitting=null;hudAt=0
+}
 /// <summary>Let a nearby resident greet the player by name and voice.</summary>
 function indoorAction(){
+ if(sitting)return ['Stand up',standFromSeat,'stand up']
  if(walkTo)return ['Stop',()=>{walkTo=outing=null;stop(p)},'stop']
+ const spot=seatNear(p)
+ if(spot)return ['Sit · '+spot.kind,()=>{
+  stop(p);sitting=sit(spot);keys={};pad.releaseMotion();hudAt=0
+  $('quickPet').hidden=true
+ },'sit']
  if(resting&&distance(p,resting)<pickupReach(resting.q.id))return pickUpAction(resting)
  const spouse=castlePrince(s)
  if(spouse&&distance(p,princeSpot)<1.92)return ['💍 Talk to '+spouse.name,()=>useRoom('spouse'),'talk']
@@ -892,8 +905,8 @@ function indoorHud(){
  $('compass').innerHTML=illustrated((usingPad?'LB':'G')+' '+room.icon+' '+room.name)
  const [action,,hint]=indoorAction()
  $('action').innerHTML=illustrated(primaryKey()+' '+action)
- $('mount').textContent=s.carry!=null?'B · Set down':'B · Rooms'
- overhead(hint,s.carry!=null?'set down':'')
+ $('mount').textContent=sitting?'B · Stand up':s.carry!=null?'B · Set down':'B · Rooms'
+ overhead(hint,!sitting&&s.carry!=null?'set down':'')
 }
 /// <summary>Keep the gait and clothing synchronized to actual travel when sliding along a wall or tree.</summary>
 function measureStep(oldX,oldZ){
@@ -918,6 +931,10 @@ function stroll(dt){
  let z=axis[1]+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
  const turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=dt*turn*2.6*s.sensitivity
+ if(sitting){
+  if(!x&&!z){relax(sitting,s,dt);return}
+  standFromSeat()
+ }
  if(x||z){walkTo=outing=null;$('quickPet').hidden=true}
  if(s.ball){
   s.ball.elapsed+=dt
@@ -1316,6 +1333,7 @@ function input(code){
   if(s.siege.stage==='won')return visitPrison()
   return campaign().story()
  }
+ if(sitting&&(code==='b'||code==='a'))return standFromSeat()
  if(code==='b'&&!s.ball&&!p.bike&&s.carry!=null)return setDown()
  if(p.inside){
   if(s.ball){
@@ -1472,7 +1490,7 @@ function usePad(enabled){
 }
 const primaryKey=()=>usingPad?'A':'Space'
 const pad=controller(()=>navigator.getGamepads?.(),code=>{
- if(typeof code==='number'&&!menu)return
+ if(typeof code==='number'&&!menu&&!tumble?.waiting)return
  wake();input(code)
 },connected=>{
  if(!connected){historyKeys.reset();usePad(false);brake()}
@@ -1726,7 +1744,7 @@ function advanceTo(t,background){
  mix?.update(s,p,menu)
  if(!background&&interaction?.finish&&interaction.theater.finished)interaction.finish()
  if(!background)interaction?.voice?.update(Math.min(.25,seconds))
- if(!background)draw(s,p,menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
+ if(!background)draw(s,sittingPose(p,sitting),menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){

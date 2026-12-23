@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js'
 import {group,part,box,tube,rod,batchParts} from './art.mjs'
 import {cream,gold,wood,oak,tau,sides,surface,plant} from './castleArt.mjs'
-import {localPoint,places,saunaDoor,poolEdge} from './castlePlan.mjs'
+import {localPoint,places,waterfall,poolEdge,hotTub,bathDoors} from './castlePlan.mjs'
 const stone='#a2afae',edge='#e0e1d3',blue='#48b7bf',deep='#226f84'
 /// <summary>Set a bank of washstands under a shared beveled mirror.</summary>
 function vanities(g){
@@ -48,8 +48,36 @@ function annex(g){
   }
  }
  box(divider,stone,0,1.79,-10,.135,1.82,3)
+ // Sliding doors leave a clear aisle on both sides and close once inside.
+ const leaves=bathDoors.map(({u,id})=>{
+  const frame=group(g,u,0,-6.84),panel=group(frame)
+  panel.name=id+' door'
+  for(const side of sides)box(frame,wood,side*1.04,1.5,0,.089,1.5,.184)
+  box(frame,oak,0,2.994,0,1.153,.124,.175)
+  box(frame,stone,0,4.08,0,1.042,.992,.12)
+  for(let row=0;row<4;row++)for(const side of sides){
+   const split=.139*Math.sin(row*3.36+1)
+   part(frame,(row+side+1)%2?'#82938b':'#697879',side*.52+split,3.32+row*.47,.11,
+    .67-side*split,.322,.192,'rock',side*.074)
+  }
+  box(panel,wood,0,1.469,0,.982,1.46,.068)
+  for(let j=-3;j<=3;j++)box(panel,j%2?oak:'#b97b54',j*.268,1.469,0,.128,1.376,.073)
+  for(const side of sides){
+   for(const y of [.33,2.624])box(panel,wood,0,y,side*.089,.97,.068,.029)
+   part(panel,gold,.713,1.242,side*.135,.093)
+   if(id==='sauna')box(panel,'#f8d794',0,2.024,side*.09,.473,.259,.019)
+  }
+  batchParts(panel)
+  return {u,panel,frame}
+ })
  batchParts(back);batchParts(divider)
- return (p,camera)=>{
+ return (p,camera,guest)=>{
+  for(const {u,panel,frame} of leaves){
+   const gap=q=>Math.hypot(q.u-u,q.v+6.86)
+   const near=Math.min(gap(p),guest?gap(guest):Infinity)
+   panel.position.x=-2.04*(1-T.MathUtils.smoothstep(near,.86,2.28))
+   frame.visible=(p.v+7)*(camera.v+7)>=0
+  }
   back.visible=camera.v>-12.98
   divider.visible=p.u*camera.u>0
  }
@@ -79,7 +107,7 @@ export function bathhouse(shell){
  vanities(g)
  const x=-1.45
  const rim=['#677571','#82938b','#a1aca0','#a4a694','#869895']
- // Preserve the uneven shoreline all the way to the narrow inlet under the sauna arch.
+ // Preserve the uneven shoreline all the way to the narrow inlet below the falls.
  const shape=new T.Shape(poolEdge.map(([u,v])=>new T.Vector2(u,-v)))
  const waterSurface=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:blue,roughness:.23}))
  waterSurface.rotation.x=-Math.PI/2;waterSurface.position.y=.241;room.add(waterSurface)
@@ -95,19 +123,19 @@ export function bathhouse(shell){
   }
  }
  for(let j=0;j<3;j++)box(g,edge,x,.112+.1*j,3.348-.344*j,1.029,.112,.178)
- // The lintel bridges the sauna opening. Keep the central passage clear to the cedar floor.
+ // Keep the waterfall in the corner, clear of the cedar door.
  const cliff=group(room)
  for(const sign of sides){
   for(let j=0;j<6;j++){
    const f=Math.cos(j*4.3+sign)
-   const rock=part(cliff,rim[(j+sign+5)%5],saunaDoor+sign*(1.712+.111*f),.314+j*.535,-6.137+.096*f,
+   const rock=part(cliff,rim[(j+sign+5)%5],waterfall+sign*(1.39+.056*f),.314+j*.535,-6.137+.096*f,
     .579+.089*f,.418,.873,'rock')
    rock.rotation.set(.16*f,.235*Math.sin(j),-.169*f)
   }
-  plant(cliff,saunaDoor+sign*1.572,-6.41,.56,3.42)
+  plant(cliff,waterfall+sign*1.32,-6.41,.56,3.42)
  }
  for(let j=-4;j<=4;j++){
-  const r=part(cliff,rim[(j+5)%5],saunaDoor+j*.48,3.136+.098*Math.cos(j),-6.42,.452,.394,.668,'rock')
+  const r=part(cliff,rim[(j+5)%5],waterfall+j*.48,3.136+.098*Math.cos(j),-6.42,.452,.394,.668,'rock')
   r.rotation.x=.24*Math.cos(j*2.41)
  }
  batchParts(cliff)
@@ -117,10 +145,8 @@ export function bathhouse(shell){
  })
  const sheet=new T.PlaneGeometry(1,1)
  falls.name='Waterfall'
- const curtains=[]
  for(const side of sides){
-  const half=group(falls,saunaDoor,0,-6.17)
-  curtains.push({side,half})
+  const half=group(falls,waterfall,0,-6.17)
   for(let i=0;i<6;i++){
    const ribbon=new T.Mesh(sheet,curtain)
    ribbon.position.set(side*(i+.5)*.192,1.742,-.027*Math.cos(i*2.13))
@@ -130,13 +156,13 @@ export function bathhouse(shell){
   }
  }
  for(const [y,c,rad] of [[.43,stone,1.789],[.867,edge,1.815],[.982,deep,1.633],[1.002,'#5baead',1.553]]){
-  tube(g,c,3.35,y,1.46,rad,y<.5?.418:.071,rad)
+  tube(g,c,hotTub.u,y,hotTub.v,rad,y<.5?.418:.071,rad)
  }
  for(let j=0;j<13;j++){
   const a=j*tau/13
-  tube(g,edge,3.35+1.682*Math.cos(a),.434,1.46+1.682*Math.sin(a),.111,.464,.109)
+  tube(g,edge,hotTub.u+1.682*Math.cos(a),.434,hotTub.v+1.682*Math.sin(a),.111,.464,.109)
  }
- for(let j=0;j<3;j++)box(g,stone,3.35,.138+j*.138,4.172-j*.36,.716,.134+j*.143,.253)
+ for(let j=0;j<3;j++)box(g,stone,hotTub.u+2.71-j*.36,.138+j*.138,hotTub.v,.253,.134+j*.143,.716)
  for(const u of [-4.98,2.03]){
   tube(g,gold,u,2.23,-2.12,.064,2.23,.064)
   rod(g,gold,.06,[u,4.42,-2.12],[x,4.42,-.24])
@@ -159,11 +185,11 @@ export function bathhouse(shell){
  const falling=spray(room,water)
  const shimmer=group(room),foam=[]
  for(let j=0;j<20;j++){
-  const u=saunaDoor+(j-9.5)*.115
+  const u=waterfall+(j-9.5)*.115
   const strand=box(shimmer,'#ceffff',u,1.17,-6.026,.017,.171+.131*Math.sin(j)**2,.021)
   const splash=part(shimmer,'#c4f6fb',u,.299,-5.825+.117*Math.sin(j*7),.149,.132,.247)
   const a=j*tau/20
-  const bubble=part(shimmer,'#e1ffff',3.35+1.154*Math.cos(a),1.121,1.46+1.138*Math.sin(a),.052)
+  const bubble=part(shimmer,'#e1ffff',hotTub.u+1.154*Math.cos(a),1.121,hotTub.v+1.138*Math.sin(a),.052)
   foam.push({strand,splash,bubble})
  }
  const vapors=group(room)
@@ -175,16 +201,11 @@ export function bathhouse(shell){
  const ripples=['strand','splash','bubble'].map(key=>spray(room,foam.map(row=>row[key])))
  const mist=spray(room,steam)
  batchParts(g)
- return (t,camera,p)=>{
+ return (t,camera,p,guest)=>{
   const pos=localPoint(places.bath,p),eye=localPoint(places.bath,camera.position)
   if(!room.visible)return
-  annexView(pos,eye)
+  annexView(pos,eye,guest&&localPoint(places.bath,guest))
   cliff.visible=(pos.v+6.2)*(eye.v+6.2)>0
-  const opening=1-T.MathUtils.smoothstep(Math.hypot(pos.u-saunaDoor,pos.v+6.37),.91,2.82)
-  for(const {side,half} of curtains){
-   half.scale.x=1-opening*.72
-   half.position.x=saunaDoor+side*opening*.836
-  }
   curtain.opacity=cliff.visible?.57:.23
   for(let i=0;i<water.length;i++){
    const drop=water[i]
@@ -192,8 +213,7 @@ export function bathhouse(shell){
   }
   falling()
   foam.forEach(({strand,splash,bubble},i)=>{
-   const offset=(i-9.5)*.115,drop=(i*.887+t*3.41)%2.487
-   strand.position.x=saunaDoor+offset*(1-opening*.72)+Math.sign(offset)*opening*.836
+   const drop=(i*.887+t*3.41)%2.487
    strand.position.y=2.972-drop
    strand.position.z=-6.241+drop*.124
    splash.position.x=strand.position.x

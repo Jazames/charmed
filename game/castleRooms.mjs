@@ -1,3 +1,4 @@
+import {chairs} from './seating.mjs'
 import * as T from './vendor/three.module.js'
 import {part,box,tube,group,rod,batchParts,release} from './art.mjs'
 import {colors,shades,teacher,garmentStyle} from './rules.mjs'
@@ -71,7 +72,6 @@ function royalBed(g,princess){
   table(g,-4,-1,.73,1.56,.89)
   lamp(g,-4,.97,-2,.7)
   box(g,cream,-3.94,.988,-.85,.33,.022,.436)
-  chair(g,-3,-.79,-1.57,jade,.73)
   plant(g,4.67,-4.61,1.39)
  }
 }
@@ -167,7 +167,6 @@ function library(g,walls){
   table(g,s*3,-.6,.762,.589,.938)
   lamp(g,s*3.34,1.024,-.68,.738)
   for(const k of sides){
-   chair(g,s*3,-.61+k*1.19,k===1?Math.PI:0,k===1?jade:wine,.83)
    box(g,cream,s*2.8+k*.22,1.072,-.51,.205,.028,.298).rotation.z=k*.162
   }
   const ladder=group(g,s*4.609,0,3.1)
@@ -230,7 +229,6 @@ function dining(g){
  table(g,0,-1,2.87,1.07,1.075,cream)
  box(g,wine,0,1.163,-1,2.92,.016,.3)
  for(const s of sides)for(let i=-1;i<=1;i++){
-  chair(g,i*1.73,-1+s*1.568,s===1?Math.PI:0,jade,.74)
   tube(g,gold,i*1.73,1.176,-1+s*.684,.342,.022,.342)
   tube(g,cream,i*1.73,1.206,-1+s*.684,.292,.021,.292)
   for(const side of sides)box(g,ink,i*1.73+side*.421,1.193,-1+s*.66,.016,.018,.207)
@@ -411,7 +409,6 @@ function commons(g,r,walls){
    }
   }
   for(const side of sides){
-   chair(g,side*1.991,-.72,-side*1.57,wine,.9)
    tube(g,oak,4*side,.544,3,.787,.544,.787)
    for(let j=0;j<11;j++)part(g,colors[j],4*side+.438*Math.cos(j*1.92),1.141+.053*j,3+.438*Math.sin(j*1.92),.23)
   }
@@ -450,6 +447,7 @@ export function furnish(shells,court){
   else if(r.id==='closet')closet(set,walls)
   else if(r.id==='sewing')workshop=sewing(set,walls,g)
   else if(r.id!=='royal')commons(set,r,walls)
+  for(const c of chairs)if(c.room===r.id)chair(set,c.u,c.v,c.angle,c.red?wine:jade,c.scale)
   batchParts(set)
   for(const w of walls)batchParts(w)
  }
