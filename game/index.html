@@ -4,7 +4,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Charmed • A bicycle fairy tale</title>
 <link rel="icon" href="./friends/0.webp" type="image/webp">
+<link rel="preload" as="font" href="./vendor/BerkshireSwash-Regular.ttf" type="font/ttf" crossorigin>
 <style>
+@font-face{font-family:Berkshire;src:url('./vendor/BerkshireSwash-Regular.ttf') format('truetype');font-display:swap}
+#credit{position:fixed;inset:0;z-index:60;width:100%;height:100%;padding:0;min-height:0;border-radius:0;background:transparent;box-shadow:none;transform:none;outline-offset:-6px}
+#credit canvas{cursor:pointer;background:transparent}
+#credit span{position:absolute;right:12%;bottom:11%;font:600 clamp(12px,1.06vw,18px) 'Segoe UI',sans-serif;color:#864053;text-shadow:0 1px #fff8e0}
+#credit:hover span,#credit:focus-visible span{text-decoration:underline}
+body:has(#credit){background:#fff4da}
+#credit:has(canvas:not([width])){background:#fff4da}
+#credit:has(canvas:not([width])) span{visibility:hidden}
+#credit:has(canvas:not([width])):before{content:'✦  ♛  ✦';font-size:clamp(24px,4vw,54px);color:#c68a38}
+@media(max-aspect-ratio:1/1){#credit span{bottom:12%;right:11%}}
 #standUp{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:10;background:#41213d;color:#fff5d2;border:3px solid #ffd983;white-space:nowrap}
 #enableNames{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;font-size:1rem}
 *{box-sizing:border-box;user-select:none}
@@ -478,14 +489,17 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
  <button id="skipTutorial" aria-label="Skip tutorial">Skip</button>
 </aside>
 </div>
-<div id="menu"></div><button id="standUp" hidden></button><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
+<div id="menu"></div>
+<button id="credit" aria-label="A girl dad with a slop cannon and three opinionated daughters presents. Skip intro">
+ <canvas aria-hidden="true"></canvas><span>Skip ›</span>
+</button><button id="standUp" hidden></button><button hidden id="enableNames">🔊 Tap to hear names</button><div id="notice" hidden></div>
 <input type="file" hidden id="importer" accept=".json">
 <script>
 // Keep the entire game on one revision, even if the browser has an older module cached.
 // Pages stamps this value at publish time. A local refresh always picks up work in progress.
 const revision='__REVISION__'
 const build=revision.startsWith('__')?Date.now():revision
-const modules='pronunciation seating library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
+const modules='credit cannon pronunciation seating library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

@@ -25,6 +25,7 @@ async function smoke(){
    },[i,on])
   }
   const see=text=>page.getByText(text,{exact:false}).first().waitFor({state:'visible',timeout:90000})
+  await page.waitForSelector('#credit',{state:'detached'})
   await see('Choose your flower')
   for(let i of [0,13,15,15,0,0])await press(i)
   /// <summary>Reconnect on a different index with a stuck stick and A held.</summary>

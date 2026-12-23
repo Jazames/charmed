@@ -1,3 +1,4 @@
+import {openingCredit} from './credit.mjs'
 import {sit,seatNear,relax,sittingPose} from './seating.mjs'
 import {readLibrary} from './library.mjs'
 import {observe,restoreJournal,visit} from './journal.mjs'
@@ -37,7 +38,7 @@ let shelf=null,choices=[],repeatAt=0
 const inWorld=new Set(['story','uniform','combat','pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
  'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
 let sitting=null,reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
-let audio,mix,noticeTimer,axis=[0,0,0,0]
+let intro,audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
 function save(){
@@ -1304,6 +1305,10 @@ function openBook(){
 }
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
+ if(intro){
+  if(code&&typeof code!=='number'){intro.skip();pad.releaseMotion()}
+  return
+ }
  if(tumble){
   if(code&&standUp(tumble)){
    $('standUp').hidden=true
@@ -1428,6 +1433,13 @@ const dirs={ArrowLeft:-1,ArrowRight:1,ArrowDown:3,ArrowUp:-3,KeyA:-1,KeyD:1,KeyS
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  let k=e.code
+ if(intro){
+  if(k==='Space'||k==='Enter'||k==='Escape'){
+   e.preventDefault()
+   if(!e.repeat){intro.skip();recordCommand(false)}
+  }
+  return
+ }
  if(e.target===$('skipTutorial')&&(k==='Space'||k==='Enter'))return
  if(bindings[k]||dirs[k]||k==='KeyQ'||k==='KeyE'){
   e.preventDefault()
@@ -1730,6 +1742,11 @@ function advanceTo(t,background){
  const seconds=(t-last)/1000
  last=t
  axis=focused&&!background?pad.poll(t):[0,0,0,0]
+ if(intro){
+  if(background)return
+  if(!intro.frame(t))intro=null
+  else if($('menu').style.visibility==='hidden')return
+ }
  if(shelf&&t>=repeatAt&&focused&&!background){
   const step=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')
   if(step){moveFocus(step);repeatAt=t+205}
@@ -1752,4 +1769,8 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 setInterval(()=>{if(document.hidden)advanceTo(performance.now(),true)},250)
-usePad(false);slots();requestAnimationFrame(frame)
+usePad(false);slots()
+intro=openingCredit($('credit'),$('menu'))
+// Prime the actual title scene before the wipe so shader compilation cannot stall the reveal.
+draw(s,p,menu,target,progress,0,nearby)
+requestAnimationFrame(frame)

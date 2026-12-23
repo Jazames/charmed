@@ -33,6 +33,7 @@ async function campaignTest(){
    await page.goto(new URL('rules.mjs',url).href)
    await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[key,s])
    await page.goto(url.href)
+   await page.keyboard.press('Space')
    await page.locator('.grid button').first().click()
   }
   /// <summary>Check pause and remount, then finish the actual field using continuous input.</summary>
