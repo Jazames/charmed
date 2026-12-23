@@ -58,7 +58,7 @@ test('the prince warns once at 25, including a two-basket arrival and a late wed
 test('each prince sentence has a complete independently decodable MP3 range',()=>{
  const read=name=>readFileSync(new URL('./game/'+name,import.meta.url))
  const names=JSON.parse(read('names.json'))
- for(const line of [warning,demand,protest])assert.ok(names[line][1]>3,line)
+ for(const line of [warning,demand,protest])assert.ok((names[line][1]-names[line][0])/8000>3,line)
  const index=JSON.parse(read('prince.json')),data=read('prince.mp3')
  assert.deepEqual(Object.keys(index).sort(),voiceScript().sort())
  let offset=0

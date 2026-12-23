@@ -21,18 +21,47 @@ const moreNames=[
  'Yuna','Amir','Kavi','Rosa','Binta','Lale','Sven','Tenzin',
  'Malik','Ari','Mira','Keiko','Zain','Davi','Joon','Alma',
  'Nala','Haru','Tariq','Quinn','Rani','Pia','Cleo','Indra',
- 'Tavi','Selma','Naoki','Gael','Amani','Sana','Sofia','Lior'
+ 'Tavi','Selma','Naoki','Gael','Amani','Sana','Sofia','Lior',
+ 'Biscuit','Cricket','Willow','Pumpkin','Pepper','Button','Clover','Honey',
+ 'Hazel','Waffles','Juniper','Scout','Mabel','Gus','Sable','Archie',
+ 'Rosie','Chester','Olive','Teddy','Bonnie','Jasper','Millie','Alfie',
+ 'Violet','Penny','Henry','Oscar','Maisie','Benny','Ruby','Otis',
+ 'Winnie','Baxter','Stella','Angus','Murphy','Gracie','Finn','Sadie',
+ 'Marbles','Darcy','Belle','Charlie','Walter','Ellie','Frankie','Gemma',
+ 'Dexter','Pearl','Birdie','Ziggy','Tilly','Marigold','Max','Polly',
+ 'Toby','Domino','Oliver','Ginger','Cinnamon','Muffin','Brownie','Toffee',
+ 'Cookie','Peanut','Jellybean','Fluffy','Pretzel','Sprout','Buttercup','Acorn',
+ 'Nutmeg','Basil','Truffle','Blueberry','Sugar','Caramel','Snickers','Apricot',
+ 'Marshmallow','Cupcake','Sorbet','Taffy','Noodle','Pancake','Bagel','Sprinkles',
+ 'Banjo','Bubbles','Comet','Socks','Patches','Pebble','Cloud','Sparkle',
+ 'Fern','Dewdrop','Petal','Snowball','Bluebell','Sky','Puddle','Dusty',
+ 'Meadow','Rowan','River','Echo','Coral','Flora','Starling','Blossom',
+ 'Lily','Thistle','Ranger','Skipper'
 ]
 moreNames.forEach((name,i)=>{nameSymbols[name]=badgeColors[(i*5+name.length)%badgeColors.length]})
 export const petNames=Object.keys(nameSymbols)
-/// <summary>Offer every unused name before recycling one, with a different starting page for each adoption.</summary>
+// Mix both halves of the list without changing any saved name, badge or the first four suggestions.
+const rest=petNames.slice(4),half=Math.ceil(rest.length/2)
+const rotation=petNames.slice(0,4).concat(rest.map((_,i)=>rest[Math.floor(i/2)+(i%2)*half]))
+/// <summary>Keep all assigned names out of the picker, including riders and wartime captives.</summary>
 export function nameChoices(s){
- const taken=new Set([...s.pets,...(s.siege?.captured?.pets||[])].map(p=>p.name))
- if(s.frontGuest)taken.add(s.guest.name)
- const start=(s.pets.length*11+newest(s).id*7)%petNames.length
- const rotated=petNames.slice(start).concat(petNames.slice(0,start))
- const available=rotated.filter(name=>!taken.has(name))
- return available.length>=4?available:rotated
+ const taken=new Set([...s.pets,...(s.siege?.captured?.pets||[]),s.guest,s.frontGuest].map(p=>p?.name))
+ const offered=new Set(Array.isArray(s.offeredNames)?s.offeredNames:[])
+ const start=(s.pets.length*11+(newest(s)?.id||0)*7)%rotation.length
+ const available=rotation.slice(start).concat(rotation.slice(0,start)).filter(name=>!taken.has(name))
+ // Once all fresh options are shown, return to the oldest skipped suggestions first.
+ const fresh=available.filter(name=>!offered.has(name))
+ const returning=[...offered].filter(name=>available.includes(name))
+ return fresh.concat(returning)
+}
+/// <summary>Remember the pages the player saw, keeping skipped options available at the back.</summary>
+export function chooseName(s,choices,index){
+ const name=choices[index]
+ if(!name)return
+ const shown=choices.slice(0,index-index%4+4)
+ const previous=Array.isArray(s.offeredNames)?s.offeredNames:[]
+ s.offeredNames=previous.filter(n=>petNames.includes(n)&&!shown.includes(n)).concat(shown)
+ newest(s).name=name
 }
 /// <summary>Keep a pet's picture tied to its name, independent of its position on the menu.</summary>
 export function nameBadge(name){

@@ -19,7 +19,7 @@ import {cycle,guide,stop,turnTo} from './cycle.mjs'
 import {catalog,bikeFor,ponyId,ridingPony,selectRide,rideFor,basket,price,purchase,validGarage,bikeIcon} from './bikes.mjs'
 import {commandHistory,controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
-import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictures.mjs'
+import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices,chooseName} from './pictures.mjs'
 import * as R from './rules.mjs'
 import {entries,plantCells,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
@@ -568,9 +568,9 @@ function share(dt){
 /// <summary>Page through unused names with stable symbols, even if the game is reloaded mid-adoption.</summary>
 function naming(offset=0){
  const q=R.newest(s),a=animals[q.id],choices=nameChoices(s)
- const list=choices.slice(offset,offset+4).map(name=>{
+ const list=choices.slice(offset,offset+4).map((name,i)=>{
   return card(nameBadge(name),name,()=>{
-   q.name=name;go()
+   chooseName(s,choices,offset+i);go()
    if(R.hasSeat(s))return passengerBook(go)
    if(!p.bike)mount()
    if(!s.tutorial)toast(R.passengers(s).map(pet=>petLabel(pet.name)).join(' & ')+' '+rideIcon()+' 🏰','Ride home to the castle.')

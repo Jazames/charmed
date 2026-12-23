@@ -22,7 +22,7 @@ import {launch,tumblePose,advanceFall,standUp} from './game/fall.mjs'
 import {pools} from './game/pools.mjs'
 import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
-import {invitations,guestName,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
+import {invitations,guestName,guestNames,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
 import {shop,bikeShop,stops,rides,nearbyRide,castlePrince} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
@@ -30,7 +30,7 @@ import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
 import {saddle} from './game/saddle.mjs'
 import {city,basket,mountain,electric,hybrid,bikeFor,rideFor,selectRide,ridingPony,ponyId,companionSeat,price,purchase,validGarage} from './game/bikes.mjs'
-import {petNames,nameChoices,icon} from './game/pictures.mjs'
+import {petNames,nameChoices,chooseName,icon} from './game/pictures.mjs'
 import {selectAnimalStyle} from './game/animalStyle.mjs'
 import {trailLesson,castleLesson} from './game/tutorial.mjs'
 import {rooms,beds,walkHall,hallRoute,visitPrince,princeSpot} from './game/hall.mjs'
@@ -626,9 +626,37 @@ test('display one favorite per color, preserving the empty stand across saves',(
  assert.equal(showcase(JSON.parse(JSON.stringify(s)))[1],garment(1,8))
 })
 
+test('skipped name pages rotate behind unseen choices across reloads and adoptions',()=>{
+ const s={...fresh(),guest:{id:0}}
+ const pool=nameChoices(s)
+ assert.deepEqual(pool.slice(0,4),['Pip','Maple','Daisy','Bean'])
+ assert.deepEqual(new Set(pool),new Set(petNames))
+ chooseName(s,pool,6)
+ assert.equal(s.guest.name,pool[6])
+ const loaded=JSON.parse(JSON.stringify(s))
+ loaded.frontGuest={id:2}
+ const next=nameChoices(loaded)
+ assert.deepEqual(next.slice(-7),pool.slice(0,8).filter(n=>n!==s.guest.name))
+ assert.ok(!next.includes(s.guest.name))
+ chooseName(loaded,next,2)
+ assert.equal(loaded.frontGuest.name,next[2])
+ loaded.pets.push(loaded.guest,loaded.frontGuest)
+ loaded.frontGuest=null
+ loaded.guest={id:3}
+ const freshPage=nameChoices(loaded).slice(0,4)
+ assert.ok(freshPage.every(n=>!loaded.offeredNames.includes(n)))
+})
+test('a crowded castle never reuses names, even with prisoners and fewer than four free options',()=>{
+ const s={...fresh(),guest:{id:2},frontGuest:{id:3}}
+ s.pets=petNames.slice(0,-5).map(name=>({name}))
+ s.siege={captured:{pets:[{name:petNames.at(-5)}]}}
+ s.guest.name=petNames.at(-4)
+ assert.deepEqual(nameChoices(s).sort(),petNames.slice(-3).sort())
+})
 test('households get fresh names and all elapsed minutes of production, capped at 99',()=>{
  const s=fresh()
- assert.ok(petNames.length>100)
+ assert.ok(petNames.length>=232)
+ assert.equal(new Set(petNames).size,petNames.length)
  for(const a of sites){
   s.guest={id:a.id}
   const choices=nameChoices(s)
@@ -858,10 +886,63 @@ test('pets choose legal moves, except a pigeon after five player moves in chess'
 
 test('every name card has a separate recorded pronunciation',()=>{
  const clips=JSON.parse(readFileSync(new URL('./game/names.json',import.meta.url)))
- for(const name of [...petNames,...animals.map(a=>word(a.label)),stops.leo.name,stops.amir.name,stops.kai.name]){
-  assert.ok(clips[name]?.[1]>.2,name)
+ const data=readFileSync(new URL('./game/names.mp3',import.meta.url))
+ for(const name of [...petNames,...guestNames,...animals.map(a=>word(a.label)),stops.leo.name,stops.amir.name,stops.kai.name]){
+  assert.ok(clips[name],name)
  }
- assert.equal(new Set(Object.values(clips).map(([start])=>start)).size,Object.keys(clips).length)
+ let offset=0
+ for(const [name,[start,end]] of Object.entries(clips)){
+  assert.equal(start,offset,name)
+  assert.equal(data[start+4],0,name)
+  assert.ok((end-start)/8000>.2,name)
+  // Independent 64 kbps MP3 clips, including the original 22.05 kHz story recordings.
+  const rate=(data[start+2]>>2)&3
+  const hz=[22050,24000][rate]
+  assert.ok(hz,name)
+  while(offset<end){
+   assert.equal(data.readUInt16BE(offset),0xfff3,name)
+   assert.equal(data[offset+2]&0xfc,0x80+4*rate,name)
+   offset+=Math.floor(72000*64/hz)+((data[offset+2]>>1)&1)
+  }
+  assert.equal(offset,end,name)
+ }
+ assert.equal(offset,data.length)
+})
+
+test('moving between cards plays only the last highlighted name, using its exact recording',async t=>{
+ const {enableNames,sayName}=await import('./game/names.mjs?cardTest')
+ const clips=JSON.parse(readFileSync(new URL('./game/names.json',import.meta.url)))
+ const data=readFileSync(new URL('./game/names.mp3',import.meta.url))
+ t.mock.method(globalThis,'fetch',async()=>({json:async()=>clips,arrayBuffer:async()=>Uint8Array.from(data).buffer}))
+ const played=[]
+ enableNames({
+  state:'running',currentTime:0,addEventListener(){},
+  async decodeAudioData(data){return {duration:data.byteLength/8000,clip:Buffer.from(data)}},
+  createBufferSource(){return {connect(){},stop(){},start(){played.push(this.buffer.clip)}}}
+ })
+ sayName('Niamh')
+ sayName('Saoirse')
+ await new Promise(resolve=>setTimeout(resolve,170))
+ assert.deepEqual(played,[data.subarray(...clips.Saoirse)])
+ sayName(null)
+})
+
+test('when recorded audio is unavailable the browser gets a spoken spelling and a US voice',async t=>{
+ const {sayName}=await import('./game/names.mjs?fallbackTest')
+ const heard=[]
+ const female={name:'Zira',lang:'en-US'}
+ globalThis.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+ globalThis.speechSynthesis={
+  getVoices:()=>[{name:'Karen',lang:'en-AU'},female],
+  resume(){},cancel(){},speak(line){heard.push(line)}
+ }
+ t.after(()=>{sayName(null);delete globalThis.speechSynthesis;delete globalThis.SpeechSynthesisUtterance})
+ sayName('Niamh')
+ await new Promise(resolve=>setTimeout(resolve,170))
+ assert.equal(heard.length,1)
+ assert.equal(heard[0].text,'Neev')
+ assert.equal(heard[0].lang,'en-US')
+ assert.equal(heard[0].voice,female)
 })
 
 test('every selected groom survives a reload as the first wedding dance partner',()=>{

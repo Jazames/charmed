@@ -192,6 +192,17 @@ async function playTest(){
   await screen('name')
   assert.equal((await state()).guest.id,31)
   console.log('Mallard retry passed')
+  /// <summary>Read the visible names without their decorative badges or the More button.</summary>
+  const namePage=()=>page.locator('.grid button').evaluateAll(nodes=>nodes.slice(0,4).map(b=>b.lastChild.textContent))
+  const names=await namePage()
+  await click('More names')
+  const more=await namePage()
+  assert.equal(new Set([...names,...more]).size,8)
+  await page.locator('.grid button').nth(1).click()
+  const named=await state()
+  assert.equal(named.guest.name,more[1])
+  assert.deepEqual(named.offeredNames,[...names,...more])
+  console.log('Name pages and saved suggestions passed')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

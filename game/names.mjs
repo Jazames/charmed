@@ -1,6 +1,6 @@
+import {readings} from './pronunciation.mjs'
 import {sentences} from './dialogue.mjs'
 const revision=new URL(import.meta.url).search
-const pronunciations={Niamh:'Neev',Saoirse:'Seer sha',Róisín:'Ro sheen',Júlio:'Zhoo lee oh',Inés:'Ee ness',Mei:'May',Aiko:'Eye ko',Koa:'Koh ah',Luz:'Loos',Téo:'Teh oh'}
 let timer,context,clips,dialogueBank,line,pending,sequence=0
 const playing=new Set()
 /// <summary>Let the browser resolve en-US itself if no US voice is installed.</summary>
@@ -17,14 +17,18 @@ export function princeVoice(voices){
  const male=english.filter(v=>/\b(male|david|mark|ryan|guy|eric|brian|christopher|george|ravi|james|daniel|alex|tom|aaron|arthur|oliver|reed|fred|nathan|lee)\b/i.test(v.name))
  return male.find(v=>v.localService&&/natural|neural|premium|enhanced/i.test(v.name))||male.find(v=>v.localService)||male[0]||english.find(v=>v.default)||english[0]
 }
-/// <summary>Load one indexed recording so changing focus never needs a separate network request.</summary>
+/// <summary>Download an index and its MP3 together, keeping unplayed names compressed.</summary>
+async function loadBank(base){
+ return Promise.all([
+  fetch('./'+base+'.json'+revision).then(r=>r.json()),
+  fetch('./'+base+'.mp3'+revision).then(r=>r.arrayBuffer())
+ ])
+}
+/// <summary>Warm the name bank on the first user gesture.</summary>
 export function enableNames(audio){
  if(!audio||context)return
  context=audio
- clips=Promise.all([
-  fetch('./names.json'+revision).then(r=>r.json()),
-  fetch('./names.mp3'+revision).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
- ]).catch(()=>null)
+ clips=loadBank('names').catch(()=>null)
  context.addEventListener('statechange',()=>{
   if(context.state==='running')retryName()
  })
@@ -38,22 +42,23 @@ function waitForGesture(name,options){
   if(name)button.textContent=options?.prince?'🔊 Tap to hear the prince':'🔊 Tap to hear names'
  }
 }
-/// <summary>Keep the long dialogue bank compressed. Decode just the independent MP3 segments for this line.</summary>
+/// <summary>Decode only complete MP3 clips so a name cannot lose a consonant or include the next card.</summary>
 async function recordings(name,prince){
- const original=await clips
- const range=original?.[0][name]
- if(range)return [{buffer:original[1],offset:range[0],duration:range[1]}]
- if(!prince||!context)return
- dialogueBank??=Promise.all([
-  fetch('./prince.json'+revision).then(r=>r.json()),
-  fetch('./prince.mp3'+revision).then(r=>r.arrayBuffer())
- ])
- const [index,data]=await dialogueBank
- const ranges=sentences(name).map(text=>index[text])
+ if(!context)return
+ let bank=await clips
+ let lines=[name]
+ if(!bank?.[0][name]){
+  if(!prince)return
+  dialogueBank??=loadBank('prince')
+  bank=await dialogueBank
+  lines=sentences(name)
+ }
+ const [index,data]=bank
+ const ranges=lines.map(text=>index[text])
  if(ranges.some(r=>!r))return
  return Promise.all(ranges.map(async([start,end])=>{
   const buffer=await context.decodeAudioData(data.slice(start,end))
-  return {buffer,offset:0,duration:buffer.duration}
+  return {buffer,duration:buffer.duration}
  }))
 }
 /// <summary>Queue complete sentences on the audio clock without gaps between browser events.</summary>
@@ -70,7 +75,7 @@ function playClips(parts,request,options){
    if(request===sequence&&!playing.size)options.ended?.()
   }
   playing.add(source)
-  source.start(start+duration,part.offset,part.duration)
+  source.start(start+duration,0,part.duration)
   duration+=part.duration
  }
  options.started?.(duration)
@@ -96,7 +101,7 @@ export function sayName(name,options={}){
    if(!context)waitForGesture(name,options)
    return
   }
-  line=new SpeechSynthesisUtterance(pronunciations[name]||name)
+  line=new SpeechSynthesisUtterance(readings[name]?.[1]||name)
   const voice=(options.prince?princeVoice:nameVoice)(synth.getVoices())
   if(voice)line.voice=voice
   line.lang='en-US'
