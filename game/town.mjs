@@ -6,14 +6,18 @@ export function curfew(s){return !!s.siege&&!['won','capture','reunion'].include
 /// <summary>Keep the spouse and visiting princes separate after marriage or capture.</summary>
 export function courting(s){return !s.spouse&&!s.siege?.captured}
 export const park={x:-17,z:58,r:14}
-export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65],[-24,78],[-13,78],[5,78],[29,78],[41,78]]
+// Leave the narrow wedges beside the promenade open. The west row follows the outer street.
+export const houses=[
+ [-25,37],[-44,36],[21,35],[31,34],[42,34],[-44,50],[-44,64],
+ [-25,78.6],[-44,78],[5,78],[29,78],[41,78]
+]
 export const shops=[
  {x:10,z:62,name:'Grocery store',icon:'🛍️',color:'#b73356'},
  {x:21,z:62,name:'Spa',icon:'💧',color:'#268985'},
  {x:32,z:62,name:'Candy shop',icon:'🍭',color:'#ed6590'},
  {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'},
- {x:7,z:30,name:'Florist',icon:'💐',color:'#8a4b9e'},
- {x:44,z:23,name:'Bank',icon:'🏦',color:'#407462'}
+ {x:-9,z:27,name:'Florist',icon:'💐',color:'#8a4b9e'},
+ {x:22,z:23,name:'Bank',icon:'🏦',color:'#407462'}
 ]
 export const shop=shops[0]
 export const bikeShop=shops[3]
@@ -41,7 +45,9 @@ export function castlePrince(s){
  return princes.includes(person)?person:null
 }
 export const buildings=[...houses,...shops.map(s=>[s.x,s.z-8])]
-export const parkTrees=[[-26,50],[-30,66],[-10,50],[-4,66],[-20,49],[-43,80],[4,38],[12,90],[34,68],[-39,34]]
+export const parkTrees=[
+ [-22,51],[-14,78],[-11,52],[-13,36],[-16,49],[-44,87],[35,26],[12,93],[34,68],[-39,43]
+]
 const streets=[[-34,28,-34,87],[-34,87,51,87],[51,16,51,87],[-10,46,51,46],[-4,62,51,62]]
 const blocks=streets.map(([x,z,u,v])=>[(x+u)/2,(z+v)/2,(u-x)/2,(v-z)/2])
 /// <summary>Measure the nearest brick lane or circular promenade.</summary>

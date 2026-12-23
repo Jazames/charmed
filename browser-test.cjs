@@ -493,13 +493,16 @@ async function cameraCheck(page){
 }
 /// <summary>Pedal into the flowering tree at the edge of town with a passenger in the basket.</summary>
 async function crashCheck(page){
- await page.evaluate(async()=>{
+ const treeZ=await page.evaluate(async()=>{
+  const {parkTrees}=await import('./town.mjs')
+  const [x,z]=parkTrees.reduce((a,b)=>b[1]>a[1]?b:a)
   const {fresh}=await import('./rules.mjs')
   const data=fresh()
   data.rare=[];data.closet=[0];data.bag[0]=2
   data.guest={id:0,name:'Pip',site:0}
-  data.position={x:12,z:97,face:Math.PI,yaw:0,pitch:0,steps:0,bike:true}
+  data.position={x,z:z+7,face:Math.PI,yaw:0,pitch:0,steps:0,bike:true}
   localStorage.setItem('charmed.v1.0',JSON.stringify(data))
+  return z
  })
  await page.reload()
  await page.getByText('Choose your flower').waitFor()
@@ -510,7 +513,7 @@ async function crashCheck(page){
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('charmed.v1.0')))
  assert.equal(saved.guest.name,'Pip')
  assert.equal(saved.bag[0],2)
- assert.ok(saved.position.park.z>90&&saved.position.z<90&&!saved.position.bike)
+ assert.ok(saved.position.park.z>treeZ&&saved.position.z<treeZ&&!saved.position.bike)
  await page.locator('#standUp').waitFor({state:'visible'})
  assert.ok(await page.locator('#hud').isHidden())
  await page.keyboard.press('Space')

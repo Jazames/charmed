@@ -101,6 +101,8 @@ export function plantValley(scene,shade){
  for(let z=-32;z<184;z+=14){
   for(let side of [-1,1]){
    let x=lane(z)+side*(7+rnd()*3)
+   // Give deliberately planted town trees priority over random roadside saplings.
+   if(parkTrees.some(([u,v])=>(x-u)**2+(z-v)**2<4**2))continue
    if(clear(x,z)&&road(x,z)>3.6&&!sites.some(a=>Math.hypot(x-a.x,z-a.z)<5))plant(x,z,6+rnd()*4,z>86||rnd()<.42?1:0)
   }
  }

@@ -24,7 +24,7 @@ import {social} from './game/social.mjs'
 import {nameVoice} from './game/names.mjs'
 import {invitations,guestName,guestNames,nearestGuest,guestPosition,greet,minimumGuests,canHost,contribution,candidates,restoreBall} from './game/ball.mjs'
 import {offRoad,bridges,inWater,road} from './game/paths.mjs'
-import {shop,bikeShop,stops,rides,nearbyRide,castlePrince} from './game/town.mjs'
+import {shop,bikeShop,shops,stops,rides,nearbyRide,castlePrince,buildings,parkTrees} from './game/town.mjs'
 import {slidePoint} from './game/playground.mjs'
 import {spaShot} from './game/spa.mjs'
 import {newBoard,legalMoves,endJumps,advanceBoard,boardResult,petTurn,squareName} from './game/board.mjs'
@@ -348,8 +348,10 @@ test('both seats, snack counts, unique names, occupied sites and rewards survive
  assert.deepEqual([...occupiedSites(loaded)],[0,1])
 })
 
+// The tree nearest the castle entrance has open ground on every side.
+const [treeX,treeZ]=parkTrees.reduce((a,b)=>b[1]>a[1]?b:a)
 test('a front wheel catches the trunk, the rider clears it, and reverse remains available',()=>{
- const tree=trees.find(t=>t.x===12&&t.z===90)
+ const tree=trees.find(t=>t.x===treeX&&t.z===treeZ)
  for(let i=0;i<8;i++){
   const face=Math.PI*i/4,dx=Math.sin(face),dz=Math.cos(face)
   const p={x:tree.x-2*dx,z:tree.z-2*dz,face}
@@ -368,7 +370,7 @@ test('a front wheel catches the trunk, the rider clears it, and reverse remains 
 })
 
 test('impact carries the rider forward immediately and leaves her face down before she rises',()=>{
- const start={x:12,z:91.68,face:Math.PI}
+ const start={x:treeX,z:treeZ+1.68,face:Math.PI}
  const fall=treeImpact(start,0,-.48)
  assert.ok(fall&&!fall.blocked)
  const parked={...fall.park}
@@ -713,6 +715,23 @@ test('castle guidance waits for a real adoption and uses the next animal’s rec
  assert.ok(lesson('kitchen').title.endsWith(foods[next.food].split(' ').slice(1).join(' ')))
  assert.match(lesson('sewing').title,/Midnight/)
  assert.match(lesson('exit').detail,/Ride out/)
+})
+
+test('Bell Town pavement stays clear from curb to curb, including the circular promenade',()=>{
+ // Sample the full width used by the paving shader, including the two curving valley roads.
+ for(let ix=-570;ix<=570;ix++)for(let iz=100;iz<=940;iz++){
+  const x=ix/10,z=iz/10
+  if(road(x,z)<=2.43&&!clear(x,z))assert.fail('Obstruction on paving at '+x+', '+z)
+ }
+ for(const [x,z] of parkTrees){
+  assert.ok(trees.some(t=>t.x===x&&t.z===z),'Missing town tree at '+x+', '+z)
+  assert.ok(road(x,z)>4,'Tree too near the curb at '+x+', '+z)
+  assert.ok(buildings.every(([u,v])=>Math.hypot(x-u,z-v)>7),'Tree overlaps building at '+x+', '+z)
+ }
+ for(const stop of shops){
+  checkTrip({x:0,z:187.18},stop)
+  checkTrip(stop,home)
+ }
 })
 
 test('every shop and prince has a guided route from the castle and back',()=>{

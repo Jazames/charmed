@@ -543,8 +543,10 @@ function promenade(scene,g){
  drops.position.set(x,0,z);drops.boundingSphere=new T.Sphere(new T.Vector3(0,2,0),4);scene.add(drops)
  for(let i=0;i<8;i++){
   let a=i*Math.PI/4+.24,u=Math.sin(a),v=Math.cos(a)
-  let bx=x+u*10.33,bz=z+v*10.33
   if(i<=2||i>=6)continue
+  // Set the bench slightly farther inside the ring so the rider clears its back.
+  const radius=i===4?9.75:10.33
+  let bx=x+u*radius,bz=z+v*radius
   if(i%2===0){
    blocks.push([bx,bz,1.39])
    for(let j=-1;j<=1;j++)box(g,'#ac633c',bx+u*j*.25,.537,bz+v*j*.25,1.37,.062,.108).rotation.y=a
@@ -691,7 +693,8 @@ export function valley(scene){
  blocks.push([0,201,6.5],[-9,199,8],[9,199,8],[0,-372,9],[-9,-375,4],[9,-375,4])
  function house(x,z,c,market=false){
   const first=g.children.length
-  blocks.push([x,z,5.6])
+  // Both curbs are 5.57 m from the center of the shop row. Keep the 5.42 m awnings inside them.
+  blocks.push([x,z,market?5.5:5.6])
   frontage(g,x,z,c,market)
   stone(x,2.51,z,3.65,2.51,3.34)
   for(let y of [.34,2.91,4.98])box(g,wood,x,y,z,3.76,.11,3.48)
