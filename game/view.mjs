@@ -125,6 +125,7 @@ function labelRooms(camera,p,actor){
   button.classList.toggle('next',room.id===signs.dataset.next)
  }
 }
+const wildFrustum=new T.Frustum(),wildProjection=new T.Matrix4(),wildBounds=new T.Sphere()
 const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
@@ -549,6 +550,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   b.hidden=true
   if(!menu&&!target&&Math.hypot(vendor.x-p.x,vendor.z-p.z)<32)label(b,vendor.x,3.66,vendor.z-2.2)
  }
+ wildFrustum.setFromProjectionMatrix(wildProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  for(let e of entries){
   let {a,b}=e,dist=Math.hypot(p.x-a.x,p.z-a.z)
   if(e.adopted||dist>(s.lightMode?55:86)||title||(onBoard(s,e.i)&&e!==target)){b.hidden=true;if(e.toy)e.toy.visible=false;continue}
@@ -592,7 +594,10 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
   e.heading+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*(e.escape?14:6)))
   m.rotation.y=e.heading;m.scale.setScalar(scale)
   m.position.set(a.x+e.dx,.018+.66*flight+surface(a.x+e.dx,a.z+e.dz),a.z+e.dz)
-  if(!m.visible||!e.tick||t>e.tick||e.attention>.02){
+  // Keep nearby sound cues active behind the camera and animate every visible animal each frame.
+  wildBounds.center.copy(m.position)
+  wildBounds.radius=scale*Math.max(m.userData.height,m.userData.span)
+  if(called||dist<12||wildFrustum.intersectsSphere(wildBounds)){
    const bite=called&&e.gift?Math.sin(Math.PI*T.MathUtils.smoothstep(e.gift,.4,.92)*2)**2:0
    let cue=m.userData.pose(t+e.i*2.734,e.attention,stride,false,bite)
    if(called&&!menu&&!e.replied&&(progress>=.045||e.escape)){
@@ -601,7 +606,7 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
     cue='call';e.callAt=t+8+e.i%6
    }
    if(cue&&(cue==='hello'||e.lastCue!==cue)&&!menu&&dist<12&&(!target||called))onCue?.(cue,a.id,Math.hypot(p.x-m.position.x,p.z-m.position.z),m.position.x-p.x,m.position.z-p.z)
-   e.lastCue=cue;e.tick=t+(dist>42?.32:dist>13?.105:s.lightMode?.041:0)
+   e.lastCue=cue
   }
   m.visible=true
   if(called&&serving&&reaching>.49)offerDish(e)

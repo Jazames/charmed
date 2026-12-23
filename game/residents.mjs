@@ -75,7 +75,7 @@ export function beds(pets,previous=[],carry,resting){
   const large=rest==='straw'
   const spot=roam(area,3.8*i+q.id+3.29,residents,large)
   residents.push({i,q,...spot,area,rest,large,radius:Math.max(.31,heights[q.id]*.46),task:'roam',path:[],face:i*2.39,
-   flight:0,flying:false,wait:1+(i*2.23)%14,cycle:(i*3)%9,y:0,speed:0,sleep:0,next:0})
+   flight:0,flying:false,wait:1+(i*2.23)%14,cycle:(i*3)%9,y:0,speed:0,sleep:0})
  })
  return residents
 }

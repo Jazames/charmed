@@ -5,6 +5,7 @@ import {architecture,courtyard} from './game/castleArt.mjs'
 import {bathhouse} from './game/baths.mjs'
 import {places,basin,worldPoint,saunaDoor,onFloor,annexes,inSauna,walkHall} from './game/castlePlan.mjs'
 import {fresh,animals,garment,deliver} from './game/rules.mjs'
+import {stepResidents} from './game/residents.mjs'
 import {createHall} from './game/hall.mjs'
 import {createPlayer} from './game/player/player.mjs'
 import {companion} from './game/outings.mjs'
@@ -85,6 +86,40 @@ test('the castle draws a full roster, furnished closet, courtyard and baths with
  assert.equal(counts.length,5)
  assert.ok(counts.every(r=>r.triangles>0&&r.triangles<420000))
  if(process.env.CASTLE_STATS)console.table(counts)
+})
+
+test('near and distant castle pets move, turn and animate on every visible frame',()=>{
+ const hall=createHall(),s={...fresh(),castleCamera:true}
+ const hero=createPlayer(hall.scene,s,true)
+ const p={x:0,z:-19,face:Math.PI,yaw:0,pitch:0,steps:0,inside:true}
+ const distances=[4,8,12,12]
+ s.pets=[4,35,36,1].map(id=>({id,name:'Pip'}))
+ const members=hall.sync(s)
+ for(const [i,b] of members.entries()){
+  const x=i===3?3:0,z=p.z-distances[i]
+  Object.assign(b,{x,z,face:0,flying:i===3,path:[{x:x+2,z}]})
+ }
+ const renderer={clear:()=>{},render:()=>{}},dt=1/60
+ const draw=t=>hall.draw(renderer,hero,p,t,dt,false,1.6,()=>{},()=>{})
+ draw(0)
+ const poses=members.map(()=>0)
+ for(const [i,b] of members.entries()){
+  assert.ok(b.model?.visible)
+  const data=b.model.userData,pose=data.pose
+  data.pose=(...args)=>{poses[i]++;return pose(...args)}
+ }
+ for(let frame=1;frame<=12;frame++){
+  stepResidents(members,p,dt,frame*dt)
+  draw(frame*dt)
+  for(const [i,b] of members.entries()){
+   assert.equal(b.model.position.x,b.x,'pet at '+distances[i]+' units on frame '+frame)
+   assert.equal(b.model.position.z,b.z)
+   assert.equal(b.model.position.y,.055+b.y)
+   assert.equal(b.model.position.x,b.shadow.position.x)
+   assert.ok(b.model.rotation.y>0)
+   assert.equal(poses[i],frame)
+  }
+ }
 })
 
 test('a resident travels in a wicker basket and both guest names can be displayed on delivery',()=>{

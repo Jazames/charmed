@@ -199,8 +199,8 @@ export function createHall(){
   }
   return members
  }
- /// <summary>Draw only nearby residents, using species-specific silhouettes even when resting.</summary>
- function animatePets(p,t,onCue){
+ /// <summary>Update visible residents and their shadows together. Distance changes mesh detail only.</summary>
+ function animatePets(p,t,dt,onCue){
   let closest
   for(const b of members){
    const {q,x,z,i}=b,dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz)
@@ -218,18 +218,17 @@ export function createHall(){
     b.shadow.scale.set(radius,1,radius*1.24)
     pets.add(b.shadow)
     m.rotation.y=b.face
-    b.next=0
    }
    const m=b.model
-   if(!m.visible)b.next=0
+   if(!m.visible)m.rotation.y=b.face
    m.visible=true;b.shadow.visible=b.y<.2
    b.shadow.position.set(x,.088,z);b.shadow.rotation.y=b.face
-   if(t<b.next)continue
    m.userData.setDistant?.(dist>Math.max(4.5,b.radius*4.6))
    const snooze=b.sleep,eating=b.task==='eat'&&!b.path.length,working=b.task==='work'&&!b.path.length
    const phase=t+i*1.76,pace=Math.min(1,b.speed*.57)+.62*b.flight,nibble=eating?.53+.46*Math.sin(phase*5):0
    const turn=dist<2.5&&!b.path.length&&!eating&&snooze<.1
-   m.rotation.y=turnTo(m.rotation.y,turn?Math.atan2(dx,dz):b.face,b.speed>.1?.53:.18)
+   const turnRate=b.speed>.1?23:6
+   m.rotation.y=turnTo(m.rotation.y,turn?Math.atan2(dx,dz):b.face,1-Math.exp(-dt*turnRate))
    m.rotation.order='YXZ'
    m.rotation.z=b.rest==='perch'||b.rest==='reed'?0:snooze*.92
    m.rotation.x=snooze*.13+nibble*.084
@@ -238,7 +237,6 @@ export function createHall(){
    m.position.set(x+Math.cos(b.face)*lean*.48,.055+b.y+lean*.155,z-Math.sin(b.face)*lean*.48)
    m.scale.set(b.scale,b.scale*(1+snooze*.022*Math.sin(phase*2)),b.scale)
    m.userData.pose(phase,turn?.83:0,pace,snooze>.42,nibble,working?.82:0)
-   b.next=t+(b.flight>.05?.029:dist<6?.029:dist<11?.077:.19)
    if(!snooze&&dist<3.8&&(!closest||dist<closest.dist))closest={q,dist,x,z}
   }
   if(closest&&t-lastCall>8){
@@ -271,7 +269,7 @@ export function createHall(){
    rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p)
    if(!menu){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    animatePets(p,t,onCue)
+    animatePets(p,t,dt,onCue)
    }
   }
   label(camera,actor)
