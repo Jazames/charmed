@@ -5,7 +5,7 @@ import {turnTo} from './cycle.mjs'
 import {ballroom} from './ballroom.mjs'
 import {castlePrince} from './town.mjs'
 import {prince,companion as carryPet} from './outings.mjs'
-import {architecture,courtyard} from './castleArt.mjs'
+import {architecture,courtyard,fadeWall} from './castleArt.mjs'
 import {furnish} from './castleRooms.mjs'
 import {bathhouse} from './baths.mjs'
 import {createPlayer} from './player/player.mjs'
@@ -88,6 +88,8 @@ function arch(g,x,y,z,r,window){
 /// <summary>Build a cutaway wall with tall windows, painted panels and reading lights.</summary>
 function gallery(scene,x,z,angle,length,windows){
  const wall=group(scene,x,0,z);wall.rotation.y=angle
+ const sill=group(scene,x,0,z);sill.rotation.y=angle
+ box(sill,walnut,0,.102,0,length/2,.102,.18)
  box(wall,blue,0,4,0,length/2,4,.15)
  for(const [h,c,w] of [[.2,walnut,.2],[.55,oak,.29],[.86,brass,.045],[5.8,brass,.066],[6.08,plum,.18],[6.34,brass,.045]]){
   box(wall,c,0,h,.13,length/2,w,.16)
@@ -266,7 +268,9 @@ export function createHall(){
   camera.aspect=aspect;camera.updateProjectionMatrix()
   camera.position.set(x+Math.sin(yaw)*d,(party?6.71:10.5)+p.pitch,z+Math.cos(yaw)*d)
   camera.lookAt(x,1.16,z);camera.updateMatrixWorld()
-  back.visible=camera.position.z> -8.7;left.visible=camera.position.x> -10.8;right.visible=camera.position.x<10.8
+  fadeWall(back,camera.position.z> -8.7,dt)
+  fadeWall(left,camera.position.x> -10.8,dt)
+  fadeWall(right,camera.position.x<10.8,dt)
   hero.frame.visible=false
   const water=!party&&basin(p)
   const swim=!!water||!party&&(inSauna(p)||p.spot?.kind==='hot tub')
@@ -283,7 +287,7 @@ export function createHall(){
   else{
    if(royal){greetPlayer(p,t,dt);joinBath(p.guest,t)}
    building.frameRooms(camera,p,members,dt)
-   rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p,p.guest)
+   rooms.fire(t);rooms.workshop(p,dt);rain(t,camera,p,p.guest,dt)
    if(!menu){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     animatePets(p,t,dt,onCue)

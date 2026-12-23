@@ -129,6 +129,31 @@ export function plant(g,x,z,size=1,y=.03){
   part(leaf,i%2?'#377955':'#689f56',0,1.01,.31,.165,.56+i%3*.093,.13).rotation.x=.51+i%3*.21
  }
 }
+/// <summary>Fade a partition over half a second without tinting meshes sharing its materials.</summary>
+export function fadeWall(wall,solid,dt){
+ const data=wall.userData,target=Number(solid)
+ const before=data.cover??target
+ if(before===target){wall.visible=solid;data.cover=target;return}
+ const cover=data.cover=before+Math.sign(target-before)*Math.min(Math.abs(target-before),dt*2.1)
+ wall.visible=cover>0
+ if(!data.layers){
+  const layers=data.layers=[],copies=new Map()
+  wall.traverse(node=>{
+   if(!node.isMesh||Array.isArray(node.material))return
+   const source=node.material
+   if(!copies.has(source)){
+    const tint=source.clone()
+    tint.transparent=true;tint.depthWrite=false
+    copies.set(source,tint)
+   }
+   layers.push({node,source,tint:copies.get(source)})
+  })
+ }
+ for(const {node,source,tint} of data.layers){
+  node.material=cover===1?source:tint
+  tint.opacity=source.opacity*cover
+ }
+}
 /// <summary>Make one independent cutaway wall so the camera can see the room from any side.</summary>
 function wall(parent,r,side,panels,doors){
  const front=side===2,back=side===0,edge=!back&&!front
@@ -141,8 +166,13 @@ function wall(parent,r,side,panels,doors){
  const gap=front?2.15:0,mid=-r.offset
  const [sauna,toilet]=bathDoors
  const spans=back&&bath?[[-5.994,sauna.u-1.01],[sauna.u+1.01,toilet.u-1.01],[toilet.u+1.01,5.994]]:gap?[[-length/2,mid-gap],[mid+gap,length/2]]:[[-length/2,length/2]]
+ const sill=group(parent,base.position.x,0,base.position.z)
+ sill.rotation.y=base.rotation.y
+ sill.name='Doorway plinth'
  for(const [start,end] of spans){
   const x=(start+end)/2,w=(end-start)/2
+  box(sill,bath?'#677777':wood,x,.102,0,w,.102,.153)
+  box(sill,bath?'#a1aeaa':gold,x,.201,0,w,.014,.158)
   box(base,r.paint,x,h/2,0,w,h/2,.124)
   if(bath){
    // Stagger the joints and vary the exposed face, thickness and tilt of each fieldstone.
@@ -189,7 +219,7 @@ function wall(parent,r,side,panels,doors){
   for(const u of windows)arch(base,u,3.28,.23,1.094,true)
  }
  // Keep door leaves out of the static batch.
- batchParts(base)
+ batchParts(base);batchParts(sill)
  panels.push({base,r,side})
  return base
 }
@@ -242,10 +272,10 @@ export function architecture(root){
    // The plinth stays visible even when the camera cuts away a wall.
    for(const k of sides){
     const n=along?4:6,w=(span-2.5)/n
-    box(base,stone[2],k*(span+2.5)/2,.18,0,(span-2.5)/2,.185,.231)
+    box(base,stone[2],k*(span+2.5)/2,.102,0,(span-2.5)/2,.102,.231)
     for(let j=0;j<n;j++){
      const u=k*(2.5+w*(j+.5))
-     box(wall,stone[(j+2)%4],u,1.963,0,w/2,1.65,.162)
+     box(wall,stone[(j+2)%4],u,1.908,0,w/2,1.712,.162)
      box(wall,stone[2],u,3.654,0,w/2,.106,.249)
      box(wall,wood,u,3.812,0,w/2,.094,.28)
      box(wall,stone[3],k*(2.5+j*w),1.993,0,.16,1.784,.274)
@@ -277,14 +307,14 @@ export function architecture(root){
   for(const {g,bounds} of shells)g.visible=frustum.intersectsBox(bounds)
   for(const {wall,along} of boundaries){
    const axis=along?'z':'x',at=wall.position[axis]
-   wall.visible=(p[axis]-at)*(camera.position[axis]-at)>0
+   fadeWall(wall,(p[axis]-at)*(camera.position[axis]-at)>0,dt)
   }
   for(const {base,r,side} of panels){
    if(!base.parent.visible)continue
    const lens=localPoint(r,camera.position),pos=localPoint(r,p)
    const extent=side%2?r.width/2:7
    const sideOf=q=>[ -q.v,-q.u,q.v,q.u ][side]-extent
-   base.visible=sideOf(lens)*sideOf(pos)>=0
+   fadeWall(base,sideOf(lens)*sideOf(pos)>=0,dt)
   }
   for(const door of doors){
    const at=q=>Math.hypot(q.x-door.r.door.x,q.z-door.r.door.z)<3.55

@@ -1,4 +1,4 @@
-import {sit,seatNear,relax,chairs,sauna,tub,toilet,sittingPose} from './game/seating.mjs'
+import {sit,seatNear,relax,returnGuest,chairs,sauna,tub,toilet,sittingPose} from './game/seating.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Scene,Frustum,Matrix4} from './game/vendor/three.module.js'
@@ -75,6 +75,11 @@ test('all chairs have a walkable approach and the prince joins only peaceful sha
   }
   if(spot===sauna||spot===tub){
    assert.equal(session.guest.sitting,1)
+   let visitor=session.guest
+   for(let i=0;i<60;i++)visitor=returnGuest(visitor,.05)
+   assert.equal(visitor.sitting,1)
+   for(let i=0;i<700&&visitor;i++)visitor=returnGuest(visitor,.05)
+   assert.equal(visitor,null)
    assert.ok(Math.hypot(session.guest.x-spot.x,session.guest.z-spot.z)>1)
   }else assert.equal(session.guest,null)
   for(const state of [{},{spouse:'leo',siege:{stage:'prepare'}}]){
@@ -119,7 +124,15 @@ test('each bed has one mesh of roses and daffodils and only the near garden wall
  camera.lookAt(0,1,-18)
  building.frameRooms(camera,{x:0,z:-18},[],.04)
  assert.equal(walls.filter(m=>!m.visible).length,1)
- assert.equal(walls.find(m=>!m.visible).position.z,-12)
+ const near=walls.find(m=>!m.visible)
+ assert.equal(near.position.z,-12)
+ camera.position.z=-20
+ building.frameRooms(camera,{x:0,z:-18},[],.1)
+ assert.ok(near.userData.cover>0&&near.userData.cover<1)
+ for(let i=0;i<6;i++)building.frameRooms(camera,{x:0,z:-18},[],.1)
+ assert.equal(near.userData.cover,1)
+ assert.equal(places.closet.cz,-12)
+ assert.equal(places.sewing.cz,-24)
 })
 
 test('the castle draws a full roster, furnished closet, courtyard and baths with finite transforms',()=>{

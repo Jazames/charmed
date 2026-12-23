@@ -1,5 +1,5 @@
 import {openingCredit} from './credit.mjs'
-import {sit,seatNear,relax,sittingPose} from './seating.mjs'
+import {sit,seatNear,relax,sittingPose,returnGuest} from './seating.mjs'
 import {readLibrary} from './library.mjs'
 import {observe,restoreJournal,visit} from './journal.mjs'
 import {advice,greetings,foodGift,outfitGift} from './dialogue.mjs'
@@ -37,7 +37,7 @@ let shelf=null,choices=[],repeatAt=0
 // Keep short choices on the scene. Long catalogs with a rotating preview use the book layout.
 const inWorld=new Set(['story','uniform','combat','pet','activity','court','gift','date','snacks','spa','bedroom','sleep','games','opponents',
  'castleCatch','discover','groom','events','hosts','invitation','kitchen','trade','decor','friends','arrival','name','town','invitePet','bikes','sew','closet'])
-let sitting=null,reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
+let visitor=null,sitting=null,reading=null,transfer=null,tumble=null,usingPad=false,crossing=null,walkTo=null,residents=[],resting=null
 let intro,audio,mix,noticeTimer,axis=[0,0,0,0]
 const key=i=>'charmed.v1.'+i
 /// <summary>Persist the entire household and current location in a single write.</summary>
@@ -153,7 +153,7 @@ function friendFilters(list){
 }
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
- sitting=null
+ standFromSeat()
  shelf?.dispose();shelf=null
  if(interaction?.theater!==scene.theater)interaction?.theater?.dispose()
  if(interaction?.line)sayName(null)
@@ -244,7 +244,7 @@ function go(){
 }
 /// <summary>Choose a household without overwriting any other rider.</summary>
 function slots(){
- save();returning=false;slot=-1;p=initial();s=R.fresh();refreshWorld()
+ visitor=null;save();returning=false;slot=-1;p=initial();s=R.fresh();refreshWorld()
  for(const e of entries){e.dx=e.dz=0;e.escape=null}
  let list=['🌷',icon(goods[7]),icon(goods[3])].map((pic,i)=>{
   let data=localStorage.getItem(key(i))
@@ -811,12 +811,12 @@ function suggestedRoom(){
  if(s.mapPin||s.shopTrip||trip(s)||s.siege?.visitJail)return 'exit'
  const next=chosenFriend()
  if(next&&!s.bag[next.food])return 'kitchen'
- if(next&&s.color!==favorite(s,next))return 'sewing'
+ if(next&&s.color!==favorite(s,next))return s.closet.some(n=>R.garmentColor(n)===favorite(s,next))?'closet':'sewing'
  return s.goal===-1?'friends':'exit'
 }
 /// <summary>Walk to a selected sign from anywhere on the open floor.</summary>
 function approachRoom(id,uniform=false){
- sitting=null
+ standFromSeat()
  $('quickPet').hidden=true
  if(!p.inside||crossing)return
  if(menu)go()
@@ -861,6 +861,7 @@ function pickUpAction(friend){
 }
 /// <summary>Return to the free floor position where the rider selected the seat.</summary>
 function standFromSeat(){
+ if(sitting?.guest&&!sitting.guest.moving)visitor=sitting.guest
  sitting=null;hudAt=0
 }
 /// <summary>Let a nearby resident greet the player by name and voice.</summary>
@@ -874,7 +875,7 @@ function indoorAction(){
  },'sit']
  if(resting&&distance(p,resting)<pickupReach(resting.q.id))return pickUpAction(resting)
  const spouse=castlePrince(s)
- if(spouse&&distance(p,princeSpot)<1.92)return ['💍 Talk to '+spouse.name,()=>useRoom('spouse'),'talk']
+ if(spouse&&!visitor&&distance(p,princeSpot)<1.92)return ['💍 Talk to '+spouse.name,()=>useRoom('spouse'),'talk']
  const room=rooms.find(r=>roomHints[r.id]&&distance(p,r)<(r.id==='exit'?1.36:1.86))
  const friend=s.carry==null&&residents.filter(b=>distance(p,b)<pickupReach(b.q.id)).sort((a,b)=>distance(p,a)-distance(p,b))[0]
  if(room&&(!friend||distance(p,room)<=distance(p,friend))){
@@ -936,6 +937,7 @@ function measureStep(oldX,oldZ){
 }
 /// <summary>Walk camera-relative on the marble or follow an accessible route. Steering cancels assistance.</summary>
 function stroll(dt){
+ visitor=castlePrince(s)&&!s.ball&&(!s.siege||s.siege.stage==='won')?returnGuest(visitor,dt):null
  if(!s.ball){
   // The player can pick a pet right back up. Once left behind it walks home from this spot.
   if(resting&&distance(resting,p)>pickupReach(resting.q.id)+1.65){
@@ -952,7 +954,7 @@ function stroll(dt){
  const turn=axis[2]+held('KeyE')-held('KeyQ')
  p.yaw-=dt*turn*2.6*s.sensitivity
  if(sitting){
-  if(!x&&!z){relax(sitting,s,dt);return}
+  if(!x&&!z){if(!visitor)relax(sitting,s,dt);return}
   standFromSeat()
  }
  if(x||z){walkTo=outing=null;$('quickPet').hidden=true}
@@ -998,13 +1000,14 @@ function castle(){
  if(!p.inside)return returnHome()
  const next=chosenFriend(),snack=next?.food??0,dye=next?favorite(s,next):s.color
  const needSnack=next&&!s.bag[snack],needColor=dye!==s.color
+ const owned=needColor&&s.closet.some(n=>R.garmentColor(n)===dye)
  const tip=needSnack?'Pack '+word(foods[snack])+'.':needColor?'Wear '+shades[dye]+'.':next?'Ready for the '+word(next.label)+'!':'Choose a room.'
  const list=[
   card(rideIcon()+(next&&!needSnack&&!needColor?' '+icon(next.label):''),'Ride out',depart),
   card('🍳'+(needSnack?' '+icon(foods[snack]):''),'Kitchen',()=>approachRoom('kitchen')),
-  card('🧵'+(needColor?' '+dot(dye):''),'Sewing',()=>approachRoom('sewing')),
+  card('🧵'+(needColor&&!owned?' '+dot(dye):''),'Sewing',()=>approachRoom('sewing')),
   card('📖','Library',()=>approachRoom('book')),
-  card('👗','Closet',()=>approachRoom('closet'))
+  card('👗'+(owned?' '+dot(dye):''),'Closet',()=>approachRoom('closet'))
  ]
  list.push(card('🎻','Ballroom',()=>approachRoom('ballroom')),card('🌙','Bedroom',()=>approachRoom('bedroom')),
   card('🏘️','Town & princes',()=>visits().town()),card('♟','Game room',()=>approachRoom('games')),
@@ -1018,7 +1021,7 @@ function castle(){
  if(s.pets.length)list.push(card('🐾 '+new Set(s.pets.map(q=>q.id)).size+'/'+animals.length,'Friends',()=>approachRoom('friends')))
  if(s.stock.some(n=>n>0))list.push(card('💰 '+s.coins,'Sell',()=>approachRoom('sell')))
  const complete=new Set(s.pets.map(q=>q.id)).size===animals.length
- show('castle',complete?'👑 Friendship champion!':'🏰 Home sweet home',tip,list,go,null,needSnack?1:needColor?2:0)
+ show('castle',complete?'👑 Friendship champion!':'🏰 Home sweet home',tip,list,go,null,needSnack?1:owned?4:needColor?2:0)
 }
 /// <summary>Bring a carried pet to the game table or call a free resident over from the castle.</summary>
 function gameRoom(){
@@ -1780,7 +1783,7 @@ function advanceTo(t,background){
  if(!intro)mix?.update(s,p,menu)
  if(!background&&interaction?.finish&&interaction.theater.finished)interaction.finish()
  if(!background)interaction?.voice?.update(Math.min(.25,seconds))
- if(!background)draw(s,sittingPose(p,sitting),menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
+ if(!background)draw(s,sittingPose(p,sitting,visitor),menu,target,progress,Math.min(.08,seconds),nearby,crossing?.pose||transfer,tumble,crossing,table,interaction,(auto&&outing?.person)||escortPrince(s,p))
 }
 /// <summary>Draw visible frames only. Hidden progress does not require WebGL work.</summary>
 function frame(t){

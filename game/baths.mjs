@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js'
 import {group,part,box,tube,rod,batchParts} from './art.mjs'
-import {cream,gold,wood,oak,tau,sides,surface,plant} from './castleArt.mjs'
+import {cream,gold,wood,oak,tau,sides,surface,plant,fadeWall} from './castleArt.mjs'
 import {localPoint,places,waterfall,poolEdge,hotTub,bathDoors} from './castlePlan.mjs'
 const stone='#a2afae',edge='#e0e1d3',blue='#48b7bf',deep='#226f84'
 /// <summary>Set a bank of washstands under a shared beveled mirror.</summary>
@@ -36,14 +36,17 @@ function annex(g){
    for(let j=0;j<7;j++)part(g,j%2?'#cf6043':'#6c6367',-5.12+.259*Math.cos(j),1.11,-8.63+.246*Math.sin(j),.206,.157,.186,'rock')
    for(const u of [-4.85,-1.3])box(back,'#ffce72',u,2.58,-12.557,.19,.439,.136)
   }else{
-   box(g,cream,x,.908,-12.209,.56,.863,.26)
-   tube(g,cream,x,.367,-11.427,.393,.351,.486)
-   part(g,cream,x,.677,-11.428,.597,.249,.742)
-   part(g,deep,x,.886,-11.403,.369,.05,.495)
-   part(g,cream,x,.922,-11.418,.512,.633,.501,'ring').rotation.x=1.57
-   part(g,gold,x+.315,1.487,-11.916,.074)
-   rod(g,gold,.05,[4.33,1.114,-12.083],[4.33,1.114,-11.161])
-   tube(g,cream,4.33,1.11,-11.54,.184,.22,.19).rotation.x=1.57
+   const fixture=group(g,x,0,-11.37)
+   fixture.scale.setScalar(.60)
+   const ceramic=group(fixture,-x,0,11.37)
+   box(ceramic,cream,x,.908,-12.209,.56,.863,.26)
+   tube(ceramic,cream,x,.367,-11.427,.393,.351,.486)
+   part(ceramic,cream,x,.677,-11.428,.597,.249,.742)
+   part(ceramic,deep,x,.886,-11.403,.369,.05,.495)
+   part(ceramic,cream,x,.922,-11.418,.512,.633,.501,'ring').rotation.x=1.57
+   part(ceramic,gold,x+.315,1.487,-11.916,.074)
+   rod(ceramic,gold,.05,[4.33,1.114,-12.083],[4.33,1.114,-11.161])
+   tube(ceramic,cream,4.33,1.11,-11.54,.184,.22,.19).rotation.x=1.57
    plant(g,1.128,-11.728,.85)
   }
  }
@@ -70,16 +73,19 @@ function annex(g){
   batchParts(panel)
   return {u,panel,frame}
  })
+ box(g,stone,0,.102,-10,.16,.102,3)
+ box(g,stone,0,.102,-12.95,6,.102,.132)
+ for(const side of sides)box(g,stone,side*5.95,.102,-10,.122,.102,3)
  batchParts(back);batchParts(divider)
- return (p,camera,guest)=>{
+ return (p,camera,guest,dt)=>{
   for(const {u,panel,frame} of leaves){
    const gap=q=>Math.hypot(q.u-u,q.v+6.86)
    const near=Math.min(gap(p),guest?gap(guest):Infinity)
    panel.position.x=-2.04*(1-T.MathUtils.smoothstep(near,.86,2.28))
-   frame.visible=(p.v+7)*(camera.v+7)>=0
+   fadeWall(frame,(p.v+7)*(camera.v+7)>=0,dt)
   }
-  back.visible=camera.v>-12.98
-  divider.visible=p.u*camera.u>0
+  fadeWall(back,camera.v>-12.98,dt)
+  fadeWall(divider,p.u*camera.u>0,dt)
  }
 }
 /// <summary>Animate many splashes of one color in a single draw using room-local transforms.</summary>
@@ -201,11 +207,11 @@ export function bathhouse(shell){
  const ripples=['strand','splash','bubble'].map(key=>spray(room,foam.map(row=>row[key])))
  const mist=spray(room,steam)
  batchParts(g)
- return (t,camera,p,guest)=>{
+ return (t,camera,p,guest,dt=.04)=>{
   const pos=localPoint(places.bath,p),eye=localPoint(places.bath,camera.position)
   if(!room.visible)return
-  annexView(pos,eye,guest&&localPoint(places.bath,guest))
-  cliff.visible=(pos.v+6.2)*(eye.v+6.2)>0
+  annexView(pos,eye,guest&&localPoint(places.bath,guest),dt)
+  fadeWall(cliff,(pos.v+6.2)*(eye.v+6.2)>0,dt)
   curtain.opacity=cliff.visible?.57:.23
   for(let i=0;i<water.length;i++){
    const drop=water[i]

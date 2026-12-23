@@ -1,4 +1,4 @@
-import {places,worldPoint,localPoint,hotTub,saunaDoor,basin,inSauna,roomAt} from './castlePlan.mjs'
+import {places,worldPoint,localPoint,hotTub,saunaDoor,basin,inSauna,roomAt,hallRoute,princeSpot} from './castlePlan.mjs'
 import {castlePrince} from './town.mjs'
 import {turnTo} from './cycle.mjs'
 
@@ -18,7 +18,7 @@ for(const side of [-1,1]){
 function bathSeat(kind,u,v,height,angle=0){
  return {kind,room:'bath',...worldPoint(places.bath,u,v),face:places.bath.angle+angle,height}
 }
-export const toilet=bathSeat('toilet',3,-11.37,.92)
+export const toilet=bathSeat('toilet',3,-11.37,.55)
 export const sauna=bathSeat('sauna',-2.37,-11.37,.61)
 export const tub=bathSeat('hot tub',hotTub.u-.48,hotTub.v-.65,.53,half-.34)
 const partner=new Map([[sauna,bathSeat('sauna',-3.67,-11.37,.61)],[tub,bathSeat('hot tub',hotTub.u-.48,hotTub.v+.65,.53,half+.34)]])
@@ -60,6 +60,26 @@ export function relax(session,s,dt){
  }
  if(session.time<=10)return
  const g=session.guest??=visitor(session.spot)
+ moveGuest(g,dt)
+}
+/// <summary>Let a departing bather linger, rise and walk back through the doors to his own bedroom.</summary>
+export function returnGuest(g,dt){
+ if(!g)return null
+ if(g.delay==null)g.delay=3.6
+ if(g.delay>0){g.delay-=dt;return g}
+ if(g.sitting>0){g.sitting=Math.max(0,g.sitting-dt*2);return g}
+ if(!g.returning){
+  const exit=worldPoint(places.bath,.36,8.49)
+  const aisle=g.target.kind==='sauna'?[[-3.67,-10.55],[saunaDoor,-8.58],[saunaDoor,-5.06],[1.69,-4.95],[2.81,-3.84],[2.64,3.46]]:
+   [[-2.32,4.83],[-1.29,4.77],[-.42,5.36]]
+  g.path=[...aisle.map(([u,v])=>worldPoint(places.bath,u,v)),exit,...hallRoute(exit,princeSpot)]
+  g.moving=g.returning=true
+ }
+ moveGuest(g,dt)
+ return g.moving?g:null
+}
+/// <summary>Walk a single leg or settle onto the bench.</summary>
+function moveGuest(g,dt){
  if(!g.moving){
   g.sitting=Math.min(1,g.sitting+dt*2.5)
   g.face=turnTo(g.face,g.target.face,1-Math.exp(-dt*10))
@@ -68,15 +88,15 @@ export function relax(session,s,dt){
  const point=g.path[0],dx=point.x-g.x,dz=point.z-g.z,d=Math.hypot(dx,dz)
  const step=Math.min(d,dt*3.38)
  g.face=turnTo(g.face,Math.atan2(dx,dz),1-Math.exp(-dt*14))
- g.x+=dx*step/d;g.z+=dz*step/d;g.steps+=step*3.9
+ if(d){g.x+=dx*step/d;g.z+=dz*step/d;g.steps+=step*3.9}
  if(step===d)g.path.shift()
  if(!g.path.length){g.moving=false;g.sitting=0}
 }
 /// <summary>Move onto the seat before lowering the hips, preserving independent camera movement.</summary>
-export function sittingPose(p,session){
- if(!session)return p
+export function sittingPose(p,session,visitor){
+ if(!session)return visitor?{...p,guest:visitor}:p
  const {spot,time,guest}=session
  const u=Math.min(1,time*2.5),t=u*u*(3-2*u)
  return {...p,x:p.x+(spot.x-p.x)*t,z:p.z+(spot.z-p.z)*t,face:turnTo(p.face,spot.face,t),
-  sitting:t,spot,guest,moving:false}
+  sitting:t,spot,guest:guest||visitor,moving:false}
 }

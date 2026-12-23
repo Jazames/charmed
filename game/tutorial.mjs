@@ -63,7 +63,7 @@ export function castleLesson(s,next,room,walkTo,pad){
   pad?'Walk with the left stick.':'Walk with the arrow keys.')
  const detail=pad?'Press LB to '+(room.id==='exit'?'ride out':'visit '+room.name)+'.':'Tap '+room.name+' or press G.'
  if(room.id==='kitchen')return step(number,icon(foods[next.food]),'Pack '+word(foods[next.food]),detail,'compass')
- if(room.id==='sewing')return step(number,icon(next.label),'Wear '+shades[favorite(s,next)],detail,'compass')
+ if(room.id==='sewing'||room.id==='closet')return step(number,icon(next.label),'Wear '+shades[favorite(s,next)],detail,'compass')
  if(room.id==='friends')return step(number,'📖','Meet your castle friends',detail,'compass')
  return step(number,next?icon(next.label):room.icon,number===5?'Ready to ride!':'Time to ride',detail,'compass')
 }
