@@ -1,7 +1,7 @@
 import {sit,seatNear,relax,returnGuest,chairs,sauna,tub,toilet,sittingPose} from './game/seating.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {PerspectiveCamera,Scene,Frustum,Matrix4} from './game/vendor/three.module.js'
+import {PerspectiveCamera,Scene,Frustum,Matrix4,Vector3} from './game/vendor/three.module.js'
 import {siegeView} from './game/siegeView.mjs'
 import {battlefield} from './game/battle.mjs'
 import {architecture,courtyard} from './game/castleArt.mjs'
@@ -241,7 +241,7 @@ test('both field uniforms and the collector appear in the playable valley and le
 
 import {village,obelisk} from './game/townLife.mjs'
 import {meadow,princes,memorial} from './game/town.mjs'
-import {clear,setMonument} from './game/world.mjs'
+import {clear,setLandmarks} from './game/world.mjs'
 
 test('families run errands, hide during the invasion, and return to honor the pets',()=>{
  const scene=new Scene(),update=village(scene),s=fresh(),p={x:-14,z:42}
@@ -249,6 +249,8 @@ test('families run errands, hide during the invasion, and return to honor the pe
  const home=princes[0].x
  update(s,p,.1,0)
  assert.equal(actors.filter(a=>a.visible).length,20)
+ scene.updateMatrixWorld(true)
+ scene.traverseVisible(node=>assert.ok(node.matrixWorld.elements.every(Number.isFinite)))
  const elder=actors[0],start=elder.position.clone()
  for(let i=1;i<92;i++)update(s,p,.1,i*.1)
  assert.ok(elder.position.distanceTo(start)>2)
@@ -259,16 +261,99 @@ test('families run errands, hide during the invasion, and return to honor the pe
  assert.ok(actors.filter(a=>a.visible).length<=12)
  assert.equal(actors.filter(a=>a.name==='elder'&&a.visible).length,2)
  s.siege.stage='won'
- setMonument(true)
+ setLandmarks(true)
  assert.ok(!clear(meadow.x,meadow.z)&&clear(memorial.x,memorial.z))
  const stone=obelisk(scene,['Fern','Petal'])
  assert.equal(stone.position.x,meadow.x)
  let visited=false
  for(let i=0;i<760&&!visited;i++){
   update(s,p,.1,10+i*.1)
-  visited=actors.some(a=>a.name==='parent'&&Math.hypot(a.position.x-memorial.x,a.position.z-memorial.z)<.6&&a.children[0].rotation.x>.11)
+  for(const a of actors){
+   if(a.name!=='parent'||a.children[0].rotation.x<.13)continue
+   const hand=a.getObjectByName('Right hand').getWorldPosition(new Vector3())
+   if(Math.abs(hand.x-meadow.x)<.6&&Math.abs(hand.z-meadow.z-.71)<.1&&hand.y>1)visited=true
+  }
  }
- setMonument(false)
+ setLandmarks(false)
  assert.ok(visited)
  assert.equal(actors.filter(a=>a.visible).length,20)
+})
+
+import {checkSky,validVoyage,cargo,portGate} from './game/voyage.mjs'
+import {expedition} from './game/expedition.mjs'
+import {spaceport} from './game/spaceView.mjs'
+
+test('two guests unlock the voyage in order, then four launches lead to two safe exits',()=>{
+ let s={...fresh(),spouse:'leo',siege:{stage:'won',victoryCount:25},pets:Array.from({length:31},()=>({id:0,name:'Pip'}))}
+ const p={inside:true,x:0,z:0}
+ let view,choice,savepoint,exit
+ const renderer={
+  clear(){},
+  render(scene,camera){
+   scene.updateMatrixWorld(true)
+   camera.updateMatrixWorld()
+   assert.ok(camera.matrixWorld.elements.every(Number.isFinite))
+   scene.traverseVisible(m=>assert.ok(m.matrixWorld.elements.every(Number.isFinite)))
+   assert.ok(scene.getObjectByName('The jungle planet'))
+  }
+ }
+ const api={
+  card:(pic,name,fn)=>({name,fn}),sound(){},
+  save(){assert.ok(validVoyage(s));savepoint=JSON.stringify(s)},
+  show(id,title,desc,list,back,q,focus,scene){
+   view?.theater?.dispose()
+   choice=list
+   view=scene
+   view?.theater?.draw(renderer,1.6,.21,true)
+   if(s.voyage.phase==='survey')view.theater.draw(renderer,.7,4.1)
+  },
+  go(){exit='keep'},slots(){exit='slots'},
+  travel(i){s.voyage.trip=i;Object.assign(p,cargo(s),{inside:false})},
+  home(){p.inside=true}
+ }
+ const resume=()=>expedition(s,p,api)
+ assert.ok(checkSky(s,false))
+ resume().open()
+ /// <summary>Follow the first highlighted controller action on every screen.</summary>
+ function press(){choice[0].fn()}
+ for(const phase of ['discovery','letter','clue']){
+  assert.equal(s.voyage.phase,phase);press()
+ }
+ for(const phase of ['optics','port']){
+  assert.equal(s.voyage.phase,phase)
+  for(let i=0;i<2;i++){press();resume().pickup()}
+  press()
+  assert.ok(p.inside&&checkSky(s,false))
+  resume().open();press()
+  if(phase==='optics')press()
+ }
+ const town=new Scene()
+ spaceport(town,s)
+ assert.ok(town.getObjectByName('Bell Town Spaceport'))
+ press()
+ assert.equal(p.x,portGate.x)
+ delete s.voyage.trip
+ resume().open()
+ for(let i=0;i<4;i++){
+  press()
+  s=JSON.parse(savepoint)
+  assert.ok(s.voyage.flying)
+  resume().open()
+  assert.equal(view.theater.finished,false)
+  for(let k=0;k<105;k++)view.theater.draw(renderer,1.68,.1)
+  assert.ok(view.theater.finished)
+  view.finish()
+ }
+ assert.equal(s.voyage.phase,'credits')
+ const credits=savepoint
+ assert.deepEqual(choice.map(c=>c.name),['Keep playing','Main menu'])
+ press()
+ assert.equal(exit,'keep')
+ assert.equal(JSON.parse(savepoint).voyage.phase,'complete')
+ s=JSON.parse(credits);resume().open();choice[1].fn()
+ assert.equal(exit,'slots')
+ assert.equal(JSON.parse(savepoint).voyage.phase,'complete')
+ assert.equal(checkSky(s,true),false)
+ assert.equal(s.pets.length,31)
+ view.theater.dispose()
 })

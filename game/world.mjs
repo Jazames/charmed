@@ -4,6 +4,7 @@ import {frontage,lamps,pennants} from './finery.mjs'
 import {guide} from './cycle.mjs'
 import {inWater,road,offRoad,bridges,river,height,lane} from './paths.mjs'
 import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades,garment} from './rules.mjs'
+import {launchPad} from './voyage.mjs'
 import {meadow,park,houses,shops,rides,castlePrince,princes,stops} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
@@ -39,6 +40,11 @@ export function prepareGoal(s){
  if(Number.isInteger(pending)&&sites[pending]&&!occupiedSites(s).has(pending)){
   s.goal=sites[pending].id
   s.goalSite=pending
+ }
+ // A complete species book can still have unanswered regional sightings after victory.
+ if(s.goal===-1&&s.siege?.stage==='won'&&(!s.voyage||s.voyage.phase==='waiting')){
+  const taken=occupiedSites(s),index=sites.findIndex((_,i)=>!taken.has(i))
+  if(index>=0){s.goal=sites[index].id;s.goalSite=index}
  }
  if(!animals[s.goal])return
  let wanted=destination(s)
@@ -188,11 +194,11 @@ export function lunchPartner(s,next){
   .sort((a,b)=>distance(a)-distance(b))[0]??null
 }
 const blocks=[]
-let monument=false
-/// <summary>Keep the new plinth solid after victory, including when changing saves.</summary>
-export function setMonument(built){
- if(monument===built)return
- monument=built
+let monument=false,rocketBase=false
+/// <summary>Update collision and guidance around the obelisk and launch pad on each save change.</summary>
+export function setLandmarks(built,port=false){
+ if(monument===built&&rocketBase===port)return
+ monument=built;rocketBase=port
  passable.fill(0)
 }
 // Include obstacles just outside a cell so one lookup covers a full frame of travel.
@@ -227,6 +233,7 @@ function openCell(x,z){
 }
 /// <summary>Keep travelers on land and outside buildings, including during a jump.</summary>
 function openGround(x,z,margin=0){
+ if(rocketBase&&(x-launchPad.x)**2+(z-launchPad.z)**2<(4.76+margin)**2)return false
  if(monument&&(x-meadow.x)**2+(z-meadow.z)**2<(1.33+margin)**2)return false
  if(z>191.3-margin&&z<198+margin&&Math.abs(x)<11+margin&&Math.abs(x)>=2.43-margin)return false
  if(Math.abs(x)>=384||Math.abs(z)>=384||Math.abs(x-river)<=9.4+margin&&!bridges.some(b=>Math.abs(z-b)<3-margin))return false

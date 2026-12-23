@@ -49,7 +49,7 @@ function locate(root,p,scene){
    root.rotation.y=room?.angle??p.yaw
   }
  }else if(id==='spa'||id==='trade'||id==='bikes'){
-  const shop=id==='spa'?stops.spa:id==='bikes'?stops.bike:stops.market
+  const shop=id==='spa'?stops.spa:id==='bikes'?stops.bike:scene.vendor||stops.market
   root.position.set(shop.x,0,shop.z-1.4)
  }else if(id==='invitePet'||scene.park){
   root.position.set(park.x,0,park.z+10.8)

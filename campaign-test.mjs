@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {fresh,animals,homeSite,firstFriend,make,offer,deliver,favorite,garment,shades} from './game/rules.mjs'
 import {petNames} from './game/pictures.mjs'
 import {beds} from './game/hall.mjs'
-import {occupiedSites,route,freePosition,sites} from './game/world.mjs'
+import {occupiedSites,route,freePosition,sites,prepareGoal,destination} from './game/world.mjs'
 import {beginCampaign,assignment,posts,trip,buildPost,muster,answer,rescue,victory,validCampaign} from './game/campaign.mjs'
 import {siegeView} from './game/siegeView.mjs'
 import {Matrix4,Vector3} from './game/vendor/three.module.js'
@@ -12,7 +12,7 @@ import {princeDialogue} from './game/names.mjs'
 import {warning,demand,protest} from './game/campaign.mjs'
 import {readFileSync} from 'node:fs'
 import {voiceScript} from './prince-lines.mjs'
-import {advice,sentences} from './game/dialogue.mjs'
+import {advice,sentences,voyageLines} from './game/dialogue.mjs'
 import {battlefield,advanceBattle,strength} from './game/battle.mjs'
 
 /// <summary>Give each pet an identity and simulate a reload at any checkpoint.</summary>
@@ -59,8 +59,9 @@ test('each prince sentence has a complete independently decodable MP3 range',()=
  const read=name=>readFileSync(new URL('./game/'+name,import.meta.url))
  const names=JSON.parse(read('names.json'))
  for(const line of [warning,demand,protest])assert.ok((names[line][1]-names[line][0])/8000>3,line)
- const index=JSON.parse(read('prince.json')),data=read('prince.mp3')
- assert.deepEqual(Object.keys(index).sort(),voiceScript().sort())
+ for(const [bank,script] of [['prince',voiceScript()],['voyage',Object.values(voyageLines)]]){
+ const index=JSON.parse(read(bank+'.json')),data=read(bank+'.mp3')
+ assert.deepEqual(Object.keys(index).sort(),script.sort())
  let offset=0
  for(const [line,[start,end]] of Object.entries(index)){
   assert.equal(start,offset,line)
@@ -75,6 +76,7 @@ test('each prince sentence has a complete independently decodable MP3 range',()=
   assert.equal(offset,end,line)
  }
  assert.equal(offset,data.length)
+ }
 })
 
 test('replay ignores cancelled audio and the last sentence triggers exactly one cut',async t=>{
@@ -141,6 +143,7 @@ test('four columns approach the camera and the reverse shot follows them to the 
  const renderer={clear(){},render(scene,lens){
   const army=scene.getObjectByName('Marching army'),mesh=army.children.find(m=>m.count===36)
   assert.ok(army.children.length<50)
+  assert.ok(scene.getObjectByName('Royal collector').position.z<army.position.z-17)
   const part=new Matrix4(),files=new Set(),rows=new Set()
   for(let i=0;i<mesh.count;i++){
    mesh.getMatrixAt(i,part)
@@ -313,4 +316,75 @@ test('the charge starts outside striking distance and an unarmed collector recov
  victory(s,f.allies)
  assert.deepEqual(s.siege.honors,f.allies.map(a=>a.q.name))
  assert.equal(s.siege.victoryCount,s.pets.length)
+})
+
+import {checkSky,collect,assemble,startFlight,land,supplies,validVoyage} from './game/voyage.mjs'
+import {upgrade} from './game/rules.mjs'
+
+test('five friends reveal the planet and the sixth brings the letter, with a fallback for completed collections',()=>{
+ const s=prepared()
+ answer(s,false);victory(s);s.siege.stage='won'
+ for(let i=1;i<=6;i++){
+  s.pets.push({id:0,site:39+i,name:'Friend '+i})
+  assert.equal(checkSky(s,false),i>=5)
+  if(i===5){
+   assert.equal(s.voyage.phase,'discovery')
+   s.voyage.phase='waiting'
+   assert.equal(checkSky(s,false),false)
+  }
+ }
+ assert.equal(s.voyage.phase,'letter')
+ delete s.voyage;delete s.siege.victoryCount
+ upgrade(s)
+ assert.equal(s.siege.victoryCount,s.pets.length)
+ assert.equal(checkSky(s,false),false)
+ assert.equal(checkSky(s,true),true)
+ s.voyage.phase='waiting'
+ assert.equal(checkSky(s,true),true)
+ assert.equal(s.voyage.phase,'letter')
+})
+
+test('parcels need a visit, persist through reloads, cannot be spent twice and gate each launch',()=>{
+ let s=prepared()
+ answer(s,false);victory(s);s.siege.stage='won'
+ checkSky(s,true)
+ for(const [phase,i] of [['optics',0],['port',2]]){
+  s.voyage.phase=phase
+  assert.equal(assemble(s.voyage),false)
+  assert.equal(startFlight(s.voyage),false)
+  assert.equal(collect(s,{x:0,z:180}),undefined)
+  assert.equal(collect(s,{...supplies[i],inside:true}),undefined)
+  for(const item of [supplies[i+1],supplies[i]]){
+   s.voyage.trip=item.i
+   s=JSON.parse(JSON.stringify(s))
+   assert.ok(validVoyage(s))
+   assert.equal(collect(s,item),item)
+   assert.equal(collect(s,item),undefined)
+  }
+  assert.equal(assemble(s.voyage),true)
+  assert.equal(assemble(s.voyage),false)
+ }
+ for(let i=0;i<4;i++){
+  assert.equal(startFlight(s.voyage),true)
+  s=JSON.parse(JSON.stringify(s))
+  assert.ok(validVoyage(s))
+  assert.ok(land(s.voyage))
+  assert.equal(land(s.voyage),false)
+ }
+ assert.equal(s.voyage.phase,'credits')
+ assert.ok(validVoyage(s))
+ s.voyage.tests=4
+ assert.equal(validVoyage(s),false)
+})
+
+test('a postwar collection with every species still gets guidance to regional friends',()=>{
+ const s=household(50)
+ s.siege.stage='won';s.goal=-1
+ upgrade(s);prepareGoal(s)
+ assert.equal(s.goalSite,40)
+ assert.equal(destination(s),sites[40])
+ assert.equal(s.siege.honors.length,50)
+ s.pets.push({id:0,site:40,name:'Fern'})
+ upgrade(s)
+ assert.equal(s.siege.honors.length,50)
 })

@@ -7,7 +7,7 @@ import {battlefield,advanceBattle} from './battle.mjs'
 import {siegeView} from './siegeView.mjs'
 
 /// <summary>Bind the current flower and its controls to one resumable story sequence.</summary>
-export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad,workScene,fieldScene,effect}){
+export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad,workScene,fieldScene,effect,afterVictory}){
  const w=s.siege
  const back=card('↩','Later',go,'back')
  /// <summary>Save decisions before presenting the next shot. Voice lines do not depend on name narration.</summary>
@@ -163,7 +163,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
      ready?card('⚔️','Launch rescue',()=>{if(rescue(s))story()},'main'):card('🐾','Find a friend',()=>track(s.goal)),back],go)
    }
    case 'capture':case 'reunion':return shot(w.stage,w.stage==='capture'?'The castle is safe!':'Everyone is home!',greetings.victory,[
-    card('🏰','Return to the castle',()=>{w.stage='won';go()},'main')],null,greetings.victory)
+    card('🏰','Return to the castle',()=>{w.stage='won';afterVictory()},'main')],null,greetings.victory)
    case 'won':delete w.visitJail;return shot('jail','Castle prison','The general is locked up behind the castle.',[card('🏰','Done',go)],go)
   }
  }

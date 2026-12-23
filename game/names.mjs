@@ -1,7 +1,7 @@
 import {readings} from './pronunciation.mjs'
-import {sentences} from './dialogue.mjs'
+import {sentences,voyageLines} from './dialogue.mjs'
 const revision=new URL(import.meta.url).search
-let timer,context,clips,dialogueBank,line,pending,sequence=0
+let timer,context,clips,dialogueBank,voyageBank,line,pending,sequence=0
 const playing=new Set()
 /// <summary>Let the browser resolve en-US itself if no US voice is installed.</summary>
 const american=v=>/^en[-_]us(?:[-_]|$)/i.test(v.lang)
@@ -49,9 +49,14 @@ async function recordings(name,prince){
  let lines=[name]
  if(!bank?.[0][name]){
   if(!prince)return
-  dialogueBank??=loadBank('prince')
-  bank=await dialogueBank
-  lines=sentences(name)
+  if(Object.values(voyageLines).includes(name)){
+   voyageBank??=loadBank('voyage')
+   bank=await voyageBank
+  }else{
+   dialogueBank??=loadBank('prince')
+   bank=await dialogueBank
+   lines=sentences(name)
+  }
  }
  const [index,data]=bank
  const ranges=lines.map(text=>index[text])
@@ -91,7 +96,7 @@ export function sayName(name,options={}){
  if(line){synth.cancel();line=null}
  if(!name)return
  timer=setTimeout(async()=>{
-  const parts=await recordings(name,options.prince).catch(()=>{dialogueBank=null})
+  const parts=await recordings(name,options.prince).catch(()=>{dialogueBank=voyageBank=null})
   if(request!==sequence)return
   if(parts){
    if(context.state!=='running')return waitForGesture(name,options)

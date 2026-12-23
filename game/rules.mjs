@@ -78,6 +78,16 @@ export function lesson(s,a){
 }
 /// <summary>Keep every outfit, packed meal and formerly discovered recipe when opening an older save.</summary>
 export function upgrade(s){
+ if(s.siege?.stage==='won'){
+  s.siege.victoryCount??=s.pets.length
+  s.siege.honors??=s.pets.slice(0,s.siege.victoryCount).map(q=>q.name)
+ }
+ if(s.spouse){
+  const visiting=key=>['leo','amir','kai'].includes(key)&&key!==s.spouse
+  for(const q of s.pets)if(visiting(q.away))delete q.away
+  if(visiting(s.shopTrip))delete s.shopTrip
+  if(visiting(s.escort?.key))delete s.escort
+ }
  s.realisticAnimals=s.realisticAnimals!==false
  if(s.stock.length<goods.length){
   s.stock=goods.map((_,i)=>s.stock[i]??0)

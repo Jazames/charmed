@@ -3,6 +3,7 @@ import {cactusGrove} from './pricklyPear.mjs'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {acacia,forest} from './trees.mjs'
+import {launchPad} from './voyage.mjs'
 import {meadow,streetShader,buildings,parkTrees,park,rides} from './town.mjs'
 import {sites,clear,indexScenery} from './world.mjs'
 import {southernHabitat,sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
@@ -59,6 +60,7 @@ export function plantValley(scene,shade){
  const sinSeed=(x,z)=>Math.abs(Math.sin(x*17+z*3.47))
  /// <summary>Index nearby foliage in cells for frustum culling and distance fading.</summary>
  function plant(x,z,h,type){
+  if(abs(x-launchPad.x)<7&&abs(z-launchPad.z)<9)return
   if(type<2&&Math.hypot(x-park.x,z-park.z)<11&&z>park.z)return
   if(Math.abs(x-park.x)<14&&Math.abs(z-park.z)<12&&rides.some(r=>Math.hypot(x-r.x,z-r.z)<4.2))return
   if(type<4){

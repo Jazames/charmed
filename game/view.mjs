@@ -14,12 +14,14 @@ import {ridingPony} from './bikes.mjs'
 import {createPlayer} from './player/player.mjs'
 import {pearEffects} from './pricklyPear.mjs'
 import {tumblePose} from './fall.mjs'
-import {sites,valley,setMonument,openStretch,occupiedSites,escortPose} from './world.mjs'
+import {sites,valley,setLandmarks,openStretch,occupiedSites,escortPose} from './world.mjs'
 import {createHall} from './hall.mjs'
 import {rooms,princeSpot,roomAt,annexes,places} from './castlePlan.mjs'
 import {residentScale,takesFlight} from './residents.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
+import {spaceport} from './spaceView.mjs'
+import {hasPort} from './voyage.mjs'
 import {village,obelisk} from './townLife.mjs'
 import {shops,princes,park,castlePrince,stops,courting,curfew} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
@@ -189,7 +191,7 @@ export function liftPet(bed){hero.lift?.(bed)}
 export function restoreWorld(s){
  selectAnimalStyle(s)
  environment.visit(s)
- setMonument(s.siege?.stage==='won')
+ setLandmarks(s.siege?.stage==='won',hasPort(s))
  environment.setWorks(s.siege?.posts.length||0)
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
@@ -226,6 +228,7 @@ export function rebuild(s,p,person,resting){
   if(e.toy&&(e.adopted||e.toy.userData.realisticAnimals!==realisticAnimals||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
  }
  runStations=p.inside?null:campaignSites(yard,s)
+ if(!p.inside)spaceport(yard,s)
  if(!p.inside&&s.siege?.stage==='won')obelisk(yard,s.siege.honors||s.pets.map(q=>q.name))
  const garden=group(yard)
  s.decor.forEach(i=>{
@@ -461,6 +464,7 @@ function drawBackdrop(lens,t,s,center,work=false){
 }
 /// <summary>Place battle actors in the playable valley and render the actual town behind them.</summary>
 export function fieldScene(s,field){
+ townLife(s,field.rider,0,0)
  return siegeView(s,field.kind,field,{scene,draw:(lens,t)=>drawBackdrop(lens,t,s,field.rider)})
 }
 /// <summary>Film an operation in the current valley, replacing the marker with the works as they rise.</summary>

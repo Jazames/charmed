@@ -184,6 +184,21 @@ export function soundscape(ctx){
     hit(803,245,.19,.18,0,'noise')
     hit(1220,1140,.026,.83,.032)
     hit(470,1650,.092,.61,.064,'noise',0,.138);break
+   case 'sigh':
+    hit(1550,680,.054,1.04,0,'noise',0,.21)
+    hit(820,530,.025,.88,.16,'noise',0,.25);break
+   case 'sputter':
+    for(const delay of [0,.14,.44])hit(813,143,.19,.42,delay,'noise')
+    break
+   case 'hop':case 'launch':{
+    const count=name==='hop'?3:10
+    for(let i=0;i<count;i++){
+     const u=i/count
+     hit(149+u*270,89,.25*(1-.76*u),.97,i*.24,'noise',0,.135)
+     hit(1256+u*201,509,.096*(1-.78*u),.97,i*.24,'noise',0,.19)
+    }
+    break
+   }
    case 'land':
     hit(170,59,.099,.4,0,'sine')
     hit(1260,248,.172,.43,0,'noise')

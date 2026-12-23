@@ -41,7 +41,8 @@ function citizen(parent,i,role){
   tube(leg,trousers,0,-.367,0,.084,.379,.088)
   part(leg,shoes,0,-.756,.042,.102,.094,.164)
   tube(arm,coat,0,-.203,0,.083,.273,.086)
-  part(arm,skin,0,-.517,.006,.078,.098,.076)
+  const hand=part(arm,skin,0,-.517,.006,.078,.098,.076)
+  if(side===1)hand.name='Right hand'
   arms.push(arm);legs.push(leg)
  }
  const basket=group(arms[0],0,-.69,0)
@@ -55,9 +56,9 @@ function citizen(parent,i,role){
  batchParts(head)
  /// <summary>Coordinate the bow, touch, glance and walk with progress along the street.</summary>
  function pose(actor,p,t){
-  const {x,z,face,steps,walking,touch,peek}=actor
+  const {x,z,face,steps,walking,touch,peek=0}=actor
   const beat=walking?Math.sin(steps):0
-  root.position.set(x,surface(x,z),z)
+  root.position.set(x,surface(x,z),z-(old?.411:.36)*touch)
   root.rotation.y=peek?Math.atan2(p.x-x,p.z-z):face
   body.position.y=.84+.04*Math.abs(beat)
   body.rotation.set((old?.094:0)+touch*.14,0,peek*.29)
@@ -130,6 +131,7 @@ export function village(scene){
   walkers.push({...home,home,i,role,model:citizen(root,i,role),wait:i*.75,cycle:i,task:'home',face:0,steps:0,touch:0,
    child:role==='parent'?citizen(root,i+7,'child'):null})
  }
+ root.visible=false
  let owner,lastStage
  /// <summary>Keep children by a doorway with a brief lean into view.</summary>
  function hideChild(model,a,t,p){

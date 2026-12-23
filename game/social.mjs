@@ -1,3 +1,4 @@
+import {hasPort,portGate} from './voyage.mjs'
 import {animalTrip} from './world.mjs'
 import {greetings,invitation,foodThanks,packed} from './dialogue.mjs'
 import {animals,foods,word,goods,job} from './rules.mjs'
@@ -17,6 +18,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    return tile
   })
   if(s.siege?.stage==='won')list.push(card(memorial.icon,memorial.name,()=>visitStore('memorial')))
+  if(hasPort(s))list.push(card(portGate.icon,portGate.name,()=>visitStore('spaceport')))
   show('town','Bell Town',companion?'Where shall we take '+companion.name+'?':'Pick up a pet in the castle to bring them along.',[...list,closeCard(go)],go,companion)
  }
  /// <summary>Keep the player in the activity until they choose to leave.</summary>

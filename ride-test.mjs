@@ -1381,3 +1381,20 @@ test('all atlas markers fall inside their regional maps and a plan follows the s
  restoreJournal(s)
  assert.equal(s.mapPin,undefined)
 })
+
+import {setLandmarks} from './game/world.mjs'
+import {supplies,portGate,launchPad} from './game/voyage.mjs'
+import {memorial} from './game/town.mjs'
+
+test('every part, the memorial and spaceport can be reached and left by bicycle',()=>{
+ setLandmarks(true,true)
+ try{
+  assert.equal(clear(launchPad.x,launchPad.z),false)
+  for(const point of [...supplies,portGate,memorial]){
+   checkTrip({x:0,z:187.18},point)
+   checkTrip(point,home)
+  }
+  checkTrip(supplies[0],supplies[1])
+  checkTrip(supplies[2],supplies[3])
+ }finally{setLandmarks(false)}
+})

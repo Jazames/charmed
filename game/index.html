@@ -292,6 +292,11 @@ h2 .bikeIcon{display:inline-block;vertical-align:middle;width:1.88em;height:1.24
 #actions h2{width:fit-content;margin:auto;background:#33213fea;color:#ffecc7;border:2px solid #efc173;padding:.31em 1em;border-radius:2em;font:700 1.24em Georgia,serif}
 #actions p{position:relative;margin:.52em auto 0;width:fit-content;max-width:42em;border-radius:1.4em;background:#fff8e9;color:#4c2e48;font-size:.97em;box-shadow:0 3px 10px #321c4359;padding:.5em 1.12em}
 #actions p:empty{display:none}
+#menu[data-screen=credits] #actions header{top:40%;transform:translate(-50%,-50%);font-size:min(2.65vh,3.1vw,24px);animation:riseCredits 1.3s ease-out}
+#menu[data-screen=credits] #actions h2{border:0;background:none;font:italic bold 3em Georgia;color:#ffdf99;text-shadow:0 .05em .17em #411f37}
+#menu[data-screen=credits] #actions p{color:#fff7f0;line-height:1.55;background:#191734de;border:1px solid #efd59694;padding:1em 1.6em}
+#menu[data-screen=credits] strong{color:#ffda94}
+@keyframes riseCredits{from{opacity:0;top:49%}to{opacity:1;top:40%}}
 #menu:is([data-screen=court],[data-screen=gift]) header{left:64%;max-width:69%}
 #menu:is([data-screen=court],[data-screen=gift]) p:after{content:'';position:absolute;left:52%;bottom:-.61em;border:.7em solid transparent;border-top-color:#fff8e9;border-bottom:0}
 #quickPet,#actions .grid{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:.52em;position:absolute;inset:auto 1% 2%;padding:.72em .4em .5em;max-height:32%;overflow:auto;font-size:clamp(12px,1.42vw,21px)}
@@ -542,7 +547,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
  document.getElementById('creditSound').clip=fetch('./credit.mp3?v='+build)
   .then(response=>response.ok?response.blob():null).catch(()=>null)
 }
-const modules='townLife credit cannon pronunciation seating library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
+const modules='expedition voyage spaceView townLife credit cannon pronunciation seating library journal saddle pricklyPear castlePlan castleArt castleRooms baths residents construction worksites dialogue carousel orders regiment siegeView campaign battle safari moments board tabletop playground spa names social outings ball ballroom festoons waltz animal-voices art anatomy animalStyle classic/wildlife classic/creatures classic/safari classic/sculpt classic/behavior bikes birds carnivores controls creatures grazers reptiles smallMammals waterbirds cycle fall clothing/catalog clothing/garments clothing/fit clothing/textiles clothing/tailoring clothing/capes clothing/wardrobe finery habitats hall landscape main paths pictures player/player player/bridal player/motion player/surface player/face player/hair player/limbs player/outfit player/textiles pools rules snacks sound town trees tutorial view wetlands wildlife world'
 const imports={}
 for(const name of modules.split(' ')){
  const path='./'+name+'.mjs'

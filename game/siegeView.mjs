@@ -219,11 +219,12 @@ function marchingRanks(formation){
 }
 /// <summary>Meet the four columns head on, then cut behind them to reveal the castle they are approaching.</summary>
 function procession(scene){
- const formation=group(scene),march=marchingRanks(formation)
+ const formation=group(scene),march=marchingRanks(formation),general=collector(scene)
  formation.name='Marching army'
  return (t,lens)=>{
   const stop=ease(t,10,11),wide=max(1,1.54/lens.aspect)
   const lead=-14+1.78*(min(t,10)+.5*stop)
+  general.root.position.z=lead-19.4;general.pose(t,1-stop)
   formation.position.z=lead
   march(t*.94,1-stop)
   if(t<5.6){
@@ -233,7 +234,7 @@ function procession(scene){
   }else{
    const u=ease(t,5.6,11)
    lens.fov=48;lens.updateProjectionMatrix()
-   lens.position.set(3.5-2*u,9.6-1.3*u,lead-17*wide)
+   lens.position.set(3.5-2*u,9.6-1.3*u,lead-24*wide)
    lens.lookAt(0,3.16-.15*u,lead+3)
   }
  }

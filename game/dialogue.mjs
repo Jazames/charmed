@@ -77,3 +77,15 @@ export function outfitGift(i){return 'I found '+one(shades[i].toLowerCase())+' o
 export function findFriend(a){
  return 'The '+word(a.label).toLowerCase()+' can teach us what we need first.'
 }
+
+/// <summary>Keep each voyage speech in a single take, including the pauses between thoughts.</summary>
+export const voyageLines={
+ found:"Come look through my telescope! See that little green planet? I think those dark patches might be jungles.",
+ clue:"The queen sent those skeletons, and now she's found strange animals. Do you think she saw our green planet too?",
+ optics:"Could you bring me a crystal from the mine and the big lens from Star Hill? Then we could take a closer look.",
+ survey:"Look! That's a river winding through the trees. And something just splashed! Shall we send a little rocket to take pictures?",
+ port:"The beavers can cut beams for a launch tower. The badgers can make iron plates for our rocket.",
+ first:"Oh! Well, at least we know the smoke works. Let's open the fuel valve a little wider.",
+ second:"It hopped like a bunny! A little more fuel and I think we can reach the clouds.",
+ third:"It flew! Let's put a camera on board and send it all the way to the jungle planet."
+}

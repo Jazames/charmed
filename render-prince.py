@@ -13,8 +13,11 @@ from piper_tts import PiperVoice, SynthesisConfig
 onnxruntime.disable_telemetry_events()
 voice = PiperVoice.load(sys.argv[1])
 sampleRate = voice.config.sample_rate
+bank = 'voyage' if '--voyage' in sys.argv else 'prince'
 script = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e',
+    "import {voyageLines} from './game/dialogue.mjs'; console.log(JSON.stringify(Object.values(voyageLines)))"
+    if bank == 'voyage' else
     "import {voiceScript} from './prince-lines.mjs'; console.log(JSON.stringify(voiceScript()))"
 ]))
 pronunciations = {
@@ -42,8 +45,8 @@ def record(text):
 
 # Keep the existing takes when expanding the cast. Omit --reuse to change voices.
 reuse = '--reuse' in sys.argv[2:]
-prior = json.loads(Path('game/prince.json').read_text(encoding='utf8')) if reuse else {}
-audio = Path('game/prince.mp3').read_bytes() if reuse else b''
+prior = json.loads(Path(f'game/{bank}.json').read_text(encoding='utf8')) if reuse else {}
+audio = Path(f'game/{bank}.mp3').read_bytes() if reuse else b''
 if reuse:
     wanted = set(script)
     script = [line for line in prior if line in wanted] + [line for line in script if line not in prior]
@@ -59,6 +62,6 @@ for i, text in enumerate(script):
     index[text] = [start, len(data)]
     if i % 25 == 0:
         print(i, 'of', len(script), flush=True)
-Path('game/prince.mp3').write_bytes(data)
-Path('game/prince.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')).replace('],', '],\n')+'\n', encoding='utf8')
+Path(f'game/{bank}.mp3').write_bytes(data)
+Path(f'game/{bank}.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')).replace('],', '],\n')+'\n', encoding='utf8')
 print(len(index), 'sentences recorded')
