@@ -73,6 +73,7 @@ export function release(g){
    return
   }
   if(!m.isMesh||shared.has(m.geometry))return
+  if(m.userData.ownsMap)m.material.map?.dispose()
   m.geometry.dispose();m.material.dispose()
  })
  g.clear()

@@ -238,3 +238,37 @@ test('both field uniforms and the collector appear in the playable valley and le
   assert.equal(scene.children.length,0)
  }
 })
+
+import {village,obelisk} from './game/townLife.mjs'
+import {meadow,princes,memorial} from './game/town.mjs'
+import {clear,setMonument} from './game/world.mjs'
+
+test('families run errands, hide during the invasion, and return to honor the pets',()=>{
+ const scene=new Scene(),update=village(scene),s=fresh(),p={x:-14,z:42}
+ const actors=scene.children[0].children
+ const home=princes[0].x
+ update(s,p,.1,0)
+ assert.equal(actors.filter(a=>a.visible).length,20)
+ const elder=actors[0],start=elder.position.clone()
+ for(let i=1;i<92;i++)update(s,p,.1,i*.1)
+ assert.ok(elder.position.distanceTo(start)>2)
+ assert.notEqual(princes[0].x,home)
+ s.siege={stage:'prepare'};s.spouse='leo'
+ update(s,p,.1,10)
+ assert.equal(princes[0].x,home)
+ assert.ok(actors.filter(a=>a.visible).length<=12)
+ assert.equal(actors.filter(a=>a.name==='elder'&&a.visible).length,2)
+ s.siege.stage='won'
+ setMonument(true)
+ assert.ok(!clear(meadow.x,meadow.z)&&clear(memorial.x,memorial.z))
+ const stone=obelisk(scene,['Fern','Petal'])
+ assert.equal(stone.position.x,meadow.x)
+ let visited=false
+ for(let i=0;i<760&&!visited;i++){
+  update(s,p,.1,10+i*.1)
+  visited=actors.some(a=>a.name==='parent'&&Math.hypot(a.position.x-memorial.x,a.position.z-memorial.z)<.6&&a.children[0].rotation.x>.11)
+ }
+ setMonument(false)
+ assert.ok(visited)
+ assert.equal(actors.filter(a=>a.visible).length,20)
+})

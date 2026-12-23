@@ -14,13 +14,14 @@ import {ridingPony} from './bikes.mjs'
 import {createPlayer} from './player/player.mjs'
 import {pearEffects} from './pricklyPear.mjs'
 import {tumblePose} from './fall.mjs'
-import {sites,valley,openStretch,occupiedSites,escortPose} from './world.mjs'
+import {sites,valley,setMonument,openStretch,occupiedSites,escortPose} from './world.mjs'
 import {createHall} from './hall.mjs'
 import {rooms,princeSpot,roomAt,annexes,places} from './castlePlan.mjs'
 import {residentScale,takesFlight} from './residents.mjs'
 import {moments} from './moments.mjs'
 import {companion,prince} from './outings.mjs'
-import {shops,princes,park,castlePrince,stops} from './town.mjs'
+import {village,obelisk} from './townLife.mjs'
+import {shops,princes,park,castlePrince,stops,courting,curfew} from './town.mjs'
 import {icon,illustrated} from './pictures.mjs'
 import {serve} from './snacks.mjs'
 import {animals,foods,favorite,colors,teacher,passengers,hasSeat,onBoard} from './rules.mjs'
@@ -131,6 +132,7 @@ const entries=sites.map((a,i)=>{
  let b=document.createElement('div');b.className='bubble';bubbleRoot.append(b)
  return {a,b,i,heading:i===0?.7:Math.sin(i*23)*2.4,attention:0,dx:0,dz:0}
 })
+const townLife=village(scene)
 const courtiers=princes.map(person=>{
  const m=prince(scene,person),b=document.createElement('div')
  m.root.position.set(person.x,surface(person.x,person.z),person.z)
@@ -139,7 +141,7 @@ const courtiers=princes.map(person=>{
  return {m,b,person}
 })
 const markets=shops.map(vendor=>{
- const b=document.createElement('div');b.className='bubble';b.innerHTML=illustrated(vendor.icon)
+ const b=document.createElement('div');b.className='bubble';b.innerHTML=illustrated(vendor.icon+' '+vendor.name)
  bubbleRoot.append(b);return {vendor,b}
 })
 let spinStart=-10
@@ -187,6 +189,7 @@ export function liftPet(bed){hero.lift?.(bed)}
 export function restoreWorld(s){
  selectAnimalStyle(s)
  environment.visit(s)
+ setMonument(s.siege?.stage==='won')
  environment.setWorks(s.siege?.posts.length||0)
 }
 /// <summary>Refresh outdoor actors after a wardrobe or roster change.</summary>
@@ -223,6 +226,7 @@ export function rebuild(s,p,person,resting){
   if(e.toy&&(e.adopted||e.toy.userData.realisticAnimals!==realisticAnimals||e.rare!==!!s.rare?.includes(e.a.id))){release(e.toy);e.toy.removeFromParent();e.toy=null}
  }
  runStations=p.inside?null:campaignSites(yard,s)
+ if(!p.inside&&s.siege?.stage==='won')obelisk(yard,s.siege.honors||s.pets.map(q=>q.name))
  const garden=group(yard)
  s.decor.forEach(i=>{
   let x=(i%2?1:-1)*(4+Math.floor(i/2)*2)
@@ -466,6 +470,7 @@ export function workScene(s,index,effect){
 /// <summary>Frame the valley and pose only nearby actors for the current view.</summary>
 function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,guidePrince){
  let dusk=(1-Math.cos(s.time*Math.PI/540))/2
+ if(curfew(s))dusk=Math.min(1,dusk+.48*(1-T.MathUtils.smoothstep(Math.hypot(p.x,p.z-50),58,108)))
  scene.background.copy(sky).lerp(night,dusk);scene.fog.color.set('#c7dbea').lerp(night,dusk);sun.intensity=2-dusk*1.23
  let title=menu==='slots'||menu==='create'
  let y=surface(p.x,p.z)
@@ -541,14 +546,16 @@ function drawValley(s,p,menu,target,progress,dt,onCue,transfer,t,fall,crossing,g
    royalRider.animate(t,solo||(seat?p:{steps:0}),0,solo?1:seat,0,side)
   }
  }
+ townLife(s,p,menu?0:dt,t,guidePrince)
  const spouse=castlePrince(s)
  for(const {m,b,person} of courtiers){
   b.hidden=true
   const dist=Math.hypot(p.x-person.x,p.z-person.z)
-  m.root.visible=person!==stops[s.siege?.captured?.spouse]&&person!==spouse&&person!==guidePrince&&dist<48
+  m.root.visible=courting(s)&&person!==stops[s.siege?.captured?.spouse]&&person!==spouse&&person!==guidePrince&&dist<48
   if(!m.root.visible)continue
-  m.root.rotation.y=dist<10?Math.atan2(p.x-person.x,p.z-person.z):0
-  m.animate(t,{steps:0},dist<5?.36:0,0)
+  m.root.position.set(person.x,surface(person.x,person.z),person.z)
+  m.root.rotation.y=dist<5?Math.atan2(p.x-person.x,p.z-person.z):person.face
+  m.animate(t,person,dist<5?.36:0,0)
   if(!menu&&!target&&dist<22)label(b,person.x,m.root.position.y+2.55,person.z)
  }
  for(const {vendor,b} of markets){

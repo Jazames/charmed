@@ -61,7 +61,7 @@ export function observe(s,p,entries,clusters){
   if(e.adopted||book.sites.includes(e.i))continue
   if(Math.hypot(p.x-e.a.x-e.dx,p.z-e.a.z-e.dz)<23)book.sites.push(e.i)
  }
- for(const person of princes)if(Math.hypot(person.x-p.x,person.z-p.z)<12&&stops[s.spouse]!==person)visit(s,person)
+ if(!s.spouse&&!s.siege?.captured)for(const person of princes)if(Math.hypot(person.x-p.x,person.z-p.z)<12&&stops[s.spouse]!==person)visit(s,person)
  for(let x=Math.floor((p.x-6)/22);x<=Math.floor((p.x+6)/22);x++)
   for(let z=Math.floor((p.z-6)/22);z<=Math.floor((p.z+6)/22);z++){
    const plants=clusters.get(x+'/'+z+'/herbs')

@@ -4,7 +4,7 @@ import {frontage,lamps,pennants} from './finery.mjs'
 import {guide} from './cycle.mjs'
 import {inWater,road,offRoad,bridges,river,height,lane} from './paths.mjs'
 import {animals,homeSite,passengers,ready,hasSeat,canPrepare,favorite,firstFriend,teacher,word,foods,shades,garment} from './rules.mjs'
-import {park,houses,shops,rides,castlePrince,princes,stops} from './town.mjs'
+import {meadow,park,houses,shops,rides,castlePrince,princes,stops} from './town.mjs'
 export const home={x:0,z:192}
 /// <summary>Trigger entry only in the opening between the two gate towers.</summary>
 export function inGate(p){return !p.inside&&Math.abs(p.x)<2.43&&p.z>=191.7&&p.z<195}
@@ -188,6 +188,13 @@ export function lunchPartner(s,next){
   .sort((a,b)=>distance(a)-distance(b))[0]??null
 }
 const blocks=[]
+let monument=false
+/// <summary>Keep the new plinth solid after victory, including when changing saves.</summary>
+export function setMonument(built){
+ if(monument===built)return
+ monument=built
+ passable.fill(0)
+}
 // Include obstacles just outside a cell so one lookup covers a full frame of travel.
 const obstacles=new Map()
 /// <summary>Map an eight-meter square to a unique key across the valley.</summary>
@@ -220,6 +227,7 @@ function openCell(x,z){
 }
 /// <summary>Keep travelers on land and outside buildings, including during a jump.</summary>
 function openGround(x,z,margin=0){
+ if(monument&&(x-meadow.x)**2+(z-meadow.z)**2<(1.33+margin)**2)return false
  if(z>191.3-margin&&z<198+margin&&Math.abs(x)<11+margin&&Math.abs(x)>=2.43-margin)return false
  if(Math.abs(x)>=384||Math.abs(z)>=384||Math.abs(x-river)<=9.4+margin&&!bridges.some(b=>Math.abs(z-b)<3-margin))return false
  for(const block of blocks){

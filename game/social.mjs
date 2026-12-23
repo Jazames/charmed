@@ -3,19 +3,20 @@ import {greetings,invitation,foodThanks,packed} from './dialogue.mjs'
 import {animals,foods,word,goods,job} from './rules.mjs'
 import {icon,petLabel} from './pictures.mjs'
 import {ponyId} from './bikes.mjs'
-import {stops,princes,rides,castlePrince} from './town.mjs'
+import {stops,princes,rides,castlePrince,courting,memorial} from './town.mjs'
 
 /// <summary>Store pet visits on individual residents, independent of the adoption baskets.</summary>
 export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visitStore,friends,nearby,playInPark,spaDay,approachRoom,startOuting,ridePony}){
  let carried=s.pets[s.carry]
  /// <summary>Lead the rider directly to a shop or a named prince.</summary>
  function town(companion=carried){
-  const list=Object.entries(stops).filter(([key])=>key!==s.siege?.captured?.spouse).map(([key,stop])=>{
+  const list=Object.entries(stops).filter(([key,stop])=>!princes.includes(stop)||courting(s)||s.spouse===key).map(([key,stop])=>{
    const home=stop===castlePrince(s)
    const tile=card(home?'🏰':stop.icon,stop.name+(home?'<small>Castle</small>':''),()=>visitStore(key))
    if(princes.includes(stop))tile.say=stop.name
    return tile
   })
+  if(s.siege?.stage==='won')list.push(card(memorial.icon,memorial.name,()=>visitStore('memorial')))
   show('town','Bell Town',companion?'Where shall we take '+companion.name+'?':'Pick up a pet in the castle to bring them along.',[...list,closeCard(go)],go,companion)
  }
  /// <summary>Keep the player in the activity until they choose to leave.</summary>
@@ -146,6 +147,7 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
  /// <summary>Keep each prince’s gifts and courtship separate in this flower slot.</summary>
  function court(person,reply='',present=null){
   const key=Object.keys(stops).find(k=>stops[k]===person)
+  if(!courting(s)&&s.spouse!==key)return show('court',person.name,'Away from town.',[card('↩','Leave',go)],go)
   const hearts=s.hearts??={}
   const score=hearts[key]||0,married=person===castlePrince(s)
   const back=()=>court(person)
@@ -162,9 +164,11 @@ export function social(s,{p,card,show,go,closeCard,save,toast,sound,effect,visit
    court(person,gift+' '+(treat!=null?packed(treat):greetings.anotherDance),present)
   }
   const list=[
-   card('🌷','Give flowers<small>1 coin</small>',()=>{
-    if(s.coins<1)return toast('Sell a good for a coin at the castle.')
-    s.coins--;thanks(greetings.flowers,{flowers:true})
+   card('🌷','Give flowers<small>'+(s.bouquets?'💐 ×'+s.bouquets:'1 coin')+'</small>',()=>{
+    if(s.bouquets)s.bouquets--
+    else if(s.coins>0)s.coins--
+    else return toast('Sell a good for a coin at the castle.')
+    thanks(greetings.flowers,{flowers:true})
    }),
    card('🥪','Give food',()=>snacks(back,i=>thanks(foodThanks(i),{food:i}),person))
   ]

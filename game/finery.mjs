@@ -61,8 +61,21 @@ export function frontage(g,x,z,color,market){
      let px=x0-.69+.351*(k%5),pz=z+(4.81-.34*Math.floor(k/5))*s
      if(market.name==='Spa'){
       part(g,k%2?'#afeffd':'#fffafe',px,1.05+.1*Math.sin(k),pz,.18)
-     }else if(market.name==='Playhouse'){
-      part(g,k%2?'#ef575c':'#ffbc3a',px,1.05,pz,.19)
+     }else if(market.name==='Candy shop'){
+      const h=1.27+.42*(k%3)/2
+      tube(g,cream,px,1.15,pz,.021,.32,.021)
+      part(g,['#fe5379','#fed464','#87bcee'][k%3],px,h,pz,.164,.172,.048)
+      part(g,cream,px,h,pz+s*.04,.096,.096,.033,'ring')
+     }else if(market.name==='Florist'){
+      tube(g,leaf,px,1.174,pz,.023,.31,.023)
+      for(let i=0;i<5;i++)part(g,k%2?'#de3770':'#ffcb57',px+.115*Math.cos(i*1.257),1.39+.109*Math.sin(i*1.257)+k%2*.11,pz,.086)
+      part(g,cream,px,1.39+k%2*.11,pz+s*.06,.061)
+     }else if(market.name==='Bank'){
+      tube(g,gold,px,.923,pz,.137,.114+.09*(k%4),.137)
+      if(k===0){
+       tube(g,cream,x0,1.81,pz,.196,1.17,.196)
+       for(const y of [1,2.69])tube(g,gold,x0,y,pz,.268,.092,.268)
+      }
      }else{
       part(g,j>0?'#fdaf19':k%3?'#cb3344':'#a5ca32',px,.982,pz,.189)
       part(g,leaf,px+.046,1.16,pz,.095,.037,.049,'rock',.4)

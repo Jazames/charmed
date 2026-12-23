@@ -179,6 +179,7 @@ export function readLibrary(root,s,{leave,store,plan,rideTo,turn,readName}){
   const stop=stops[key],known=journal.visits.includes(key),home=s.spouse===key
   const person=books[2].pages.some(p=>p.id===key)
   if(s.siege?.captured?.spouse===key){add(body,'p','','Held by the enemy.');return}
+  if(person&&!home&&(s.spouse||s.siege?.captured))return add(body,'p','','Away from town.')
   add(body,'p','',stop.icon+' '+(home?'Royal bedroom':'Bell Town'))
   button(body,'plan',home?'Walk to '+stop.name:'Visit '+stop.name,()=>store(key),person?stop.name:null)
   if(!known)return add(body,'p','',person?'Meet him to add more notes.':'Visit to learn about services and prices.')
@@ -192,7 +193,10 @@ export function readLibrary(root,s,{leave,store,plan,rideTo,turn,readName}){
    }
   }else if(key==='bike'){
    for(const item of catalog)add(body,'p','price',item.name+' · '+(price(s,item)?price(s,item)+' coins':'Owned')+'<small>'+item.detail+'</small>')
-  }else if(key==='market'){
+  }else if(key==='bank')add(body,'p','','Deposits and withdrawals are free. Savings · '+(s.savings||0)+' coins')
+  else if(key==='florist')add(body,'p','','A gift bouquet costs 1 coin. Garden decorations cost 4 coins.')
+  else if(key==='candy')add(body,'p','','Sweets and ice cream · 2 coins each')
+  else if(key==='market'){
    foods.forEach((f,i)=>{if(!teacher(s,'food',i))add(body,'p','price',icon(f)+' '+word(f)+(i?' · 2 coins':' · 1 coin'))})
   }else add(body,'p','',key==='spa'?'Free · Come alone or bring a pet for a spa day. Pets can stay here while you explore.':'Free · Take a friend on the slide, swings and seesaw.')
  }
@@ -201,7 +205,7 @@ export function readLibrary(root,s,{leave,store,plan,rideTo,turn,readName}){
   const w=s.siege,next=assignment(s)
   const note=message=>add(body,'p','',message)
   if(id===0){
-   note(w.stage==='won'?'The castle is safe. The general is in prison.':w.captured?'Bring home 24 friends to mount a rescue.':'Skeleton soldiers are marching toward the castle.')
+   note(w.stage==='won'?'The castle is safe. The general is in prison.':w.captured?'Bring home 24 friends to mount a rescue.':'The jealous queen sent her collector and an army of skeletons to steal the pets.')
    if(next)note(next.icon+' '+next.order)
   }
   if(id===1)for(const [i,post] of posts.entries())if(i<w.posts.length||next?.post===post)

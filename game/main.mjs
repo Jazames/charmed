@@ -26,7 +26,7 @@ import {entries,plantCells,rebuild,restoreWorld,liftPet,workScene,draw,preview,p
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,hallRoute,visitPrince,princeSpot,entrance,restoreHall,places,annexes,roomAt,worldPoint,localPoint,basin} from './castlePlan.mjs'
 import {stepResidents,pickupReach} from './residents.mjs'
-import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
+import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince,courting,memorial,sweets} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
 const $=id=>document.getElementById(id),distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dot=i=>'<i style="background:'+colors[i]+'"></i>'
@@ -299,6 +299,7 @@ function goal(){
  if(returning||s.guest&&(!R.hasSeat(s)||s.goalSite==null))return home
  if(trip(s))return trip(s)
  if(s.siege?.visitJail)return jail
+ if(s.siege?.visitMemorial)return memorial
  if(s.mapPin)return {...s.mapPin,icon:'🚩',name:'Map waypoint',waypoint:true}
  if(Object.hasOwn(stops,s.shopTrip))return stops[s.shopTrip]===castlePrince(s)?home:stops[s.shopTrip]
  return s.goal===-2?shop:chosenFriend()||home
@@ -386,6 +387,8 @@ function passengerBook(exit){
 /// <summary>Keep a shop stop separate from the critter whose outfit and food are being prepared.</summary>
 function visitStore(which){
  clearMissionRoute()
+ if(which==='memorial'&&s.siege?.stage==='won'){s.siege.visitMemorial=true;return departFor()}
+ if(princes.includes(stops[which])&&!courting(s)&&which!==s.spouse)return go()
  if(p.inside&&which===s.spouse)return approachRoom('spouse')
  returning=false;s.shopTrip=which;go()
  if(p.inside)approachRoom('exit')
@@ -427,6 +430,7 @@ function context(){
  if(!p.bike&&resting&&distance(p,resting)<1.55)return pickUpAction(resting)
  const post=trip(s)
  if(post&&distance(p,post)<5)return [post.icon+' Start '+post.job,campaign().arrive,'start work']
+ if(s.siege?.stage==='won'&&distance(p,memorial)<5)return ['🏛️ Meadow memorial',readMemorial,'read names']
  if(s.siege?.stage==='won'&&distance(p,jail)<5)return ['🔒 Castle prison',campaign().story,'visit']
  if(distance(p,home)<7&&(!p.bike||Math.cos(p.face)>0))return ['🏰 Castle',returnHome,'castle']
  if(target){
@@ -440,7 +444,7 @@ function context(){
  const rideHere=nearbyRide(p)
  if(rideHere)return ['🎠 '+rideHere.name,()=>market(stops.play),'play']
  const spouse=castlePrince(s)
- const person=princes.find(v=>v!==escortPrince(s,p)&&v!==stops[s.siege?.captured?.spouse]&&v!==spouse&&distance(p,v)<4.4)
+ const person=courting(s)&&princes.find(v=>v!==escortPrince(s,p)&&v!==stops[s.siege?.captured?.spouse]&&v!==spouse&&distance(p,v)<4.4)
  if(person)return [person.icon+' Talk to '+person.name,()=>market(person),'talk']
  const friend=nearest()
  if(!p.bike&&friend)return ['🎵 Whistle',whistle,'whistle',friend.a]
@@ -634,7 +638,7 @@ function gateStep(dt){
   const finished=s.tutorial==='pack'&&!s.shopTrip&&suggestedRoom()==='exit'
   if(finished)delete s.tutorial
   p=initial();p.z=187.18;go()
-  if(s.shopTrip||outing||trip(s)||s.siege?.visitJail||s.mapPin||s.plannedSite!=null&&chosenFriend()&&R.ready(s,chosenFriend()))return ride()
+  if(s.shopTrip||outing||trip(s)||s.siege?.visitJail||s.siege?.visitMemorial||s.mapPin||s.plannedSite!=null&&chosenFriend()&&R.ready(s,chosenFriend()))return ride()
   if(finished)toast('📖 Tutorial complete! Visit the castle library to plan a ride.')
   else if(!s.tutorial)hint()
   return
@@ -673,7 +677,7 @@ function welcome([q,...rest],lessons){
 function clearMissionRoute(){
  delete s.mapPin;delete s.plannedSite
  if(!s.siege)return
- delete s.siege.riding;delete s.siege.visitJail
+ delete s.siege.riding;delete s.siege.visitJail;delete s.siege.visitMemorial
 }
 /// <summary>Send the rider through the castle exit to a marked site.</summary>
 function departFor(){
@@ -743,6 +747,8 @@ function beginBall(plan){
  if(kind==='wedding'){
   if(!princes.includes(stops[plan.groom]))return planBall()
   s.spouse=s.ball.groom=plan.groom
+  for(const q of s.pets)if(princes.includes(stops[q.away]))delete q.away
+  delete s.escort
  }
  p={...initial(),inside:true,bike:false,z:kind==='wedding'?1.99:3.64}
  save()
@@ -1115,7 +1121,7 @@ function decor(){
 }
 /// <summary>Show learned snacks or goods actually in stock. Keep the same selection after trading.</summary>
 function trade(buy,vendor=shop,selected=0){
- const items=buy?foods.map((_,i)=>i).filter(i=>!teacher(s,'food',i)):
+ const items=vendor===stops.candy?sweets:buy?foods.map((_,i)=>i).filter(i=>!teacher(s,'food',i)):
   goods.map((_,i)=>i).filter(i=>s.stock[i]>0)
  if(!items.length)return go()
  const exit=go,bag=buy?s.bag:s.stock
@@ -1215,13 +1221,42 @@ function helpOnOuting(e,{person,present}){
   card(icon(e.a.label),'Call the '+word(e.a.label)+' back',retry,'main'),closeCard(go)
  ],go,null,0,{person,present})
 }
+/// <summary>Read the permanent roll in small groups, even if a hero has since left the castle.</summary>
+function readMemorial(page=0){
+ delete s.siege.visitMemorial
+ const roster=s.siege.honors||s.pets.map(q=>q.name)
+ const pages=Math.max(1,Math.ceil(roster.length/12)),list=[]
+ if(page+1<pages)list.push(card('→','Next',()=>readMemorial(page+1)))
+ if(page)list.push(card('←','Previous',()=>readMemorial(page-1)))
+ const names=roster.slice(page*12,page*12+12).map(n=>petNames.includes(n)?petLabel(n):'Friend')
+ show('memorial','Guardians of Bell Town · '+(page+1)+'/'+pages,'For every friend who stood beside us.<br><br>'+names.join(' · '),[...list,closeCard(go)],go)
+}
+/// <summary>Move a rider's own coins between the purse and the bank.</summary>
+function bank(){
+ s.savings??=0
+ const transfer=n=>{
+  if(s.coins<n||s.savings< -n)return toast('There are not enough coins.')
+  s.savings+=n;s.coins-=n;save();effect('coin');bank()
+ }
+ show('bank','Bell Town Bank','Purse · '+s.coins+' coins　 Savings · '+s.savings+' coins',
+  [1,5,-1,-5].map(n=>card(n>0?'🏦':'💰',(n>0?'Deposit ':'Withdraw ')+Math.abs(n),()=>transfer(n))).concat(closeCard(go)),go)
+}
+/// <summary>Sell ready-to-give bouquets or the full garden color collection.</summary>
+function florist(){
+ show('florist','Petal & Stem · 💰 '+s.coins,'Bouquets in your basket · '+(s.bouquets||0),[
+  card('💐','Gift bouquet · 1 coin',()=>{
+   if(!s.coins)return toast('A bouquet costs one coin.')
+   s.coins--;s.bouquets=(s.bouquets||0)+1;save();effect('coin');florist()
+  }),card('🌹','Garden decorations',decor),closeCard(go)],go)
+}
 /// <summary>Open the correct counter or conversation on arrival.</summary>
 function market(vendor=shop){
- visit(s,vendor===shops[2]?stops.play:vendor)
+ visit(s,vendor)
  if(s.shopTrip){delete s.shopTrip;save()}
  if(vendor===bikeShop)return bikes()
  if(vendor===shops[1])return visits().spa()
- if(vendor===shops[2])return visitStore('play')
+ if(vendor===stops.bank)return bank()
+ if(vendor===stops.florist)return florist()
  if(vendor===stops.play)return visits().playground(nearbyRide(p))
  if(princes.includes(vendor))return visits().court(vendor)
  trade(true,vendor)
@@ -1293,6 +1328,7 @@ $('importer').onchange=async e=>{
   let valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max
   let petOk=q=>valid(q.id,animals.length)&&petNames.includes(q.name)
   const riding=R.passengers(d)
+  if(![d.bouquets??0,d.savings??0].every(n=>valid(n,1e9)))throw Error()
   if(d.escort&&(!valid(d.escort.site,sites.length)||!princes.includes(stops[d.escort.key]))||
    d.pendingSite!=null&&!valid(d.pendingSite,sites.length)||!validCampaign(d,petOk)||d.outingCount!=null&&!valid(d.outingCount,Number.MAX_SAFE_INTEGER)||
    d.spouse!=null&&!princes.includes(stops[d.spouse])||!validGarage(d)||d.shopTrip!=null&&!Object.hasOwn(stops,d.shopTrip)||
@@ -1603,7 +1639,7 @@ function move(dt){
  if(x||z||axis[4]||axis[5]){outing=null;auto=false;target=null;progress=0}
  if(auto){
   const end=goal(),remaining=distance(p,end)
-  const arrival=end===home?.29:end===stops.play?1.15:4.1
+  const arrival=end===home?.29:end===stops.play?1.15:end===memorial?2.3:4.1
   if(!path.length&&remaining>=arrival){
    auto=false;stop(p);toast('Walk a few steps and try the guide again.')
    return
@@ -1613,6 +1649,7 @@ function move(dt){
    if(end===home)return beginGate(false)
    if(end===trip(s))return campaign().arrive()
    if(end===jail)return campaign().story()
+   if(end===memorial)return readMemorial()
    if(end.waypoint){
     delete s.mapPin;navigate();effect('arrive');save();toast('🚩 Waypoint reached')
     return

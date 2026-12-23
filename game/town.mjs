@@ -1,12 +1,19 @@
 // Coordinates are shared by buildings, shading, trade, the road shader, the map and navigation.
 export const meadow={x:34,z:-18}
+export const memorial={x:meadow.x,z:meadow.z+2,icon:'🏛️',name:'Meadow memorial'}
+/// <summary>Keep the village under curfew until the army has actually been defeated.</summary>
+export function curfew(s){return !!s.siege&&!['won','capture','reunion'].includes(s.siege.stage)}
+/// <summary>Keep the spouse and visiting princes separate after marriage or capture.</summary>
+export function courting(s){return !s.spouse&&!s.siege?.captured}
 export const park={x:-17,z:58,r:14}
 export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65],[-24,78],[-13,78],[5,78],[29,78],[41,78]]
 export const shops=[
- {x:10,z:62,name:'Market',icon:'🛍️',color:'#b73356'},
+ {x:10,z:62,name:'Grocery store',icon:'🛍️',color:'#b73356'},
  {x:21,z:62,name:'Spa',icon:'💧',color:'#268985'},
- {x:32,z:62,name:'Playhouse',icon:'🎠',color:'#cf6438'},
- {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'}
+ {x:32,z:62,name:'Candy shop',icon:'🍭',color:'#ed6590'},
+ {x:43,z:62,name:'Bike shop',icon:'🚲',color:'#32659a'},
+ {x:7,z:30,name:'Florist',icon:'💐',color:'#8a4b9e'},
+ {x:44,z:23,name:'Bank',icon:'🏦',color:'#407462'}
 ]
 export const shop=shops[0]
 export const bikeShop=shops[3]
@@ -15,6 +22,7 @@ export const princes=[
  {x:26,z:46,name:'Prince Amir',icon:'👑',color:3,skin:2,hair:1},
  {x:44,z:46,name:'Prince Kai',icon:'👑',color:11,skin:0,hair:2}
 ]
+export const sweets=[4,8,11,12,13,17,18,19,28]
 export const playground={x:park.x,z:park.z+11,name:'Playground',icon:'🎠'}
 export const rides=[
  {kind:'slide',name:'Slide',x:park.x-7.5,z:park.z,r:2.2},
@@ -26,7 +34,7 @@ export function nearbyRide(p){
  const nearest=rides.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)?a:b)
  return Math.hypot(nearest.x-p.x,nearest.z-p.z)<5.6?nearest:null
 }
-export const stops={market:shop,spa:shops[1],play:playground,bike:bikeShop,leo:princes[0],amir:princes[1],kai:princes[2]}
+export const stops={market:shop,spa:shops[1],play:playground,bike:bikeShop,candy:shops[2],florist:shops[4],bank:shops[5],leo:princes[0],amir:princes[1],kai:princes[2]}
 /// <summary>Resolve the married prince in this household without changing shared town coordinates.</summary>
 export function castlePrince(s){
  const person=stops[s.spouse]
