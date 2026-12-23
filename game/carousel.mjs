@@ -7,6 +7,17 @@ export function column(index,center,count,direction){
  const offset=wrap(index-center,count)
  return offset>count/2||offset===count/2&&direction>0?offset-count:offset
 }
+/// <summary>Group the Friends shelf by species, keeping every pet in exactly one section.</summary>
+export const friendGroups=[
+ ['Birds',[1,2,9,12,13,20,26,27,28,31]],
+ ['Grazers',[5,6,7,16,32,36,39,40,41,42]],
+ ['Predators',[14,17,21,23,35,37,43,44]],
+ ['Reptiles',[18,19,24,30,46,49]],
+ ['Frogs',[8,29]],
+ ['Swimmers',[10,11,22,25,48]],
+ ['Small paws',[0,3,4,33,38]],
+ ['Omnivores',[15,34,45,47]]
+]
 /// <summary>Start with the quest shade, or the entire rack when there is no color goal.</summary>
 export function colorFilter(count,preferred){
  const all=Array.from({length:count},(_,i)=>i)
@@ -48,7 +59,7 @@ export function carousel(grid,nodes,count,initial,select,filters){
  if(filters){
   const row=document.createElement('div')
   row.className='swatches'
-  row.setAttribute('role','group');row.setAttribute('aria-label','Filter by color')
+  row.setAttribute('role','group');row.setAttribute('aria-label',filters.label||'Filter by color')
   row.append(...nodes.slice(filterStart))
   grid.prepend(row)
   swatch+=filters.state.order.indexOf(filters.preferred??-1)

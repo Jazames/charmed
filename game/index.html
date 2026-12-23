@@ -370,6 +370,9 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 #menu .swatches button.swatch{display:grid;place-items:center;padding:0;width:2.04em;height:2.04em;min-width:0;min-height:0;border-radius:50%;border:.19em solid #a39fa9;background:#43314e;box-shadow:none;color:white;position:relative;font-size:1em;transition:transform .15s}
 #menu .swatches button.swatch[aria-pressed=true]{border-color:#ffce44;box-shadow:0 0 0 .08em #ffe490,0 0 .5em #f4a92285}
 #menu .swatches button.swatch.allColors{width:3.2em;border-radius:2em}
+#menu[data-screen=friends] .swatches{flex-wrap:wrap;gap:.48em;border-radius:1.5em}
+#menu .swatches button.swatch.category{width:auto;border-radius:1.5em;padding:.24em .62em}
+#menu .swatches button.swatch.category b{position:static;white-space:nowrap;font-size:.82em}
 #menu .swatches button.swatch b{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:.9em}
 #menu .swatches button.swatch i{position:absolute;inset:0;border:2px solid #30203d;width:100%;height:100%}
 #menu .swatches button.swatch[aria-pressed=true]:not(.allColors):before{content:'✓';position:absolute;z-index:1;display:grid;place-items:center;color:white;font-size:.88em;text-shadow:0 1px 2px #30203d,0 0 3px #30203d}
@@ -396,7 +399,7 @@ body[data-input=pad] #overhead #nearBack kbd{background:#ab3048;border-color:#ff
 </div>
 <div id="top"><span class="pill" id="stats"></span><div id="wish"></div></div>
 <button id="orders" hidden title="Castle quests"></button>
-<div id="tools"><button id="ball"></button><button id="castleRide" title="Ride home">Y 🏰</button><button id="pet" title="Pets and outings"></button><button id="book" title="Friendship book">K 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
+<div id="tools"><button id="ball"></button><button id="castleRide" title="Ride home">Y 🏰</button><button id="pet" title="Pets and outings"></button><button id="book" title="Castle library">K 📖</button><button id="help">X 🧭</button><button id="pause">☰</button></div>
 <button id="hallMap" title="Rooms (M)" aria-label="Castle map and rooms"><svg viewBox="-40 -71 79 83" aria-hidden="true">
 <g fill="#cf904d" stroke="#ffde93" stroke-width=".7">
 <path d="M-28 -68H28V-54H-28Z M-33 -54H-19V-6H-33Z M19 -54H33V-6H19Z M-17 -6H-3V6H-17Z M3 -6H17V6H3Z"/>

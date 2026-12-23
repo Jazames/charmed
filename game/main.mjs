@@ -1,5 +1,5 @@
 import {discovery,wear,greetings,foodGift,outfitGift} from './dialogue.mjs'
-import {carousel,colorFilter} from './carousel.mjs'
+import {carousel,colorFilter,friendGroups} from './carousel.mjs'
 import {orders} from './orders.mjs'
 import {jail} from './regiment.mjs'
 import {validCampaign,beginCampaign,trip,assignment} from './campaign.mjs'
@@ -20,7 +20,7 @@ import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices} from './pictur
 import * as R from './rules.mjs'
 import {entries,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
-import {rooms,walkHall,hallRoute,visitPrince,princeSpot,entrance,restoreHall,places,annexes,worldPoint,localPoint,basin} from './castlePlan.mjs'
+import {rooms,walkHall,hallRoute,visitPrince,princeSpot,entrance,restoreHall,places,annexes,roomAt,worldPoint,localPoint,basin} from './castlePlan.mjs'
 import {stepResidents,pickupReach} from './residents.mjs'
 import {shops,shop,bikeShop,streetMap,princes,stops,nearbyRide,castlePrince} from './town.mjs'
 const {animals,foods,colors,styles,goods,shades,word,teacher,favorite}=R
@@ -121,6 +121,16 @@ function closetFilters(list,next){
  }
  return {preferred,state,start,matches:i=>state.has(list[i].outfit.color),empty:'No outfits in these colors. Try All or sew one.'}
 }
+/// <summary>Use the closet shelf controls to narrow Friends by animal group.</summary>
+function friendFilters(list){
+ const state=colorFilter(friendGroups.length),start=list.length
+ for(const group of state.order){
+  const label=group<0?'All':friendGroups[group][0]
+  list.push(card(label,'',()=>shelf.toggle(group),'swatch allColors category',label))
+ }
+ return {state,start,label:'Filter by animal group',empty:'No friends here yet. Try All.',
+  matches:i=>state.has(friendGroups.findIndex(([,ids])=>ids.includes(list[i].friend.id)))}
+}
 /// <summary>Use a single menu action list for pointer, controller and keyboard.</summary>
 function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  shelf?.dispose();shelf=null
@@ -139,7 +149,7 @@ function show(id,title,desc,list,cancel=null,q=null,idx=0,scene={}){
  const heading='<h2>'+title+'</h2>'
  const message='<p role="status">'+desc+'</p>'
  const top=interaction?'<section id="actions">'+wish+'<header>'+heading+message+'</header>':'<section id="panel">'+heading+wish+message
- const filters=id==='closet'?closetFilters(list,chosenFriend()):null
+ const filters=id==='closet'?closetFilters(list,chosenFriend()):id==='friends'?friendFilters(list):null
  const petPicker=['friends','invitePet','castleCatch','opponents'].includes(id)
  const controls=list.map(a=>{
   const name=(a.outfit||petPicker&&a.friend||id==='kitchen'&&a.recipe!=null)?'<span class="tileName">'+a.name+'</span>':a.name
@@ -338,7 +348,7 @@ function passengerBook(exit){
  list.push(card('🏰','Ride home',()=>{delete s.goalSite;go();returnHome()},'main'),closeCard(exit))
  const tip=partners.length?'Pick a second friend for the front basket, or ride home.':
   R.hasSeat(s)?'No matches left. Pack two snacks for friends who like the same color next time.':'Time to ride home!'
- show('book',R.hasSeat(s)?bikeIcon(basket)+' One seat left':R.passengers(s).map(pet=>petLabel(pet.name)).join(' & '),tip,list,exit,q)
+ show('passengers',R.hasSeat(s)?bikeIcon(basket)+' One seat left':R.passengers(s).map(pet=>petLabel(pet.name)).join(' & '),tip,list,exit,q)
 }
 /// <summary>Keep a shop stop separate from the critter whose outfit and food are being prepared.</summary>
 function visitStore(which){
@@ -480,10 +490,13 @@ function dismountOnImpact(){
 }
 /// <summary>Time the impact and recovery to the pose, then require fresh steering input.</summary>
 function getUp(dt){
- const previous=tumble.time
+ const previous=tumble.time,wasWaiting=tumble.waiting
  advanceFall(tumble,dt)
  if(previous<tumble.flight&&tumble.time>=tumble.flight)effect('land')
  if(tumble.waiting){
+  if(!wasWaiting)pad.releaseMotion()
+  panCamera(dt)
+  if(axis[4]||axis[5])return input('a')
   const button=$('standUp'),label=primaryKey()+' · Stand up'
   if(button.textContent!==label)button.textContent=label
   button.hidden=false
@@ -592,7 +605,7 @@ function gateStep(dt){
   if(finished)delete s.tutorial
   p=initial();p.z=187.18;go()
   if(s.shopTrip||outing||trip(s)||s.siege?.visitJail)return ride()
-  if(finished)toast('📖 Tutorial complete! Open your book with '+(usingPad?'View':'K')+'.')
+  if(finished)toast('📖 Tutorial complete! Visit the castle library to plan a ride.')
   else if(!s.tutorial)hint()
   return
  }
@@ -799,7 +812,7 @@ function useRoom(id){
   case 'kitchen':return kitchen(next?.food??0)
   case 'sewing':return s.siege?.stage==='prepare'&&s.siege.posts.length===3&&(uniform||s.siege.uniform==null)?campaign().sew():outfits().sewing(next?favorite(s,next):s.color)
   case 'closet':return outfits().closet()
-  case 'book':return book(undefined,go)
+  case 'book':return openBook()
   case 'friends':return s.pets.length?friends():toast('🐾','Bring a friend home first.')
   case 'sell':return s.stock.some(n=>n>0)?sell():toast('🪙','Wait for your friends to produce something.')
   case 'decor':return decor()
@@ -849,6 +862,7 @@ function wishLine(a){
 }
 /// <summary>Show the current indoor interaction and one highlighted route for early readers.</summary>
 function indoorHud(){
+ $('book').hidden=roomAt(p)!==places.book||!!s.ball
  if(s.ball){showLesson(null);return partyHud()}
  $('ball').textContent='♫ Ballroom'+(s.pets.length<minimumGuests?' '+s.pets.length+'/'+minimumGuests:'')
  const room=rooms.find(r=>r.id===suggestedRoom())
@@ -1257,11 +1271,11 @@ function ride(){
  releaseCamera();stop(p);navigate();auto=true
 }
 /// <summary>Open the habitat of the current goal.</summary>
-function openBook(){book(animals[s.goal]?.tier||0)}
+function openBook(){if(p.inside&&roomAt(p)===places.book)book(animals[s.goal]?.tier||0)}
 /// <summary>Route a button event to the menu or outdoor controls.</summary>
 function input(code){
  if(tumble){
-  if(code&&typeof code!=='number'&&standUp(tumble)){
+  if(code&&standUp(tumble)){
    $('standUp').hidden=true
    effect('stand');pad.releaseMotion();keys={}
   }
@@ -1309,8 +1323,6 @@ function input(code){
  if(code==='b')mount()
  if(code==='x')hint()
  if(code==='y')returnHome()
- if(code==='book')openBook()
- if(code==='pet')petButton()
  if(code==='start')settings()
  if(code==='ride')ride()
  if(code==='bell'&&p.bike)ridingPony(s)?mountSound():effect('bell')
@@ -1367,6 +1379,7 @@ function takePet(i,bed){
 let quickTimer
 /// <summary>Reach a carried pet without going back through the Friends room.</summary>
 function petButton(){
+ if(!p.inside)return
  if(s.pets[s.carry])return visits().petMenu(s.carry)
  if(p.inside&&s.pets.length)return friends()
  if(!s.guest)visits().town()
@@ -1422,7 +1435,8 @@ function petPrompt(){
  }
  const q=s.pets[s.carry]
  $('pet').textContent=(usingPad?'RS':'P')+' 🐾'+(q?' '+q.name:'')
- $('pet').hidden=!!s.guest&&!q
+ $('pet').hidden=!p.inside||!s.pets.length
+ $('book').hidden=!p.inside||roomAt(p)!==places.book||!!s.ball
  $('pet').classList.toggle('carrying',!!q)
 }
 /// <summary>Keep button prompts consistent when changing devices.</summary>
@@ -1472,7 +1486,7 @@ document.addEventListener('visibilitychange',()=>{
 const canvas=document.querySelector('canvas')
 let graphicsLost=false
 canvas.addEventListener('pointerdown',event=>{
- if(menu||transfer||crossing||tumble||target?.gift||event.button!==0||!event.isPrimary)return
+ if(menu||transfer||crossing||tumble&&!tumble.waiting||target?.gift||event.button!==0||!event.isPrimary)return
  canvas.setPointerCapture(event.pointerId)
  drag={id:event.pointerId,x:event.clientX,y:event.clientY}
 })
@@ -1505,14 +1519,18 @@ canvas.addEventListener('webglcontextrestored',()=>{
  graphicsLost=false;mix?.pause(false);pad.reset(null,true);toast('✅ Graphics restored')
 })
 const held=(...ks)=>ks.some(k=>keys[k])?1:0
+/// <summary>Orbit the rider independently of movement, including while waiting after a crash.</summary>
+function panCamera(dt){
+ const turn=axis[2]+held('KeyE')-held('KeyQ')
+ p.yaw-=turn*dt*2.6*s.sensitivity
+ p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+axis[3]*dt*3*s.sensitivity))
+ p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
+}
 /// <summary>Blend guided navigation, physical riding and camera-relative walking.</summary>
 function move(dt){
  const oldX=p.x,oldZ=p.z
  let x=axis[0]+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),z=axis[1]+held('ArrowDown','KeyS')-held('ArrowUp','KeyW')
- let turn=axis[2]+held('KeyE')-held('KeyQ')
- p.yaw-=turn*dt*2.6*s.sensitivity
- p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+axis[3]*dt*3*s.sensitivity))
- p.look=turn?1.55:Math.max(0,(p.look||0)-dt)
+ panCamera(dt)
  faceForward(x||z||axis[4]||axis[5],dt)
  if(x||z||axis[4]||axis[5]){outing=null;auto=false;target=null;progress=0}
  if(auto){

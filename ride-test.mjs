@@ -13,7 +13,7 @@ import {animalTrip,escortPrince,rideTogether,rideWithPrince,outingGift,escortPos
 import {cactusGrove} from './game/pricklyPear.mjs'
 import {plantValley,brushFlowers} from './game/landscape.mjs'
 import {southernHabitat,firstHerb,sandstones} from './game/habitats.mjs'
-import {colorFilter} from './game/carousel.mjs'
+import {colorFilter,friendGroups} from './game/carousel.mjs'
 import {commandHistory,controller} from './game/controls.mjs'
 import {cycle,guide,stop} from './game/cycle.mjs'
 import {launch,tumblePose,advanceFall,standUp} from './game/fall.mjs'
@@ -649,7 +649,7 @@ test('first ride follows the chosen color, real encounter and controls, includin
  assert.match(hint({}).detail,/Space/)
  assert.match(hint({pad:true}).detail,/Press A/)
  assert.match(hint({moving:true}).title,/gold stars/)
- assert.equal(hint({destination:'shop',distance:4}).focus,'book')
+ assert.equal(hint({destination:'shop',distance:4}).focus,'castleRide')
  assert.match(hint({auto:true,distance:20}).detail,/Mint outfits and PB and J/)
  assert.equal(hint({transfer:{}}),null)
  const near=animals[1]
@@ -1248,4 +1248,14 @@ test('an already learned recipe stays available, including legacy unlocks',()=>{
  assert.equal(s.goal,24)
  assert.equal(lessonHint(s),'')
  assert.ok(make(s,'food',12))
+})
+
+test('every species has one Friends filter and the middle All button restores it',()=>{
+ const ids=friendGroups.flatMap(([,ids])=>ids)
+ assert.deepEqual(ids.sort((a,b)=>a-b),animals.map(a=>a.id))
+ const filter=colorFilter(friendGroups.length)
+ filter.toggle(0)
+ assert.deepEqual(friendGroups.filter((_,i)=>filter.has(i)).map(([name])=>name),['Birds'])
+ filter.toggle(-1)
+ assert.ok(filter.has(-1))
 })
