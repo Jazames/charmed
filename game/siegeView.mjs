@@ -4,7 +4,9 @@ import {createPlayer} from './player/player.mjs'
 import {prince} from './outings.mjs'
 import {animals} from './rules.mjs'
 import {stops} from './town.mjs'
-import {soldier,sword,remains,prison} from './regiment.mjs'
+import {uniforms} from './campaign.mjs'
+import {surface} from './paths.mjs'
+import {soldier,collector,sword,remains,prison} from './regiment.mjs'
 
 const {sin,cos,PI,min,max}=Math
 const clamp=x=>min(1,max(0,x))
@@ -77,9 +79,25 @@ function valley(scene,mode){
  batchParts(g)
 }
 /// <summary>Put a pet on its own pivot so the walking rig can roll onto its side.</summary>
-function animal(scene,q,h=1.21){
+function animal(scene,q,h=1.21,uniform){
  const root=group(scene),model=pet(root,animals[q.id],q.rare)
  model.scale.setScalar(model.userData.fit(h,1.83*h))
+ if(uniform){
+  // Fit a service coat to the torso rather than the animal's full height or tail length.
+  const size=new T.Box3().setFromObject(model).getSize(new T.Vector3())
+  const coat=group(model),scale=model.scale.x
+  coat.name='Field coat'
+  const wide=Math.min(h*.46,size.x*.5)/scale,deep=Math.min(h*.38,size.z*.34)/scale
+  const high=Math.min(size.y*.54,h*.52)/scale
+  coat.position.set(0,high,0)
+  part(coat,uniform.main,0,0,0,wide*1.11,high*.63,deep)
+  for(const end of [-1,1]){
+   part(coat,uniform.trim,0,0,end*deep*.47,wide,high*.58,deep*.082,'ring')
+   box(coat,uniform.main,end*wide*.96,.01,0,wide*.13,high*.29,deep*.54)
+   box(coat,uniform.metal,end*wide*1.1,.01,0,wide*.04,high*.088,deep*.25)
+  }
+  batchParts(coat)
+ }
  const shade=ground(root,h*.48)
  /// <summary>Blend a pounce or stagger into a resting pose on the grass.</summary>
  function pose(t,walk=0,down=0,hit=0){
@@ -96,7 +114,8 @@ function combat(scene,s,field){
  const hero=createPlayer(scene,{...s,uniform:s.siege.uniform},true)
  const blade=sword(hero.root),shade=ground(hero.root,.62)
  shade.scale.z=1.34
- const allies=field.allies.map(a=>animal(scene,a.q,[40,42].includes(a.q.id)?1.69:1.18))
+ const boss=field.general&&collector(scene)
+ const allies=field.allies.map(a=>animal(scene,a.q,a.bird?.72:a.hp>=4?1.69:1.04,uniforms[s.siege.uniform]))
  const foes=field.foes.map(a=>{
   const root=group(scene,a.x,0,a.z)
   ground(root,.6)
@@ -117,7 +136,15 @@ function combat(scene,s,field){
  return (t,lens)=>{
   const r=field.rider,u=clamp(1-r.cool/.52)
   const arc=r.cool?1.27-2.62*ease(u,.03,.64)+2.62*ease(u,.68,1):1.27
-  hero.root.position.set(r.x,0,r.z);hero.root.rotation.y=r.face
+  const level=surface(r.x,r.z)
+  hero.root.position.set(r.x,level,r.z)
+  hero.root.rotation.set(0,r.face,r.lean,'YXZ')
+  if(boss){
+   const g=field.general,fall=ease(3-g.down,0,.25)*ease(g.down,0,.32)
+   boss.root.position.set(g.x,surface(g.x,g.z)+fall*.31,g.z)
+   boss.root.rotation.x=-fall*1.53
+   boss.pose(t,Number(g.walk))
+  }
   hero.animate(t,r,0,1,0,1,null,{sword:arc})
   hero.palms[1].getWorldPosition(blade.position);hero.root.worldToLocal(blade.position)
   blade.rotation.set(1.08,arc,0,'YXZ')
@@ -126,12 +153,12 @@ function combat(scene,s,field){
   trail.material.opacity=.77*sin(u/.74*PI)
   field.allies.forEach((a,i)=>{
    const model=allies[i],jump=a.cool>.84?.24*sin((1.17-a.cool)*9.51):0
-   model.root.position.set(a.x,jump,a.z);model.root.rotation.y=a.face
+   model.root.position.set(a.x,surface(a.x,a.z)+jump+(a.bird?(1-ease(a.down,0,.54))*(1.27+.22*sin(t*5+i)):0),a.z);model.root.rotation.y=a.face
    model.pose(t,a.walk?1:0,a.down,a.hit*4)
   })
   field.foes.forEach((a,i)=>{
    const {guard,pile,dummy,root}=foes[i]
-   root.position.set(a.x,0,a.z)
+   root.position.set(a.x,surface(a.x,a.z),a.z)
    if(dummy){dummy.rotation.x=-1.52*ease(a.down,0,.44);return}
    pile.visible=a.hp<=0;guard.root.visible=!pile.visible
    if(pile.visible){
@@ -139,11 +166,12 @@ function combat(scene,s,field){
     pile.rotation.y=2.92*ease(a.down,0,.41)+i
    }else{
     guard.root.rotation.set(a.hit*1.7,a.face,0,'YXZ')
-    guard.pose(t+i,a.walk?1:0,a.cool>1.05?sin((1.54-a.cool)*6.41):0)
+    guard.pose(t+i,a.walk?1:0,a.cool>.83?sin((1.32-a.cool)*6.41):0)
    }
   })
-  const size=max(1,1.55/lens.aspect),x=r.x*.58,z=r.z*.59
-  lens.position.set(x,12.7*size,z+12.2*size);lens.lookAt(x,0,z-.71)
+  const d=6.8*max(1,1.17/lens.aspect),x=sin(r.yaw),z=cos(r.yaw)
+  lens.position.set(r.x+d*x+z,level+4.22+r.pitch,r.z+d*z-x)
+  lens.lookAt(r.x-x*2,level+1.26,r.z-z*2)
  }
 }
 
@@ -268,9 +296,9 @@ function dialogue(scene,s,mode){
  }
 }
 /// <summary>Isolate story cameras and free all transient meshes on every screen change.</summary>
-export function siegeView(s,mode,field){
- const scene=new T.Scene(),lens=new T.PerspectiveCamera(40,1,.06,100)
- valley(scene,mode)
+export function siegeView(s,mode,field,world){
+ const scene=world?group(world.scene):new T.Scene(),lens=new T.PerspectiveCamera(world?58:40,1,.06,world?382:100)
+ if(!world)valley(scene,mode)
  const animate=field?combat(scene,s,field):mode==='march'?procession(scene):dialogue(scene,s,mode)
  let elapsed=0
  return {
@@ -279,9 +307,10 @@ export function siegeView(s,mode,field){
    elapsed+=dt
    lens.aspect=aspect;lens.updateProjectionMatrix()
    animate(field?.time??elapsed,lens,speaking)
+   if(world)return world.draw(lens,elapsed)
    renderer.clear();renderer.render(scene,lens)
   },
   /// <summary>Free transient models without touching the castle and valley.</summary>
-  dispose(){release(scene)}
+  dispose(){scene.removeFromParent();release(scene)}
  }
 }

@@ -1,5 +1,6 @@
 import {realisticAnimals,selectAnimalStyle} from './animalStyle.mjs'
 import {construction} from './construction.mjs'
+import {siegeView} from './siegeView.mjs'
 import {campaignSites} from './regiment.mjs'
 import {buildPlayground} from './playground.mjs'
 import {createSpa} from './spa.mjs'
@@ -453,6 +454,10 @@ function drawBackdrop(lens,t,s,center,work=false){
  for(const item of hide)item.visible=false
  renderer.clear();renderer.render(scene,lens)
  for(const item of hide)item.visible=true
+}
+/// <summary>Place battle actors in the playable valley and render the actual town behind them.</summary>
+export function fieldScene(s,field){
+ return siegeView(s,field.kind,field,{scene,draw:(lens,t)=>drawBackdrop(lens,t,s,field.rider)})
 }
 /// <summary>Film an operation in the current valley, replacing the marker with the works as they rise.</summary>
 export function workScene(s,index,effect){

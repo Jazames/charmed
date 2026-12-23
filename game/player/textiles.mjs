@@ -6,7 +6,7 @@ import {print,tau} from './surface.mjs'
 export const midnight='#241d42',ivory='#fff4de',gold='#ffc657',denim='#294675'
 /// <summary>Choose contrasting piping for the selected dye, preserving every inventory ID.</summary>
 export function palette(s){
- if(uniforms[s.uniform])return {...uniforms[s.uniform],uniform:s.uniform}
+ if(uniforms[s.uniform])return {...uniforms[s.uniform],uniform:s.uniform,trousers:['#5a3036','#354260','#263653','#536886','#70684d','#5a6742'][s.uniform]}
  if(s.ball?.kind==='wedding'||s.style==='bridal')return {style:'bridal',tied:s.cut===0||s.cut===3,main:'#ffffff',trim:'#e9e3f5',metal:'#e5b659'}
  if(s.style==='swim')return {style:'swim',main:'#09798d',trim:'#a6f3de',metal:'#ffac76'}
  const style=s.style,main=colors[s.color],night=s.color===8
@@ -25,7 +25,7 @@ export function star(ctx,x,y,r,c){
  ctx.fill();ctx.restore()
 }
 /// <summary>Lay out a jacket, wrap, apron or fitted bodice in unrolled cylindrical coordinates.</summary>
-export function jacket({style:f,main,trim,metal}){
+export function jacket({style:f,main,trim,metal,uniform}){
  if(f==='bridal')return bridalSilk('bodice')
  return print(1024,512,ctx=>{
   const sport=[0,1,3,4,17,18,19].includes(f),suit=[6,15].includes(f)
@@ -37,6 +37,20 @@ export function jacket({style:f,main,trim,metal}){
    const p=new Path2D(path)
    ctx.fillStyle=color;ctx.fill(p)
    if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke(p)}
+  }
+  if(uniform>=4){
+   if(uniform===5)for(let i=0;i<370;i++){
+    ctx.fillStyle=['#889163','#444936','#363e2c','#a99c77'][i%4]
+    const x=i*127%1024,y=i*239%512
+    for(let j=0;j<4;j++)ctx.fillRect(x+j*11,y+14*Math.sin(i*j),26,17)
+   }
+   ctx.fillStyle=trim;ctx.fillRect(506,0,12,500)
+   for(const x of [363,557]){
+    ctx.strokeStyle=trim;ctx.lineWidth=6;ctx.strokeRect(x,130,103,98)
+    ctx.fillRect(x-4,130,111,21)
+    ctx.fillStyle=metal;ctx.fillRect(x+44,137,12,12);ctx.fillStyle=trim
+   }
+   return
   }
   if(bib){
    const fabric=f===7?denim:f===12?ivory:midnight

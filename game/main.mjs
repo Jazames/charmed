@@ -22,7 +22,7 @@ import {commandHistory,controller} from './controls.mjs'
 import {trailLesson,castleLesson,guidePages,showLesson} from './tutorial.mjs'
 import {icon,illustrated,petNames,nameBadge,petLabel,nameChoices,chooseName} from './pictures.mjs'
 import * as R from './rules.mjs'
-import {entries,plantCells,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,playInPark,spaDay} from './view.mjs'
+import {entries,plantCells,rebuild,restoreWorld,liftPet,workScene,draw,preview,pathDots,spin,brush,fieldScene,playInPark,spaDay} from './view.mjs'
 import {home,freePosition,route,advance,feedingSpot,escapeRun,treeImpact,destination,prepareGoal,lessonHint,escortPrince,rideTogether,rideWithPrince,outingGift,inGate,ridingPartners,lunchPartner,sites} from './world.mjs'
 import {rooms,walkHall,hallRoute,visitPrince,princeSpot,entrance,restoreHall,places,annexes,roomAt,worldPoint,localPoint,basin} from './castlePlan.mjs'
 import {stepResidents,pickupReach} from './residents.mjs'
@@ -692,7 +692,7 @@ function visitPrison(){
 /// <summary>Bind callbacks to the active save instead of retaining the previous flower.</summary>
 function campaign(){
  const next=chosenFriend()
- return orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,usingPad,workScene,effect,
+ return orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,usingPad,workScene,fieldScene,effect,
   regularSewing:()=>outfits().sewing(next?favorite(s,next):s.color),
   chat:()=>visits().court(castlePrince(s)),
   home:()=>{go();returnHome()}})
@@ -1552,7 +1552,7 @@ document.addEventListener('visibilitychange',()=>{
 const canvas=document.querySelector('canvas')
 let graphicsLost=false
 canvas.addEventListener('pointerdown',event=>{
- if(menu||transfer||crossing||tumble&&!tumble.waiting||target?.gift||event.button!==0||!event.isPrimary)return
+ if(menu&&menu!=='combat'||transfer||crossing||tumble&&!tumble.waiting||target?.gift||event.button!==0||!event.isPrimary)return
  canvas.setPointerCapture(event.pointerId)
  drag={id:event.pointerId,x:event.clientX,y:event.clientY}
 })
@@ -1560,8 +1560,10 @@ canvas.addEventListener('pointermove',event=>{
  if(!drag||drag.id!==event.pointerId)return
  const dx=event.clientX-drag.x,dy=event.clientY-drag.y
  if(!dx&&!dy)return
- p.yaw-=dx*5.7*s.sensitivity/canvas.clientWidth
- p.pitch=Math.min(3.4,Math.max(-.75,p.pitch+dy*6*s.sensitivity/canvas.clientHeight))
+ const cameraRider=interaction?.rider||p
+ cameraRider.yaw-=dx*5.7*s.sensitivity/canvas.clientWidth
+ cameraRider.pitch=Math.min(3.4,Math.max(-.75,cameraRider.pitch+dy*6*s.sensitivity/canvas.clientHeight))
+ if(interaction?.rider)cameraRider.look=1.55
  drag.x=event.clientX;drag.y=event.clientY
  orbit=true;recenter=false
 })
@@ -1737,7 +1739,8 @@ function hud(t){
 function simulate(t,dt){
  if(menu==='combat'){
   if(focused&&!document.hidden)interaction.step(dt,axis[0]+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),
-   axis[1]+held('ArrowDown','KeyS')-held('ArrowUp','KeyW'),held('Space','Enter')||pad.slashing()||slashPointer!=null)
+   axis[1]+held('ArrowDown','KeyS')-held('ArrowUp','KeyW'),held('Space','Enter')||pad.slashing()||slashPointer!=null,
+   {pedal:axis[5],brake:axis[4],pan:(axis[2]+held('KeyE')-held('KeyQ'))*s.sensitivity,pitch:axis[3]*s.sensitivity,drag:!!drag})
   return
  }
  if(crossing)gateStep(dt)

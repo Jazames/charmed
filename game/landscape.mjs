@@ -3,7 +3,7 @@ import {cactusGrove} from './pricklyPear.mjs'
 import {bank} from './pools.mjs'
 import {wetlands} from './wetlands.mjs'
 import {acacia,forest} from './trees.mjs'
-import {streetShader,buildings,parkTrees,park,rides} from './town.mjs'
+import {meadow,streetShader,buildings,parkTrees,park,rides} from './town.mjs'
 import {sites,clear,indexScenery} from './world.mjs'
 import {southernHabitat,sandstones,buildSandstones,firstHerb,undergrowth} from './habitats.mjs'
 import {posts} from './campaign.mjs'
@@ -74,6 +74,7 @@ export function plantValley(scene,shade){
     type=sinSeed(x,z)<.62?5:0
     h*=1.23
    }
+   if(abs(x-meadow.x)<29&&z>meadow.z-33&&z<meadow.z+29)return
    trees.push({x,z,h,type,y:height(x,z)-.025})
    shade(x+.3*h,z-.14*h,.57*h,.37*h,.48);shade(x,z,1.4,1,.49)
    return

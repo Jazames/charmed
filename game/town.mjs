@@ -1,4 +1,5 @@
 // Coordinates are shared by buildings, shading, trade, the road shader, the map and navigation.
+export const meadow={x:34,z:-18}
 export const park={x:-17,z:58,r:14}
 export const houses=[[-24,36],[-12,36],[19,34],[31,34],[43,34],[-42,50],[-42,65],[-24,78],[-13,78],[5,78],[29,78],[41,78]]
 export const shops=[

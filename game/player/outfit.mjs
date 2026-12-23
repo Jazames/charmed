@@ -171,7 +171,7 @@ export function outfit(hips,body,head,skin,palette){
   bead(neck,metal,s*.043,.433,.197,.009,.017,.009)
  }
  if(!skirts[f]){
-  const pants=[1,7,18].includes(f)?denim:f===3?midnight:main
+  const pants=palette.trousers||([1,7,18].includes(f)?denim:f===3?midnight:main)
   loft(waist,pants,[[-.099,.11,.068],[-.064,.19,.118],[.039,.214,.152],[.123,.188,.14],[.19,.16,.119]])
   for(let s of [-1,1]){
    cord(waist,metal,[[s*.069,.127,.134],[s*.124,.079,.126],[s*.196,.059,.062]],.004)
@@ -229,9 +229,25 @@ export function outfit(hips,body,head,skin,palette){
   drape:skirts[f]?skirt(hips,palette):null,train:bridal?bridalVeil(hips,head,palette.tied):f===9?cape(body,palette):null}
 }
 
-/// <summary>Fit four historical silhouettes over the articulated jacket and riding clothes.</summary>
+/// <summary>Fit historical and modern silhouettes over the articulated jacket and riding clothes.</summary>
 function uniformTrim(body,hat,{uniform,metal,main,trim}){
  const dark='#262137'
+ if(uniform>=4){
+  if(uniform===4){
+   loft(hat,main,[[.084,.287,.283],[.156,.33,.319],[.22,.259,.254],[.286,.024,.024]])
+   bead(hat,dark,0,.08,.208,.231,.019,.176)
+  }else{
+   loft(hat,main,[[.062,.301,.303],[.132,.285,.291],[.239,.242,.242],[.313,.141,.136],[.33,.012,.012]])
+   loft(hat,trim,[[.061,.307,.307],[.104,.299,.304]])
+   for(let i=0;i<14;i++){
+    const a=i*2.4
+    bead(hat,i%3?trim:metal,.253*Math.cos(a),.161+.049*Math.sin(i),.249*Math.sin(a),.05,.031,.043,a)
+   }
+  }
+  bead(hat,metal,0,.139,.303,.033,.041,.014)
+  for(const side of [-1,1])bead(body,trim,side*.204,.603,0,.094,.039,.124,side*-.24)
+  return
+ }
  for(const side of [-1,1]){
   bead(body,metal,side*.224,.593,.008,.103,.066,.143,side*-.26)
   if(uniform>=2)for(let k=-2;k<=2;k++)

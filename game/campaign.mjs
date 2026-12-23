@@ -20,7 +20,9 @@ export const uniforms=[
  {title:'Roman legionary',icon:'🏛️',style:9,main:'#a22c34',trim:'#eecb80',metal:'#ffcb67'},
  {title:'Medieval knight',icon:'🛡️',style:6,main:'#42679e',trim:'#ebeaff',metal:'#c7dff5'},
  {title:'Napoleonic hussar',icon:'🎖️',style:6,main:'#236063',trim:'#ca3542',metal:'#ffd468'},
- {title:'1860s cavalry',icon:'🤠',style:6,main:'#22345a',trim:'#edb14c',metal:'#ebbf57'}
+ {title:'1860s cavalry',icon:'🤠',style:6,main:'#22345a',trim:'#edb14c',metal:'#ebbf57'},
+ {title:'1940s field service',icon:'🪖',style:6,main:'#64613e',trim:'#b1a478',metal:'#c19449'},
+ {title:'Modern camouflage',icon:'🌿',style:6,main:'#657347',trim:'#384532',metal:'#ad9d71'}
 ]
 /// <summary>Start once at the castle, even if a front basket crossed 25 or the wedding came later.</summary>
 export function beginCampaign(s){
@@ -85,9 +87,10 @@ export function rescue(s){
  return true
 }
 /// <summary>Free every captive once, retaining the new friends and the original order of adoption.</summary>
-export function victory(s){
+export function victory(s,allies){
  const w=s.siege
  if(!['rescue','battle'].includes(w.stage))return false
+ w.honors=(allies?allies.map(a=>a.q):s.pets.filter(q=>!q.away)).map(q=>q.name)
  if(w.captured){
   for(const q of w.captured.pets)delete q.away
   s.pets.splice(1,0,...w.captured.pets)
@@ -96,6 +99,7 @@ export function victory(s){
   s.successes=[...new Set([...(s.successes||[]),'wedding'])]
   w.stage='reunion'
  }else w.stage='capture'
+ w.victoryCount=s.pets.length
  delete s.carry
  s.goal=animals.find(a=>!s.pets.some(q=>q.id===a.id))?.id??-1
  delete s.goalSite;delete s.pendingSite
@@ -109,6 +113,7 @@ export function validCampaign(s,petOk){
  const lost=['taken','lost','rescue'].includes(w.stage)
  if(lost!==!!w.captured||lost===!!s.spouse||!s.pets.length)return false
  if(lost&&(!princes.includes(stops[w.captured.spouse])||!Array.isArray(w.captured.pets)||!w.captured.pets.every(petOk)))return false
+ if(w.honors&&(!Array.isArray(w.honors)||!w.honors.every(n=>typeof n==='string'&&n.length<=64)))return false
  if(!Array.isArray(w.posts)||!Array.isArray(w.recruits)||w.posts.length>3||w.recruits.length>3)return false
  if(w.uniform!=null&&(!Number.isInteger(w.uniform)||!uniforms[w.uniform]))return false
  if(typeof w.trained!=='boolean'||w.trained&&w.uniform==null||w.uniform!=null&&w.posts.length!==posts.length)return false

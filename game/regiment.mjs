@@ -34,22 +34,68 @@ function skull(g){
  for(let i=-2;i<=2;i++)box(g,bone,i*.069,-.223,.213,.028,.039,.022)
  batchParts(g)
 }
-/// <summary>Assemble an articulated marching soldier, herald or plumed general.</summary>
+/// <summary>Give the queen's collector a crooked top hat, silver whiskers, monocle and specimen case.</summary>
+export function collector(parent){
+ const root=group(parent),coat=group(root,0,.89),head=group(coat,0,.97,.17)
+ const velvet='#51234e',skin='#d9a680',hair='#d5cfc8',lapel='#892e53'
+ root.name='Royal collector'
+ part(coat,velvet,0,.29,0,.414,.57,.315,'skirt')
+ part(coat,lapel,0,.591,.18,.274,.288,.124)
+ for(const side of sides){
+  part(coat,velvet,side*.35,.377,.018,.122,.368,.152,'ball',side*.21)
+  part(coat,skin,side*.418,.021,.051,.091,.109,.099)
+  part(coat,ink,side*.109,.731,.244,.126,.078,.056,'ball',side*.22)
+  part(head,hair,side*.24,.03,-.034,.115,.18,.216)
+  part(head,hair,side*.31,.098,-.065,.16,.064,.1,'ball',side*.44)
+  part(head,ink,side*.099,.012,.225,.026,.038,.026)
+  part(head,'#756568',side*.109,.072,.215,.092,.025,.03,'ball',side*.29)
+  part(head,hair,side*.1,-.108,.248,.134,.049,.073,'ball',-side*.31)
+ }
+ for(let k=0;k<4;k++)part(coat,gold,0,.14+k*.124,.293,.029)
+ box(coat,'#814830',-.446,-.154,.046,.136,.176,.23)
+ box(coat,gold,-.446,-.135,.279,.114,.029,.018)
+ part(head,skin,0,0,0,.264,.323,.239)
+ part(head,skin,0,-.033,.267,.069,.117,.109)
+ part(head,ink,0,-.166,.209,.076,.014,.016)
+ part(head,gold,.099,.011,.26,.092,.092,.072,'ring')
+ for(let j=0;j<7;j++)part(head,gold,.184+.007*j,-.013-j*.035,.24-j*.008,.011)
+ const hat=group(head,0,.189,0);hat.rotation.z=.15
+ tube(hat,ink,0,0,0,.41,.035,.382)
+ tube(hat,ink,0,.199,0,.265,.189,.264)
+ tube(hat,lapel,0,.083,0,.273,.065,.271)
+ box(hat,gold,0,.09,.27,.05,.041,.017)
+ batchParts(coat)
+ const legs=sides.map(side=>{
+  const leg=group(root,side*.124,.84)
+  tube(leg,ink,0,-.36,0,.091,.375,.096)
+  part(leg,'#482737',0,-.748,.06,.104,.098,.181)
+  return leg
+ })
+ /// <summary>Shuffle behind the troops, peering over the rim of the monocle.</summary>
+ function pose(t,walk=0){
+  const step=Math.sin(t*6)*walk
+  legs[0].rotation.x=.46*step;legs[1].rotation.x=-.46*step
+  coat.rotation.x=.087+.041*Math.cos(t*3)
+  coat.position.y=.89+.041*Math.abs(step)
+  head.rotation.y=Math.sin(t*2)*.22
+ }
+ return {root,pose}
+}
+/// <summary>Assemble an articulated marching soldier or herald.</summary>
 export function soldier(parent,rank='guard',disarmed=false){
+ if(rank==='general')return collector(parent)
  const root=group(parent),chest=group(root,0,.87),head=group(chest,0,.805)
- const general=rank==='general',herald=rank==='herald',coat=general?red:herald?'#136e78':steel
+ const herald=rank==='herald',coat=herald?'#136e78':steel
  skull(head)
  part(head,coat,0,.205,-.012,.331,.179,.283)
- tube(head,general?gold:ink,0,.163,0,.342,.042,.3)
+ tube(head,ink,0,.163,0,.342,.042,.3)
  part(head,gold,0,.19,.295,.055,.068,.025,'rock')
- if(general)for(let j=-3;j<=3;j++)part(head,red,0,.49-.008*j*j,j*.085,.064,.156,.087)
  const trunk=group(chest)
  tube(trunk,bone,0,.265,0,.063,.36,.058)
  for(let i=0;i<4;i++)part(trunk,bone,0,.22+.097*i,0,.211+.019*i,.041,.144,'ring').rotation.x=Math.PI/2
  box(trunk,bone,0,.37,.131,.03,.189,.024)
  part(trunk,coat,0,.03,0,.24,.125,.162)
  box(trunk,gold,0,.045,.165,.071,.052,.022)
- if(general)part(trunk,red,0,.078,-.151,.405,.557,.079,'skirt').rotation.x=-.18
  batchParts(trunk)
  const legs=[],arms=[]
  for(const side of sides){

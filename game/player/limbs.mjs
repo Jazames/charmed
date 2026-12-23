@@ -10,10 +10,16 @@ const legShape=[[-.17,.025],[-.104,.089],[0,.108],[.19,.11],[.34,.101],[.51,.088
  [.77,.067],[.92,.063],[1,.064],[1.09,.061],[1.31,.069],[1.46,.065],
  [1.66,.051],[1.86,.04],[2,.041]]
 /// <summary>Lay cuffs and piping into the profile so every band bends with the underlying joint.</summary>
-function cutRows(arm,skin,{style:f,main,trim,metal}){
+function cutRows(arm,skin,{style:f,main,trim,metal,uniform,trousers}){
  const long=['bridal',0,1,2,6,9,11,12,13,15,17,18,19,23,25,26,29].includes(f)
  const wide=[2,17,19,25,26,29].includes(f),puff=['bridal',0,5,8,10,11,13,16].includes(f)
  const bare=[4,8,14,20,21,22,24,27].includes(f)
+ if(!arm&&uniform!=null){
+  const boot='#362b32'
+  return [[-.18,.034],[-.11,.089],[0,.106],[.2,.109],[.52,.103],[.83,.091],[.93,.096],[1,.091],
+   [1.08,.085],[1.19,.09],[1.28,.074],[1.31,.074],[1.32,.086],[1.37,.086],[1.39,.079],[1.66,.073],[1.89,.057],[2,.056]]
+   .map(([t,r])=>[t,r,t<1.32?trousers:t<1.37?trim:boot])
+ }
  const pants=[1,2,3,6,7,18,19,'swim'].includes(f)
  const cuff=f==='swim'?(arm?.29:.6):arm?(bare?-.19:long?1.789:puff?.418:.659):pants?(f===3?.438:f===18?1.972:1.913):.266
  const fabric=arm?(f===12||f===23?trim:main):[1,7,18].includes(f)?denim:f===3||!pants?midnight:main
@@ -51,6 +57,8 @@ function cutRows(arm,skin,{style:f,main,trim,metal}){
   [1.39,.079,midnight],[1.49,.074,midnight],[1.78,.053,midnight],[2,.054,midnight])
  return sections.sort((a,b)=>a[0]-b[0])
 }
+/// <summary>Run a narrow cavalry stripe down each outside trouser seam.</summary>
+function trouserStripe(uniform,t,i){return (uniform===2||uniform===3)&&t<1.32&&(i===5||i===15)}
 /// <summary>Skin continuous elliptical rings to the upper and lower links, blending tangent frames at the hinge.</summary>
 export function limb(parent,arm,skin,palette,side){
  const rows=cutRows(arm,skin,palette),n=20
@@ -58,7 +66,11 @@ export function limb(parent,arm,skin,palette,side){
  const sleeve=arm&&[25,26,29].includes(palette.style)
  const samples=rows.map(([t,r,color])=>{
   const c=new T.Color(color)
-  for(let i=0;i<=n;i++)tones.push(c.r,c.g,c.b)
+  for(let i=0;i<=n;i++){
+   const cut=palette.uniform===5&&t<1.31?1+.32*Math.sin(Math.floor(i/3)*4+Math.floor(t*11)*3.41):1
+   const value=!arm&&trouserStripe(palette.uniform,t,i)?new T.Color(palette.trim):c
+   tones.push(value.r*cut,value.g*cut,value.b*cut)
+  }
   return {t,r,weight:T.MathUtils.smoothstep(t,.74,1.26)}
  })
  m.geometry.setAttribute('color',new T.Float32BufferAttribute(tones,3))

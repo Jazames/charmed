@@ -2,6 +2,8 @@ import {sit,seatNear,relax,returnGuest,chairs,sauna,tub,toilet,sittingPose} from
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Scene,Frustum,Matrix4} from './game/vendor/three.module.js'
+import {siegeView} from './game/siegeView.mjs'
+import {battlefield} from './game/battle.mjs'
 import {architecture,courtyard} from './game/castleArt.mjs'
 import {bathhouse} from './game/baths.mjs'
 import {places,basin,worldPoint,saunaDoor,onFloor,annexes,inSauna,walkHall,hallRoute} from './game/castlePlan.mjs'
@@ -220,4 +222,19 @@ test('a resident travels in a wicker basket and both guest names can be displaye
  deliver(s)
  assert.equal(s.pets.length,3)
  for(const friend of s.pets)assert.ok(petLabel(friend.name).includes(friend.name))
+})
+
+test('both field uniforms and the collector appear in the playable valley and leave no combat actors behind',()=>{
+ for(const uniform of [4,5]){
+  const scene=new Scene(),s={...fresh(),siege:{uniform,recruits:[]},pets:[{id:1},{id:44},{id:40}]}
+  const f=battlefield(s,'battle')
+  let drawn=false
+  const theater=siegeView(s,'battle',f,{scene,draw(){drawn=true}})
+  theater.draw({},1.6,.04)
+  assert.ok(drawn&&scene.getObjectByName('Royal collector')&&scene.getObjectByName('Field coat'))
+  scene.updateMatrixWorld(true)
+  scene.traverseVisible(node=>assert.ok(node.matrixWorld.elements.every(Number.isFinite)))
+  theater.dispose()
+  assert.equal(scene.children.length,0)
+ }
 })

@@ -13,7 +13,7 @@ import {warning,demand,protest} from './game/campaign.mjs'
 import {readFileSync} from 'node:fs'
 import {voiceScript} from './prince-lines.mjs'
 import {advice,sentences} from './game/dialogue.mjs'
-import {battlefield,advanceBattle} from './game/battle.mjs'
+import {battlefield,advanceBattle,strength} from './game/battle.mjs'
 
 /// <summary>Give each pet an identity and simulate a reload at any checkpoint.</summary>
 function household(count=46){
@@ -215,7 +215,11 @@ test('surrender empties the larder, keeps the first pet, and restores every capt
 })
 test('all three fields can be cleared with assisted slashes even after every ally collapses',()=>{
  for(const kind of ['training','battle','rescue']){
-  const s=prepared(),f=battlefield(s,kind)
+  const s=prepared()
+  // Use a minimum-size household so this also exercises the lone rider's recovery.
+  s.pets=[...s.pets.slice(0,22),s.pets[42],s.pets[44],s.pets[40]]
+  s.siege.recruits=[22,23,24]
+  const f=battlefield(s,kind)
   if(kind!=='training'){
    for(let i=0;i<450;i++)advanceBattle(f,.04,0,0,false)
    assert.ok(f.allies.some(a=>a.down>0))
@@ -285,4 +289,28 @@ test('every reachable introduction and wardrobe suggestion has a matching record
    for(const line of sentences(advice(state,a,true)))assert.ok(bank.has(line),line)
   }
  }
+})
+
+test('the charge starts outside striking distance and an unarmed collector recovers after three seconds',()=>{
+ const s=prepared(),f=battlefield(s,'battle')
+ assert.equal(f.foes.length,54)
+ assert.ok(Math.max(...f.foes.map(a=>a.z))+18<Math.min(...f.allies.map(a=>a.z)))
+ assert.ok(f.general.z<Math.min(...f.foes.map(a=>a.z)))
+ assert.deepEqual([40,42,47,44,1].map(i=>strength(i).hp),[5,5,4,3,1])
+ assert.deepEqual([40,42,47,44,1].map(i=>strength(i).power),[1,3,3,3,1])
+ assert.ok(strength(1).bird&&!strength(20).bird)
+ advanceBattle(f,.05,0,-1,false)
+ assert.ok(f.rider.speed>0&&f.rider.z< -2)
+ Object.assign(f.rider,{x:f.general.x,z:f.general.z+1,speed:0})
+ advanceBattle(f,.05,0,0,true)
+ assert.equal(f.general.down,3)
+ for(let i=0;i<59;i++)advanceBattle(f,.05,0,0,false)
+ assert.ok(f.general.down>0)
+ advanceBattle(f,.06,0,0,false)
+ assert.equal(f.general.down,0)
+ assert.ok(f.general.walk)
+ s.siege.stage='battle'
+ victory(s,f.allies)
+ assert.deepEqual(s.siege.honors,f.allies.map(a=>a.q.name))
+ assert.equal(s.siege.victoryCount,s.pets.length)
 })

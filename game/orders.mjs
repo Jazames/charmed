@@ -7,7 +7,7 @@ import {battlefield,advanceBattle} from './battle.mjs'
 import {siegeView} from './siegeView.mjs'
 
 /// <summary>Bind the current flower and its controls to one resumable story sequence.</summary>
-export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad,workScene,effect}){
+export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor,home,regularSewing,chat,usingPad,workScene,fieldScene,effect}){
  const w=s.siege
  const back=card('↩','Later',go,'back')
  /// <summary>Save decisions before presenting the next shot. Voice lines do not depend on name narration.</summary>
@@ -94,11 +94,11 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
  /// <summary>Keep every objection distinct. Back and defend both decline the offer.</summary>
  function parley(){
   const first=w.stage==='messenger',last=w.stage==='pets'
-  const title=first?'A message from the general':last?'The pets object!':stops[s.spouse].name+' objects!'
+  const title=first?'The jealous queen’s collector':last?'The pets object!':stops[s.spouse].name+' objects!'
   const text=first?demand:last?'“Please don’t give us away!” Only '+s.pets[0].name+' will stay. You need 24 pets to rescue everyone else.':protest
   const respond=accept=>{answer(s,accept);story()}
   const defend=()=>respond(false)
-  shot(w.stage,title,(first?'<strong>“Surrender all pets and all food.”</strong><br>':'')+text,[
+  shot(w.stage,title,(first?'<strong>“By order of the jealous queen, surrender all pets and all food.”</strong><br>':'')+text,[
    card('🛡️',first?'Defend the castle':'Back out and defend',defend,'main'),
    card('📜',first?'Surrender':last?'Yes, surrender now':'Still surrender',()=>respond(true))
   ],defend,last?null:text)
@@ -108,7 +108,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   save()
   const practice=kind==='training'
   const title=practice?'Sword practice':kind==='rescue'?'Free the captives':'Defend the castle'
-  const hint=(usingPad?'Left stick to ride · A':'Arrows or WASD to ride · Space')+' to slash · Hold to chase'
+  const hint=(usingPad?'RT pedal · LT brake · Stick steer · A':'↑↓ pedal and brake · ←→ steer · Space')+' to slash · Hold to chase'
   let swing=0,allowHold=false
   const pause=()=>{
    const list=[card('⚔️','Resume',()=>fight(kind,field),'main'),card('↻','Restart',()=>fight(kind))]
@@ -117,10 +117,10 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
   }
   const slash=()=>{swing=.21;allowHold=true}
   /// <summary>Handle continuous steering separately from discrete menu focus.</summary>
-  function step(dt,x,z,held){
+  function step(dt,x,z,held,controls){
    if(!held)allowHold=true
    const before=field.left,ready=!field.rider.cool
-   advanceBattle(field,dt,x,z,swing>0||allowHold&&held)
+   advanceBattle(field,dt,x,z,swing>0||allowHold&&held,controls)
    swing=Math.max(0,swing-dt)
    if(ready&&field.rider.cool)sound(347,219)
    if(before!==field.left){
@@ -131,12 +131,12 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
    if(field.finish<1.2)return
    sound(523,659,784,1047)
    if(practice)w.trained=true
-   else victory(s)
+   else victory(s,field.allies)
    story()
   }
   show('combat',title+' · <span id="remaining">'+field.left+'</span>',hint,[
    card('⚔️','Slash',slash,'main'),card('Ⅱ','Pause',pause)
-  ],pause,null,0,{theater:siegeView(s,kind,field),step,slash})
+  ],pause,null,0,{theater:fieldScene(s,field),step,slash,rider:field.rider})
  }
  /// <summary>Reopen saved story beats without reapplying inventory changes.</summary>
  function story(){
@@ -148,7 +148,7 @@ export function orders(s,p,{show,card,go,save,sound,track,approachRoom,departFor
    return home()
   }
   switch(w.stage){
-   case 'warning':return shot('warning',spouse,warning,[card('🔭','Watch now',()=>next('march'),'main')],null,warning,()=>next('march'))
+   case 'warning':return shot('warning',spouse+' · The jealous queen’s army',warning,[card('🔭','Watch now',()=>next('march'),'main')],null,warning,()=>next('march'))
    case 'march':return shot('march','Four columns march toward the castle','',[
     card('🏰','Prepare for war',()=>next('prepare'),'main'),card('↻','Replay warning',()=>next('warning'))
    ])
